@@ -661,3 +661,54 @@
   2. Circuit breaker, degraded-local fallback, `RateLimitFilter`, headers, and `/admin/settings/limits` are `P2-T2`/`P2-T3`, not yet implemented.
   3. `tenant_id` in `/admin/auth/login` and global key-prefix uniqueness remain unresolved spec questions.
 - **Next Task:** `P2-T2` — list exact files for `RedisCircuitBreaker` and `LocalFallbackRateLimiter`, then wait for approval before writing code.
+
+---
+
+## Entry #016 — `P2-T2` DONE (circuit breaker + degraded-local fallback)
+- **Timestamp:** 2026-12-06T12:11:59+05:30
+- **Task ID:** `P2-T2`
+- **Status:** `DONE`
+- **Summary:** Implemented all six approved files with zero new dependencies: injectable-Clock circuit breaker with CAS single-probe half-open, thread-safe in-memory token buckets with injectable Clock, a `RateLimitService` returning `degradedLocal` and emitting structured degraded warnings, plus three pure unit test classes. Local `./mvnw -B test-compile test` passed 17 tests with zero Docker/Redis.
+- **Files Created:**
+  - `backend/src/main/java/com/tenantpulse/ratelimit/RedisCircuitBreaker.java`
+  - `backend/src/main/java/com/tenantpulse/ratelimit/LocalFallbackRateLimiter.java`
+  - `backend/src/main/java/com/tenantpulse/ratelimit/RateLimitService.java`
+  - `backend/src/test/java/com/tenantpulse/ratelimit/RedisCircuitBreakerUnitTest.java`
+  - `backend/src/test/java/com/tenantpulse/ratelimit/LocalFallbackRateLimiterUnitTest.java`
+  - `backend/src/test/java/com/tenantpulse/ratelimit/RateLimitServiceUnitTest.java`
+- **Files Modified / Renamed:**
+  - `buildplan.md` (`P2-T2` `[~]` → `[x]`, header advanced to `P2-T3`).
+  - `taskLedger.md` (this appended entry).
+- **Commands Run & Output:**
+  1. `$env:JAVA_HOME='C:\Program Files\Eclipse Adoptium\jdk-21.0.7.6-hotspot'; .\mvnw.cmd -B test-compile test`
+     ```
+     [INFO] Running com.tenantpulse.ratelimit.LocalFallbackRateLimiterUnitTest
+     [INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0
+     [INFO] Running com.tenantpulse.ratelimit.RateLimitServiceUnitTest
+     [INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0
+     [INFO] Running com.tenantpulse.ratelimit.RedisCircuitBreakerUnitTest
+     [INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0
+     [INFO] Running com.tenantpulse.tenancy.ApiKeyAuthFilterUnitTest
+     [INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0
+     [INFO] Running com.tenantpulse.tenancy.JwtServiceUnitTest
+     [INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0
+     [INFO] Running com.tenantpulse.tenancy.RbacGuardUnitTest
+     [INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0
+     [INFO] Results:
+     [INFO] Tests run: 17, Failures: 0, Errors: 0, Skipped: 0
+     [INFO] BUILD SUCCESS
+     [INFO] Total time:  16.401 s
+     [INFO] Finished at: 2026-12-06T12:11:48+05:30
+     EXIT=0
+     ```
+     Mockito emitted a harmless self-attach/dynamic-agent warning on stderr; no test failure.
+- **Key Context:**
+  - `RedisCircuitBreaker`: `Clock` injected via package-private constructor (default `Clock.systemUTC()`); `AtomicInteger consecutiveFailures`, `AtomicLong openUntilMillis`, `AtomicBoolean probeInFlight`. `allowRedisCall()` returns true when closed; when open and 15s elapsed, `probeInFlight.compareAndSet(false,true)` admits exactly ONE probe — concurrent threads get false and use fallback. `recordFailure()` reopens for 15s on the 3rd failure or on any failed probe. `recordSuccess()` resets all state.
+  - `LocalFallbackRateLimiter`: `ConcurrentHashMap<UUID, TokenBucket>`, fixed-point `long` milli-tokens (1 token = 1000 milli-tokens), `ReentrantLock` per bucket (thread-safe without virtual-thread carrier pinning from `synchronized`), refill `refillPerSec` milli-tokens/ms. Package-private `Clock` constructor for deterministic refill tests.
+  - `RateLimitService.Decision` adds `degradedLocal` flag; degraded paths log `event=rate_limit_degraded ... mode=degraded-local` via slf4j warn (JSON layout is Phase 6).
+  - `RedisLuaRateLimiter` remains `@Lazy`, so Gate 1 ITs (Postgres-only Testcontainers) do not open a Redis connection at context startup.
+- **Open Issues / Pending Approvals:**
+  1. Gate 2 (`P2-T4`) must verify Lua atomics, < 2.0 ms overhead, and degraded fallback under Redis pause in CI.
+  2. `RateLimitFilter` and `X-RateLimit-*` headers are `P2-T3`; not yet implemented.
+  3. `tenant_id` in `/admin/auth/login` and global key-prefix uniqueness remain unresolved spec questions.
+- **Next Task:** `P2-T3` — list exact files for the rate-limit filter, standard headers/429, and `/admin/settings/limits`, then wait for approval before writing code.
