@@ -96,6 +96,10 @@ Every single task—no matter how small—must end with two updates so any other
    - Open issues, edge cases, or pending approvals
    - Exact next command/task for the next agent 
 
+### 6.4 Git Commit Responsibility
+- OpenCode may create local git commits whenever a commit is needed, using concise, descriptive commit messages.
+- The user handles all `git push` operations; OpenCode must not push.
+
 ## 7. Test Execution Environment (CI Rule)
 - Local host has NO Docker daemon. Locally, verify with `./mvnw test-compile` and pure unit tests only (`*UnitTest` / non-Docker tests).
 - All Testcontainers integration gates (Gates 1–6), `docker compose up` verification, and local benchmarks run in **GitHub Actions** (`ubuntu-latest`, Docker pre-installed).

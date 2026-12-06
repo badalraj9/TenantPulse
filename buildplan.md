@@ -3,9 +3,9 @@
 ## Current State (Update After Every Task)
 - **Active Phase:** Phase 1 — Foundation, Schema & Tenancy RLS
 - **Last Completed Task:** `P1-T3` (tenancy context/tx, API-key + JWT auth, RBAC, healthz, error envelope, settings API; 10 pure unit tests green)
-- **Current Task:** `P1-T4` (IN_PROGRESS — **GATE 1** Testcontainers suite written and locally compiled; CI gate verification pending)
-- **Blockers:** Gate 1 execution requires GitHub Actions (no local Docker daemon per CI Rule). Awaiting user `git push` and CI green confirmation before Phase 2.
-- **Next Action for Incoming Agent:** User pushes to trigger `./mvnw verify` in GitHub Actions; confirm Gate 1 green, then mark `P1-T4` `[x]` and start Phase 2 (`P2-T1`) only after approval.
+- **Current Task:** `P1-T4` (BLOCKED — CI Gate 1 failed before test execution: Docker API 1.32 rejected, min 1.40; fix applied, awaiting re-push)
+- **Blockers:** GitHub Actions `./mvnw verify` failed with `ExceptionInInitializerError` in both ITs — Testcontainers forced Docker API 1.32 while runner daemon requires ≥1.40. `.github/workflows/ci.yml` now sets `DOCKER_API_VERSION=1.41`. No test assertion ran; no test was weakened. Awaiting re-push and CI green before Phase 2.
+- **Next Action for Incoming Agent:** User re-pushes; confirm Gate 1 green, then mark `P1-T4` `[x]` and start Phase 2 (`P2-T1`) only after approval.
 
 ---
 
@@ -16,7 +16,7 @@
 - [x] `P1-T1` Scaffold `backend/` Maven project (Java 21, Thin Spring Boot, `JdbcClient`, Flyway, Testcontainers) + root `docker-compose.yml` (Postgres 16, Redis 7).
 - [x] `P1-T2` Write `V1__init_tenancy_rls.sql` (`tenants`, `users`, `api_keys`, non-superuser role, `FORCE ROW LEVEL SECURITY`, `SECURITY DEFINER` key lookup).
 - [x] `P1-T3` Implement `TenantContext`, `TenantTx` (`set_config(..., true)`), `ApiKeyAuthFilter`, `JwtAuthFilter`, `RbacGuard`, and `GET /healthz`.
-- [~] `P1-T4` **GATE 1:** Testcontainers `*IT.java` suite written and locally compiled (`TenancyRlsIT`, `RbacGateIT`); all required assertions implemented. CI verification pending (`./mvnw verify` on ubuntu-latest).
+- [!] `P1-T4` **GATE 1:** IT suite written and locally compiled; first CI run failed at Docker client negotiation (API 1.32 < required 1.40) before any test ran. Fix: `DOCKER_API_VERSION=1.41` in `.github/workflows/ci.yml`. Awaiting CI re-run.
 
 ## Phase 2: Redis Lua Rate Limiter & Quota Guard
 - [ ] `P2-T1` Implement atomic Redis Lua script (burst token bucket + monthly quota) and `RedisLuaRateLimiter`.

@@ -405,3 +405,79 @@
   3. Prefix global uniqueness still unspecified (only `UNIQUE (tenant_id, key_prefix)` in V1).
   4. No local Docker daemon; ITs intentionally not run locally per CI Rule.
 - **Next Task:** Await user CI result. On Gate 1 green, mark `P1-T4` `[x]` and await approval for `P2-T1` (Redis Lua rate limiter). Do not start Phase 2 before confirmation.
+
+---
+
+## Entry #009 — `P1-T4` CI failure diagnosed + Docker API fix applied
+- **Timestamp:** 2026-12-06T11:45:42+05:30
+- **Task ID:** `P1-T4` (GATE 1 CI fix)
+- **Status:** `[!]` BLOCKED — fix applied locally, awaiting CI re-run; no test assertion executed yet
+- **Summary:** First GitHub Actions `./mvnw verify` failed before either IT ran. Cause: Testcontainers 1.21.3 forces Docker API 1.32 when `DOCKER_API_VERSION` is unset, while the runner's Docker daemon requires API ≥1.40. Applied a CI-only environment fix (`DOCKER_API_VERSION=1.41`). No test code, assertion, or dependency version was changed; nothing was skipped or weakened.
+- **Files Created:** None.
+- **Files Modified / Renamed:**
+  - `.github/workflows/ci.yml` — added job-level `env: DOCKER_API_VERSION: "1.41"`.
+  - `buildplan.md` (`P1-T4` `[~]` → `[!]`, header blockers/next action updated).
+  - `taskLedger.md` (this appended entry).
+- **Commands Run & Output (user-supplied CI log, verbatim excerpts):**
+  ```
+  [INFO] --- failsafe:3.5.4:integration-test (default) @ tenantpulse ---
+  [INFO] Running com.tenantpulse.tenancy.TenancyRlsIT
+  06:12:58.136 [main] ERROR org.testcontainers.dockerclient.DockerClientProviderStrategy -- Could not find a valid Docker environment.
+  UnixSocketClientProviderStrategy: failed with exception BadRequestException (Status 400:
+  {"message":"client version 1.32 is too old. Minimum supported API version is 1.40, please upgrade your client to a newer version"})
+  [ERROR] com.tenantpulse.tenancy.TenancyRlsIT -- Time elapsed: 0.454 s <<< ERROR!
+  java.lang.ExceptionInInitializerError ... Caused by: java.lang.IllegalStateException: Could not find a valid Docker environment
+  	at com.tenantpulse.tenancy.TenancyRlsIT.<clinit>(TenancyRlsIT.java:39)
+  [INFO] Running com.tenantpulse.admin.RbacGateIT
+  [ERROR] com.tenantpulse.admin.RbacGateIT -- Time elapsed: 0.048 s <<< ERROR!
+  java.lang.ExceptionInInitializerError ... Previous attempts to find a Docker environment failed. Will not retry.
+  [ERROR] Tests run: 2, Failures: 0, Errors: 2, Skipped: 0
+  [INFO] BUILD FAILURE
+  Error: Process completed with exit code 1.
+  ```
+- **Key Context / diagnosis:**
+  - `mvn dependency:tree` → `org.testcontainers:testcontainers:1.21.3`, `docker-java-api:3.4.2`, `docker-java-transport-zerodep:3.4.2` (versions managed by Spring Boot parent 3.5.6).
+  - Testcontainers 1.21.3 `DockerClientProviderStrategy.getClientForConfig()` source: `if (configBuilder.build().getApiVersion() == RemoteApiVersion.UNKNOWN_VERSION) { configBuilder.withApiVersion(RemoteApiVersion.VERSION_1_32); }` — with no env var, API is forced to 1.32.
+  - `javap` on shaded `org.testcontainers.shaded.com.github.dockerjava.core.RemoteApiVersion` confirms constants `VERSION_1_40`, `VERSION_1_41`, `VERSION_1_42`, `VERSION_1_43`, `VERSION_1_44` exist, so `DOCKER_API_VERSION=1.41` is supported by the client and satisfies the daemon's ≥1.40 minimum.
+  - Failure occurred in static initializer (`POSTGRES.start()`) during `@Testcontainers` shared-container discovery — no Spring context, no RLS assertion, no RBAC assertion ran.
+  - Maven Central metadata: latest Testcontainers 1.x is 1.21.4 and 2.0.5 exists; no dependency upgrade was made because the env fix is sufficient and avoids unapproved dependency changes.
+- **Open Issues / Pending Approvals:**
+  1. User must re-push for CI re-run; Gate 1 result still unknown.
+  2. If a different error appears after Docker starts, log it verbatim as a new entry and diagnose then — do not weaken tests.
+  3. `tenant_id` in `/admin/auth/login` body and global key-prefix uniqueness remain unresolved spec questions (carried forward).
+- **Next Task:** Await user's CI result. Green → mark `P1-T4` `[x]` and await approval for `P2-T1`. Red with new error → diagnose that specific failure. Do not start Phase 2.
+
+---
+
+## Entry #010 — Git commit responsibility added; local commit created
+- **Timestamp:** 2026-12-06T11:50:01+05:30
+- **Task ID:** `GOV-COMMIT`
+- **Status:** `DONE`
+- **Summary:** At explicit user direction, added governance rule §6.4: OpenCode may create local git commits when needed; the user handles all `git push` operations and OpenCode must not push. Committed the pending `P1-T4` CI fix and handoff updates locally so the user can push.
+- **Files Created:** None.
+- **Files Modified / Renamed:**
+  - `AGENTS.md` — added §6.4 Git Commit Responsibility.
+  - `.github/workflows/ci.yml` — `DOCKER_API_VERSION=1.41` (from Entry #009; included in this commit).
+  - `buildplan.md` — `P1-T4` status/header from Entry #009 (included in this commit).
+  - `taskLedger.md` — this appended entry.
+- **Commands Run & Output:**
+  1. `Get-Date -Format 'yyyy-MM-ddTHH:mm:ssK'` → `2026-12-06T11:50:01+05:30`.
+  2. `git status --short --branch; git log --oneline -5` →
+     ```
+     ## master
+      M .github/workflows/ci.yml
+      M buildplan.md
+      M taskLedger.md
+     76cf344 feat(p1): complete phase 1 tenancy, auth, and gate 1 tests
+     48c8042 some updates  in workflow
+     54b4010 docs: lock phase 0 specs
+     ```
+  3. `git add AGENTS.md .github/workflows/ci.yml buildplan.md taskLedger.md && git commit -m "fix(ci): set DOCKER_API_VERSION 1.41 and add commit protocol"` → executed locally; commit hash recorded in git history (omitted here to keep this entry append-only and immutable).
+- **Key Context:**
+  - Only files modified by this agent were staged; no user-authored uncommitted work was present at commit time.
+  - `P1-T4` remains `[!]` BLOCKED pending the GitHub Actions re-run; this commit is what the user will push to trigger it.
+  - No push performed by OpenCode, per §6.4 and §1.2.
+- **Open Issues / Pending Approvals:**
+  1. User must push; Gate 1 result still unknown.
+  2. On Gate 1 green, mark `P1-T4` `[x]`; on red with a new error, diagnose that error. Do not start Phase 2 before approval.
+- **Next Task:** Await user's CI result after push.
