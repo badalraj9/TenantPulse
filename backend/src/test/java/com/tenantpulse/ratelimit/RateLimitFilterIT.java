@@ -38,7 +38,9 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.core.io.ClassPathResource;
+import org.springframework.http.ResponseEntity;
 import org.springframework.jdbc.datasource.init.ScriptUtils;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
@@ -46,6 +48,8 @@ import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RestController;
 import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
@@ -56,6 +60,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 @ActiveProfiles("ratelimit-integration")
 @Testcontainers
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
+@Import(RateLimitFilterIT.Gate2EventsController.class)
 class RateLimitFilterIT {
 
     private static final UUID TENANT_A = UUID.fromString("11111111-1111-1111-1111-111111111111");
@@ -108,13 +113,13 @@ class RateLimitFilterIT {
         // refill_per_sec must be > 0 so the Lua bucket starts at full capacity; 1/sec keeps counts deterministic.
         setLimits(2, 1, 100L);
 
-        request().andExpect(status().isNotFound())
+        request().andExpect(status().isOk())
                 .andExpect(header().string("X-RateLimit-Limit", "2"))
                 .andExpect(header().string("X-RateLimit-Remaining", "1"))
                 .andExpect(header().exists("X-RateLimit-Reset"))
                 .andExpect(header().doesNotExist("X-RateLimit-Mode"));
 
-        request().andExpect(status().isNotFound())
+        request().andExpect(status().isOk())
                 .andExpect(header().string("X-RateLimit-Remaining", "0"));
 
         MvcResult rejected = request()
@@ -157,7 +162,7 @@ class RateLimitFilterIT {
     @Order(3)
     void pausedRedisSwitchesToDegradedLocalAndEmitsWarning() throws Exception {
         setLimits(5, 1, 100L);
-        request().andExpect(status().isNotFound());
+        request().andExpect(status().isOk());
 
         Logger logger = (Logger) LoggerFactory.getLogger(RateLimitService.class);
         ListAppender<ILoggingEvent> appender = new ListAppender<>();
@@ -250,5 +255,13 @@ class RateLimitFilterIT {
     @FunctionalInterface
     private interface ThrowingRunnable {
         void run() throws Exception;
+    }
+
+    @RestController
+    static class Gate2EventsController {
+        @GetMapping("/v1/events")
+        ResponseEntity<Void> events() {
+            return ResponseEntity.ok().build();
+        }
     }
 }

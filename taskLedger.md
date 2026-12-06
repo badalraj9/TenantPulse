@@ -964,3 +964,38 @@
   2. If a different failure appears (notably the paused-Redis fallback assertions, which never ran because warm-up 429'd first), paste the exact log and diagnose that failure specifically.
   3. `tenant_id` in `/admin/auth/login`, global key-prefix uniqueness, and PDF library choice remain unresolved from earlier phases.
 - **Next Task:** Await user's second Gate 2 CI result. Green → mark `P2-T4` `[x]` and list the Phase 3 `P3-T1` manifest. Red → diagnose the new log.
+
+---
+
+## Entry #024 — GATE 2 second CI run: 500 on missing /v1/events handler
+- **Timestamp:** 2026-12-06T12:43:57+05:30
+- **Task ID:** `P2-T4` (GATE 2 CI fix, attempt 2)
+- **Status:** `[!]` BLOCKED — test-only fix applied locally, awaiting third CI run; no assertion weakened
+- **Summary:** Second GitHub Actions run got past the refill problem: `RateLimiterIT` passed all 4 tests (`p50=0.930 ms`, `p95=1.781 ms`). `RateLimitFilterIT` failed 3 tests because allowed `GET /v1/events` requests had no controller in Phase 2; Spring's `ResourceHttpRequestHandler` threw `NoResourceFoundException` ("No static resource v1/events.") and the existing `GlobalExceptionHandler` mapped it to `500 INTERNAL_ERROR`, while the tests expected `404`. Fixed by adding a test-only `@RestController` for `/v1/events` returning 200, imported into the IT. Allowed requests now reach a real handler, so the "never 500" assertion stays strict. No production code changed.
+- **Files Created:** None.
+- **Files Modified / Renamed:**
+  - `backend/src/test/java/com/tenantpulse/ratelimit/RateLimitFilterIT.java` — added `@Import(RateLimitFilterIT.Gate2EventsController.class)`, imports for `Import`, `ResponseEntity`, `GetMapping`, `RestController`; nested static `Gate2EventsController` with `GET /v1/events` → 200; three `status().isNotFound()` expectations changed to `status().isOk()`.
+  - `buildplan.md` — `P2-T4` remains `[!]` awaiting re-run.
+  - `taskLedger.md` — this appended entry.
+- **Commands Run & Output (user-supplied CI log, verbatim excerpts):**
+  ```
+  Status = 500
+  Body = {"error":{"code":"INTERNAL_ERROR","message":"No static resource v1/events.", ...}}
+  [ERROR] RateLimitFilterIT.headersAnd429EnvelopeAreReturned:111 Status expected:<404> but was:<500>
+  [ERROR] RateLimitFilterIT.concurrentHttpRequestsConsumeMonthlyQuotaAtomically:141->runConcurrently:243
+          » Execution org.opentest4j.AssertionFailedError: rate-limited requests must never return 500
+  [ERROR] RateLimitFilterIT.pausedRedisSwitchesToDegradedLocalAndEmitsWarning:160 Status expected:<404> but was:<500>
+  Gate 2 limiter latency: p50=0.930 ms, p95=1.781 ms
+  [INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0 -- in RateLimiterIT
+  [ERROR] Tests run: 14, Failures: 2, Errors: 1, Skipped: 0
+  ```
+- **Key Context:**
+  - Root cause is existing Phase 1 behavior: `NoResourceFoundException` → `GlobalExceptionHandler` → 500. Not changed — it is outside the Gate 2 scope and needs separate approval if it should become 404.
+  - The test controller is a test fixture only (nested `@RestController` in the IT, registered with `@Import`); it does not alter main sources or any SRS/DESIGN contract.
+  - `p95=1.781 ms` is within the < 2.0 ms Gate 2 budget; FR-2.2's 1.5 ms p95 target is noted for benchmarking in Phase 6.
+  - Local regression after fix: `.\mvnw.cmd -B test-compile test` → `Tests run: 21, Failures: 0, Errors: 0, Skipped: 0`, `BUILD SUCCESS`, `EXIT=0` (Finished 2026-12-06T12:43:51+05:30). ITs compiled, not executed locally.
+- **Open Issues / Pending Approvals:**
+  1. User must push for a third Gate 2 CI run; result unknown.
+  2. The paused-Redis fallback assertions still have not executed (warm-up failed in both prior runs). If they fail next, paste the exact log.
+  3. `tenant_id` in `/admin/auth/login`, global key-prefix uniqueness, PDF library, and the 500-vs-404 mapping remain unresolved.
+- **Next Task:** Await user's third Gate 2 CI result. Green → mark `P2-T4` `[x]` and list the Phase 3 `P3-T1` manifest. Red → diagnose the new log.
