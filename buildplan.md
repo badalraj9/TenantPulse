@@ -2,10 +2,10 @@
 
 ## Current State (Update After Every Task)
 - **Active Phase:** Phase 2 — Redis Lua Rate Limiter & Quota Guard
-- **Last Completed Task:** `P1-T4` (GATE 1 GREEN in GitHub Actions — user-reported all CI checks passing)
-- **Current Task:** `P2-T1` (NOT_STARTED — Redis Lua atomic rate limiter)
-- **Blockers:** None. Phase 2 needs a Redis client library not listed in AGENTS.md §2; approval pending before writing code.
-- **Next Action for Incoming Agent:** Read `AGENTS.md`, `SRS.md`, `DESIGN.md`, `taskLedger.md`. List exact files for `P2-T1` and obtain Redis-client dependency approval before writing code.
+- **Last Completed Task:** `P2-T1` (atomic Redis Lua burst + monthly quota limiter; local `test-compile test` green)
+- **Current Task:** `P2-T2` (NOT_STARTED — circuit breaker + degraded-local fallback)
+- **Blockers:** None locally. Lua script behavior can only be validated with Redis in CI (Gate 2).
+- **Next Action for Incoming Agent:** Read specs/ledger, list exact files for `P2-T2`, and wait for approval before writing code.
 
 ---
 
@@ -19,7 +19,7 @@
 - [x] `P1-T4` **GATE 1:** GREEN in GitHub Actions. All 7 IT assertions passed: non-superuser role, cross-tenant RLS zero-row, fail-closed context, `pg_class` RLS audit, VIEWER 403 envelope, OWNER/ADMIN 200, revoked key 401.
 
 ## Phase 2: Redis Lua Rate Limiter & Quota Guard
-- [ ] `P2-T1` Implement atomic Redis Lua script (burst token bucket + monthly quota) and `RedisLuaRateLimiter`.
+- [x] `P2-T1` Implement atomic Redis Lua script (burst token bucket + monthly quota) and `RedisLuaRateLimiter`.
 - [ ] `P2-T2` Implement `RedisCircuitBreaker` (3 failures -> 15s open) and `LocalFallbackRateLimiter` (`ConcurrentHashMap` + `X-RateLimit-Mode: degraded-local`).
 - [ ] `P2-T3` Wire `RateLimitFilter` with standard headers + `429` + `Retry-After` and `/admin/settings/limits`.
 - [ ] `P2-T4` **GATE 2:** Concurrent load test verifying atomic accuracy, under 2.0 ms local overhead, and automatic `degraded-local` fallback when Redis pauses.

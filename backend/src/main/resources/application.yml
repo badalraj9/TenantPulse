@@ -22,3 +22,6 @@ app:
   jwt:
     secret: '${JWT_SECRET:MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=}'
     ttl-seconds: ${JWT_TTL_SECONDS:3600}
+  redis:
+    url: ${REDIS_URL:redis://redis:6379}
+    timeout-ms: ${REDIS_TIMEOUT_MS:50}

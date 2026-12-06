@@ -611,3 +611,53 @@
   2. `tenant_id` in `/admin/auth/login` body and global key-prefix uniqueness remain unresolved spec questions.
   3. PDF library choice still pending before Phase 4.
 - **Next Task:** `P2-T1` — list exact files for the atomic Redis Lua rate limiter and obtain Redis-client dependency approval. Do not write code before approval.
+
+---
+
+## Entry #015 — `P2-T1` DONE (atomic Redis Lua rate limiter)
+- **Timestamp:** 2026-12-06T12:05:25+05:30
+- **Task ID:** `P2-T1`
+- **Status:** `DONE`
+- **Summary:** Added the approved `io.lettuce:lettuce-core` dependency and implemented a single atomic Lua script for burst token bucket + monthly quota, plus a lazy `RedisLuaRateLimiter` that executes it with one `EVAL`. `REDIS_URL` / `REDIS_TIMEOUT_MS` env config added. Local `./mvnw -B test-compile test` stayed green with zero Redis/Docker. Script correctness is deferred to Gate 2 in CI.
+- **Files Created:**
+  - `backend/src/main/java/com/tenantpulse/config/RedisConfig.java`
+  - `backend/src/main/resources/redis/rate_limit.lua`
+  - `backend/src/main/java/com/tenantpulse/ratelimit/RedisLuaRateLimiter.java`
+- **Files Modified / Renamed:**
+  - `backend/pom.xml` — added `io.lettuce:lettuce-core` (explicitly approved by user).
+  - `backend/src/main/resources/application.yml` — added `app.redis.url: ${REDIS_URL:redis://redis:6379}` and `app.redis.timeout-ms: ${REDIS_TIMEOUT_MS:50}`.
+  - `buildplan.md` (`P2-T1` `[~]` → `[x]`, header advanced to `P2-T2`).
+  - `taskLedger.md` (this appended entry).
+- **Commands Run & Output:**
+  1. `$env:JAVA_HOME='C:\Program Files\Eclipse Adoptium\jdk-21.0.7.6-hotspot'; .\mvnw.cmd -B test-compile test` (first attempt) → `COMPILATION ERROR`: `cannot find symbol class StatefulRedisConnection location: package io.lettuce.core`; `EXIT=1`.
+  2. Same command after import fix → `no suitable method found for eval(String,int,String...)`; available Lettuce 6 signature is `eval(String, ScriptOutputType, String[], String...)`; `EXIT=1`.
+  3. Same command after both fixes → verbatim tail:
+     ```
+     [INFO] --- compiler:3.14.0:testCompile (default-testCompile) @ tenantpulse ---
+     [INFO] Compiling 6 source files with javac [debug parameters release 21] to target\test-classes
+     [INFO] --- surefire:3.5.4:test (default-test) @ tenantpulse ---
+     [INFO] Running com.tenantpulse.tenancy.ApiKeyAuthFilterUnitTest
+     [INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0
+     [INFO] Running com.tenantpulse.tenancy.JwtServiceUnitTest
+     [INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0
+     [INFO] Running com.tenantpulse.tenancy.RbacGuardUnitTest
+     [INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0
+     [INFO] Results:
+     [INFO] Tests run: 10, Failures: 0, Errors: 0, Skipped: 0
+     [INFO] BUILD SUCCESS
+     [INFO] Total time:  14.846 s
+     [INFO] Finished at: 2026-12-06T12:05:17+05:30
+     EXIT=0
+     ```
+- **Key Context:**
+  - `StatefulRedisConnection` import is `io.lettuce.core.api.StatefulRedisConnection`.
+  - Lettuce eval signature: `sync().eval(script, ScriptOutputType.MULTI, new String[]{key1, key2}, ARGV...)`; there is no keyCount `int` overload.
+  - `RedisConfig` exposes only a `RedisClient` bean with `TimeoutOptions.enabled(Duration.ofMillis(timeoutMs))`; it does not connect at startup. `RedisLuaRateLimiter` is `@Lazy` and opens the connection in its constructor — this preserves Gate 1 ITs (no Redis container) by avoiding eager connection attempts.
+  - Lua keys: `rl:burst:{tenant_id}` (hash `tokens`, `last_refill_ms`), `rl:quota:{tenant_id}:{YYYY-MM}` (counter, `SET ... EX 2592000` = 35 days).
+  - Lua ARGV: now_ms, burst_capacity, refill_per_sec, monthly_quota, cost=1. Returns `{allowed, remaining_burst, reset_epoch_sec, remaining_quota, reject_reason}` with reasons 0=ok, 1=burst, 2=quota. Tokens refill elapsed*refill_per_sec/1000, capped at capacity; state is written for both allowed and rejected calls; quota increments only when allowed.
+  - `Decision` record nested in `RedisLuaRateLimiter`; `YearMonth.now(ZoneOffset.UTC)` supplies the quota period.
+- **Open Issues / Pending Approvals:**
+  1. Lua script logic and atomicity are unverified without Redis; Gate 2 (`P2-T4`) must validate under concurrency in CI.
+  2. Circuit breaker, degraded-local fallback, `RateLimitFilter`, headers, and `/admin/settings/limits` are `P2-T2`/`P2-T3`, not yet implemented.
+  3. `tenant_id` in `/admin/auth/login` and global key-prefix uniqueness remain unresolved spec questions.
+- **Next Task:** `P2-T2` — list exact files for `RedisCircuitBreaker` and `LocalFallbackRateLimiter`, then wait for approval before writing code.
