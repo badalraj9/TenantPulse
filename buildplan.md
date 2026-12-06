@@ -4,7 +4,7 @@
 - **Active Phase:** Phase 2 — Redis Lua Rate Limiter & Quota Guard
 - **Last Completed Task:** `P2-T3` (rate-limit filter, headers/429 envelope, limits API with validation and cache; 21 unit tests green)
 - **Current Task:** `P2-T4` (NOT_STARTED — GATE 2: Redis Testcontainer concurrency/latency/fallback suite)
-- **Blockers:** None locally. Gate 2 atomics, < 2 ms overhead and Redis-pause fallback require CI with Docker.
+- **Blockers:** None locally. Fixed CI context failure: `TenantLimitsRepository` had two constructors and no `@Autowired`, so Spring looked for a default constructor. Marked the public constructor `@Autowired`. Gate 2 still requires CI with Docker.
 - **Next Action for Incoming Agent:** Read specs/ledger, list exact files for `P2-T4`, and wait for approval before writing code.
 
 ---

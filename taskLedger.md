@@ -798,3 +798,53 @@
   1. Gate 2 (`P2-T4`) must verify Lua atomicity, < 2 ms overhead, and degraded fallback under Redis pause in CI.
   2. `tenant_id` in `/admin/auth/login` and global key-prefix uniqueness remain unresolved spec questions.
 - **Next Task:** `P2-T4` — list exact files for the Gate 2 Testcontainers Redis + concurrent load + fallback suite, then wait for approval before writing code.
+
+---
+
+## Entry #019 — Defensive lazy injection for rate-limit chain (same startup-I/O class of issue)
+- **Timestamp:** 2026-12-06T12:26:27+05:30
+- **Task ID:** `P2-T3` follow-up fix
+- **Status:** `DONE` locally — awaiting user CI result (user reported "same issue" without pasting the log)
+- **Summary:** User reported the same class of CI failure. Audit confirmed `RedisLuaRateLimiter` no longer connects in its constructor (only inside `check()`), but eager `RateLimitFilter` still forces `RateLimitService` and the limiter chain to be instantiated at context startup. Added `@Lazy` at the injection points: `RateLimitFilter` → `RateLimitService` and `RateLimitService` → `RedisLuaRateLimiter`, so a Postgres-only IT context creates lazy proxies and never touches Redis. No test weakened; no dependency added.
+- **Files Created:** None.
+- **Files Modified / Renamed:**
+  - `backend/src/main/java/com/tenantpulse/ratelimit/RateLimitService.java` — `@Lazy` on `RedisLuaRateLimiter` constructor parameter; import added.
+  - `backend/src/main/java/com/tenantpulse/ratelimit/RateLimitFilter.java` — `@Lazy` on `RateLimitService` constructor parameter; import added.
+  - `buildplan.md` — blocker note updated.
+  - `taskLedger.md` — this appended entry.
+- **Commands Run & Output:**
+  1. `grep` audit over `backend/src/main/java` for `connect()`, `@Lazy`, `RedisClient`, `RateLimitService`, `TenantLimitsRepository` → only `redisClient.connect()` at `RedisLuaRateLimiter.java:57` inside `connection()`, called from `check()`.
+  2. `$env:JAVA_HOME='C:\Program Files\Eclipse Adoptium\jdk-21.0.7.6-hotspot'; .\mvnw.cmd -B test-compile test` → `Tests run: 21, Failures: 0, Errors: 0, Skipped: 0`, `BUILD SUCCESS`, `EXIT=0` (Finished 2026-12-06T12:26:19+05:30).
+- **Open Issues / Pending Approvals:**
+  1. User must push and provide the CI result. If the failure persists, paste the exact log — this fix targets only context-startup Redis instantiation; a different failure needs different diagnosis.
+  2. `P2-T4` manifest still awaits approval.
+- **Next Task:** Await user's CI result. Green → approve/list `P2-T4`; red → diagnose the pasted error specifically.
+
+---
+
+## Entry #020 — CI context fix: TenantLimitsRepository constructor ambiguous
+- **Timestamp:** 2026-12-06T12:27:56+05:30
+- **Task ID:** `P2-T3` follow-up fix
+- **Status:** `DONE` locally — awaiting CI re-run
+- **Summary:** CI log showed a different root cause from the Redis startup issue: `limitsController` → `tenantLimitsRepository` failed with `No default constructor found`. `TenantLimitsRepository` declared two constructors (public `TenantTx` and package-private `TenantTx, Clock`) with no `@Autowired`, so Spring fell back to a default constructor that does not exist. Added `@Autowired` to the public constructor. No test weakened; no dependency added.
+- **Files Created:** None.
+- **Files Modified / Renamed:**
+  - `backend/src/main/java/com/tenantpulse/ratelimit/TenantLimitsRepository.java` — imported `org.springframework.beans.factory.annotation.Autowired` and annotated the public `TenantLimitsRepository(TenantTx)` constructor.
+  - `buildplan.md` — blocker note updated.
+  - `taskLedger.md` — this appended entry.
+- **Commands Run & Output (user-supplied CI log, verbatim excerpts):**
+  ```
+  WARN GenericWebApplicationContext : Exception encountered during context initialization -
+  org.springframework.beans.factory.UnsatisfiedDependencyException: Error creating bean 'limitsController':
+    Unsatisfied dependency expressed through constructor parameter 2: Error creating bean 'tenantLimitsRepository':
+    Failed to instantiate [...TenantLimitsRepository]: No default constructor found
+  Caused by: java.lang.NoSuchMethodException: com.tenantpulse.ratelimit.TenantLimitsRepository.<init>()
+  ```
+- **Key Context:**
+  - Spring requires exactly one constructor or an `@Autowired`-annotated one when multiple constructors exist. The package-private `(TenantTx, Clock)` constructor exists only for deterministic unit tests.
+  - The earlier defensive `@Lazy` injection changes (Entry #019) were not the cause here; retained as harmless defense.
+  - Local regression: `.\mvnw.cmd -B test-compile test` → `Tests run: 21, Failures: 0, Errors: 0, Skipped: 0`, `BUILD SUCCESS`, `EXIT=0` (Finished 2026-12-06T12:27:46+05:30).
+- **Open Issues / Pending Approvals:**
+  1. User must push for CI re-run; Gate 1 green must be reconfirmed.
+  2. `P2-T4` manifest still awaits approval.
+- **Next Task:** Await user's CI result. Green → approve/list `P2-T4`; red → diagnose the new error from the pasted log.

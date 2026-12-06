@@ -4,6 +4,7 @@ import com.tenantpulse.tenancy.TenantTx;
 import java.time.Clock;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -15,6 +16,7 @@ public class TenantLimitsRepository {
     private final Clock clock;
     private final ConcurrentHashMap<UUID, CacheEntry> cache = new ConcurrentHashMap<>();
 
+    @Autowired
     public TenantLimitsRepository(TenantTx tenantTx) {
         this(tenantTx, Clock.systemUTC());
     }
