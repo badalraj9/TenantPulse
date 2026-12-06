@@ -872,3 +872,56 @@
   1. `P2-T4` file manifest must be approved before writing code.
   2. Gate 2 ITs will run only in GitHub Actions (no local Docker).
 - **Next Task:** Await user approval of the `P2-T4` manifest, then write the GATE 2 integration tests and run local `./mvnw -B test-compile test`.
+
+---
+
+## Entry #022 — `P2-T4` written (GATE 2 suite, locally compiled; CI pending)
+- **Timestamp:** 2026-12-06T12:34:53+05:30
+- **Task ID:** `P2-T4`
+- **Status:** `[~]` IN_PROGRESS — code complete locally; GitHub Actions gate not yet run
+- **Summary:** Created the Gate 2 Testcontainers suite: a Redis 7 container with real Docker pause/unpause, an integration profile, a direct-Lua concurrency + latency IT, and a MockMvc IT covering headers/429, concurrent HTTP quota accuracy, and degraded-local fallback with a warning-log assertion. No new dependency, schema change, or behavior deviation. Local `./mvnw -B test-compile test` passed 21 unit tests and compiled both ITs; ITs intentionally not run locally per the CI Rule.
+- **Files Created:**
+  - `backend/src/test/java/com/tenantpulse/support/RedisTestcontainer.java` — `redis:7-alpine` on 6379; `pause()`/`unpause()` via `DockerClientFactory.instance().client().pauseContainerCmd(...)/unpauseContainerCmd(...)` (Testcontainers 1.21.3 has no built-in pause API; docker-java-api is already transitive).
+  - `backend/src/test/resources/application-ratelimit-integration.yml` — app-role datasource, Flyway superuser, `app.redis.url`, `app.redis.timeout-ms: 50`.
+  - `backend/src/test/java/com/tenantpulse/ratelimit/RateLimiterIT.java` — 4 tests: 320 concurrent calls allow exactly 50 (burst), 320 concurrent calls allow exactly 75 (quota), deterministic Lua decision fields/reject reasons, and p95 latency of 2000 concurrent evaluations < 2.0 ms (p50/p95 printed).
+  - `backend/src/test/java/com/tenantpulse/ratelimit/RateLimitFilterIT.java` — 3 ordered MockMvc tests: standard headers + 429 + `Retry-After`; 40 concurrent HTTP calls consume exactly 20 quota units (verified via Redis GET); paused Redis → `X-RateLimit-Mode: degraded-local`, no 500, breaker open after 3 failures, WARN log with `event=rate_limit_degraded`/`mode=degraded-local`.
+- **Files Modified / Renamed:**
+  - `buildplan.md` — `P2-T4` `[ ]` → `[~]`; header updated to CI-pending status.
+  - `taskLedger.md` — this appended entry.
+- **Commands Run & Output:**
+  1. `$env:JAVA_HOME='C:\Program Files\Eclipse Adoptium\jdk-21.0.7.6-hotspot'; .\mvnw.cmd -B test-compile test` verbatim tail:
+     ```
+     [INFO] Running com.tenantpulse.ratelimit.LocalFallbackRateLimiterUnitTest
+     [INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.038 s
+     [INFO] Running com.tenantpulse.ratelimit.RateLimitFilterUnitTest
+     [INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.191 s
+     [INFO] Running com.tenantpulse.ratelimit.RateLimitServiceUnitTest
+     [INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.099 s
+     [INFO] Running com.tenantpulse.ratelimit.RedisCircuitBreakerUnitTest
+     [INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.005 s
+     [INFO] Running com.tenantpulse.tenancy.ApiKeyAuthFilterUnitTest
+     [INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0 s
+     [INFO] Running com.tenantpulse.tenancy.JwtServiceUnitTest
+     [INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.107 s
+     [INFO] Running com.tenantpulse.tenancy.RbacGuardUnitTest
+     [INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.016 s
+     [INFO] Results:
+     [INFO] Tests run: 21, Failures: 0, Errors: 0, Skipped: 0
+     [INFO] BUILD SUCCESS
+     [INFO] Total time:  8.453 s
+     [INFO] Finished at: 2026-12-06T12:34:33+05:30
+     EXIT=0
+     ```
+     Mockito self-attach warnings on stderr are harmless. `RateLimiterIT.class`, `RateLimitFilterIT.class`, and `RateLimitFilterIT$ThrowingRunnable.class` confirmed in `backend/target/test-classes/com/tenantpulse/ratelimit/`.
+- **Key Context:**
+  - No local Docker; ITs are compiled locally but executed only by Failsafe (`*IT.java`) in GitHub Actions via `cd backend && ./mvnw verify` on `ubuntu-latest`; Failsafe `argLine -Dapi.version=1.41` retained.
+  - `@DynamicPropertySource` in `RateLimitFilterIT` sets datasource/flyway (same as Gate 1) plus `app.redis.url` from the container and `app.redis.timeout-ms=50` (FR-2.4).
+  - Tests reset Redis keys (`rl:burst:{id}`, `rl:quota:{id}:{YYYY-MM}`) and reset tenant limits in the DB per test; `TenantLimitsRepository.evict()` avoids the 5 s cache masking changes.
+  - `gate1-seed.sql` reused: active key `tp_live_ABCD1234_abcdefghijklmnopqrstuvwxyz012345` for tenant `11111111-...`; `/v1/events` has no controller yet, so allowed requests return 404 and rejected ones 429 — both are asserted without treating 404 as failure.
+  - `RateLimitFilterIT` uses `@TestMethodOrder(OrderAnnotation.class)` with the Redis-pause test last so the 15 s open breaker cannot affect earlier assertions.
+  - Structured warning is currently slf4j key=value WARN; JSON log layout remains `P6-T1` — assertion checks log content, not JSON encoding.
+- **Open Issues / Pending Approvals:**
+  1. Gate 2 has not run; user must push and report the GitHub Actions `./mvnw verify` result.
+  2. If any IT fails, capture the exact log and diagnose specifically — do not skip, mock, or weaken assertions.
+  3. `tenant_id` in `/admin/auth/login`, global key-prefix uniqueness, and PDF library choice remain unresolved from earlier phases.
+- **Next Task:** Await user's Gate 2 CI result. Green → mark `P2-T4` `[x]` and list the Phase 3 `P3-T1` file manifest. Red → diagnose the pasted log.
