@@ -712,3 +712,36 @@
   2. `RateLimitFilter` and `X-RateLimit-*` headers are `P2-T3`; not yet implemented.
   3. `tenant_id` in `/admin/auth/login` and global key-prefix uniqueness remain unresolved spec questions.
 - **Next Task:** `P2-T3` — list exact files for the rate-limit filter, standard headers/429, and `/admin/settings/limits`, then wait for approval before writing code.
+
+---
+
+## Entry #017 — Gate 1 regression fixed: Redis connection moved to first use
+- **Timestamp:** 2026-12-06T12:17:08+05:30
+- **Task ID:** `P2-T2` follow-up fix (affects `P2-T1` code)
+- **Status:** `DONE` locally — awaiting CI re-run
+- **Summary:** CI showed both Gate 1 ITs failing at Spring context startup: `RedisLuaRateLimiter` connected to `redis:6379` in its constructor, and the Postgres-only IT context has no Redis host. `@Lazy` on the class was ineffective because eager `RateLimitService` injected a real instance. Fixed by opening the Lettuce connection lazily inside `check()` via an `AtomicReference` CAS. Context startup no longer touches Redis. No test weakened or skipped.
+- **Files Created:** None.
+- **Files Modified / Renamed:**
+  - `backend/src/main/java/com/tenantpulse/ratelimit/RedisLuaRateLimiter.java` — store `RedisClient`, hold connection in `AtomicReference<StatefulRedisConnection<String,String>>`, add `connection()` with CAS (closes redundant connection on CAS loss), use `connection().sync().eval(...)`.
+  - `buildplan.md` — blocker note updated.
+  - `taskLedger.md` — this appended entry.
+- **Commands Run & Output (user-supplied CI log, verbatim excerpts):**
+  ```
+  WARN GenericWebApplicationContext : Exception encountered during context initialization -
+  org.springframework.beans.factory.UnsatisfiedDependencyException: Error creating bean 'rateLimitService':
+    Unsatisfied dependency expressed through constructor parameter 0: Error creating bean 'redisLuaRateLimiter':
+    Constructor threw exception
+  Caused by: io.lettuce.core.RedisConnectionException: Unable to connect to redis/<unresolved>:6379
+    at io.lettuce.core.RedisClient.connect(RedisClient.java:220)
+    at com.tenantpulse.ratelimit.RedisLuaRateLimiter.<init>(RedisLuaRateLimiter.java:25)
+  Caused by: java.net.UnknownHostException: redis: Temporary failure in name resolution
+  [ERROR] Tests run: 4, Failures: 0, Errors: 4, Skipped: 0 -- in com.tenantpulse.tenancy.TenancyRlsIT
+  ```
+- **Key Context:**
+  - `@Lazy` on a bean definition only defers pre-instantiation; an eager singleton dependency still forces creation. Constructor-side I/O is therefore unsafe for tests without Redis.
+  - `connection()` uses `AtomicReference.compareAndSet(null, created)`; on CAS loss the redundant connection is closed to avoid a leak.
+  - Local regression check: `.\mvnw.cmd -B test-compile test` → `Tests run: 17, Failures: 0, Errors: 0, Skipped: 0`, `BUILD SUCCESS`, `EXIT=0` (Finished 2026-12-06T12:17:01+05:30).
+- **Open Issues / Pending Approvals:**
+  1. User must push for CI re-run; Gate 1 green status must be reconfirmed after Phase 2 changes.
+  2. Gate 2 (`P2-T4`) will supply a Redis Testcontainer and verify the Lua path.
+- **Next Task:** Await user's CI result. If green, continue to `P2-T3` approval; if red, diagnose the new error specifically.

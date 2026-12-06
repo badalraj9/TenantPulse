@@ -10,6 +10,7 @@ import java.time.YearMonth;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicReference;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Component;
@@ -18,17 +19,18 @@ import org.springframework.stereotype.Component;
 @Component
 public class RedisLuaRateLimiter {
 
-    private final StatefulRedisConnection<String, String> connection;
+    private final RedisClient redisClient;
+    private final AtomicReference<StatefulRedisConnection<String, String>> connection = new AtomicReference<>();
     private final String script;
 
     public RedisLuaRateLimiter(RedisClient redisClient) {
-        this.connection = redisClient.connect();
+        this.redisClient = redisClient;
         this.script = loadScript();
     }
 
     public Decision check(UUID tenantId, int burstCapacity, int refillPerSec, long monthlyQuota) {
         String period = YearMonth.now(ZoneOffset.UTC).toString();
-        List<Object> result = connection.sync().eval(
+        List<Object> result = connection().sync().eval(
                 script,
                 ScriptOutputType.MULTI,
                 new String[]{
@@ -45,6 +47,19 @@ public class RedisLuaRateLimiter {
                 number(result, 2),
                 number(result, 3),
                 (int) number(result, 4));
+    }
+
+    private StatefulRedisConnection<String, String> connection() {
+        StatefulRedisConnection<String, String> existing = connection.get();
+        if (existing != null) {
+            return existing;
+        }
+        StatefulRedisConnection<String, String> created = redisClient.connect();
+        if (!connection.compareAndSet(null, created)) {
+            created.close();
+            return connection.get();
+        }
+        return created;
     }
 
     private static long number(List<Object> result, int index) {

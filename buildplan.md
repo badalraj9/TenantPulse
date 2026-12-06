@@ -4,7 +4,7 @@
 - **Active Phase:** Phase 2 — Redis Lua Rate Limiter & Quota Guard
 - **Last Completed Task:** `P2-T2` (circuit breaker, degraded-local token buckets, decision flag; 17 unit tests green)
 - **Current Task:** `P2-T3` (NOT_STARTED — `RateLimitFilter`, standard headers/429, `/admin/settings/limits`)
-- **Blockers:** None locally. Lua atomics and Gate 2 latency/fallback require Redis in CI.
+- **Blockers:** None locally. Fixed a Gate 1 regression: `RedisLuaRateLimiter` connected in its constructor during context startup; connection is now lazy on first `check()`. Lua atomics and Gate 2 latency/fallback still require Redis in CI.
 - **Next Action for Incoming Agent:** Read specs/ledger, list exact files for `P2-T3`, and wait for approval before writing code.
 
 ---
