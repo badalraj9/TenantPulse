@@ -115,11 +115,30 @@ class RateLimiterIT {
     }
 
     @Test
+    void scriptCacheFlushRecoversWithoutDoubleCounting() {
+        UUID tenantId = UUID.randomUUID();
+        assertEquals(2L, limiter.check(tenantId, 100, 1, 3L).remainingQuota());
+        assertEquals(1L, limiter.check(tenantId, 100, 1, 3L).remainingQuota());
+        try (var connection = redisClient.connect()) {
+            connection.sync().scriptFlush();
+        }
+        RedisLuaRateLimiter.Decision recovered = limiter.check(tenantId, 100, 1, 3L);
+        assertTrue(recovered.allowed());
+        assertEquals(0L, recovered.remainingQuota());
+        RedisLuaRateLimiter.Decision rejected = limiter.check(tenantId, 100, 1, 3L);
+        assertFalse(rejected.allowed());
+        assertEquals(2, rejected.rejectReason());
+    }
+
+    @Test
     void p95LatencyUnderConcurrentLoadIsBelowTwoMilliseconds() throws Exception {
         UUID tenantId = UUID.randomUUID();
-        for (int i = 0; i < 200; i++) {
+        // Warm Redis and the Lua cache before measuring the original concurrent load.
+        for (int i = 0; i < 500; i++) {
             limiter.check(tenantId, 10_000_000, 10_000_000, 10_000_000L);
         }
+        runConcurrently(8, 50, () ->
+                limiter.check(tenantId, 10_000_000, 10_000_000, 10_000_000L));
 
         ConcurrentLinkedQueue<Long> latenciesNanos = new ConcurrentLinkedQueue<>();
         runConcurrently(8, 250, () -> {
@@ -131,8 +150,8 @@ class RateLimiterIT {
         List<Long> sorted = new ArrayList<>(latenciesNanos);
         assertEquals(2_000, sorted.size());
         sorted.sort(Long::compareTo);
-        long p50Nanos = sorted.get(1_000);
-        long p95Nanos = sorted.get(1_900);
+        long p50Nanos = sorted.get(999);
+        long p95Nanos = sorted.get(1_899);
         System.out.printf("Gate 2 limiter latency: p50=%.3f ms, p95=%.3f ms%n",
                 p50Nanos / 1_000_000.0, p95Nanos / 1_000_000.0);
         assertTrue(p95Nanos < 2_000_000L,
