@@ -3,9 +3,9 @@
 ## Current State (Update After Every Task)
 - **Active Phase:** Phase 1 — Foundation, Schema & Tenancy RLS
 - **Last Completed Task:** `P1-T3` (tenancy context/tx, API-key + JWT auth, RBAC, healthz, error envelope, settings API; 10 pure unit tests green)
-- **Current Task:** `P1-T4` (NOT_STARTED — **GATE 1** Testcontainers suite: RLS cross-tenant leak, `pg_class` audit, `VIEWER` 403)
-- **Blockers:** None locally (no Docker daemon; all Testcontainers gates run in GitHub Actions per CI Rule).
-- **Next Action for Incoming Agent:** Read `AGENTS.md`, `SRS.md`, `DESIGN.md`, `taskLedger.md`. List exact files for `P1-T4` before writing code.
+- **Current Task:** `P1-T4` (IN_PROGRESS — **GATE 1** Testcontainers suite written and locally compiled; CI gate verification pending)
+- **Blockers:** Gate 1 execution requires GitHub Actions (no local Docker daemon per CI Rule). Awaiting user `git push` and CI green confirmation before Phase 2.
+- **Next Action for Incoming Agent:** User pushes to trigger `./mvnw verify` in GitHub Actions; confirm Gate 1 green, then mark `P1-T4` `[x]` and start Phase 2 (`P2-T1`) only after approval.
 
 ---
 
@@ -16,7 +16,7 @@
 - [x] `P1-T1` Scaffold `backend/` Maven project (Java 21, Thin Spring Boot, `JdbcClient`, Flyway, Testcontainers) + root `docker-compose.yml` (Postgres 16, Redis 7).
 - [x] `P1-T2` Write `V1__init_tenancy_rls.sql` (`tenants`, `users`, `api_keys`, non-superuser role, `FORCE ROW LEVEL SECURITY`, `SECURITY DEFINER` key lookup).
 - [x] `P1-T3` Implement `TenantContext`, `TenantTx` (`set_config(..., true)`), `ApiKeyAuthFilter`, `JwtAuthFilter`, `RbacGuard`, and `GET /healthz`.
-- [ ] `P1-T4` **GATE 1:** Testcontainers tests proving (a) Tenant A gets 0 rows from Tenant B on `SELECT *`, (b) `pg_class` RLS audit passes, (c) `VIEWER` gets `403` on `/admin/settings/api-keys`.
+- [~] `P1-T4` **GATE 1:** Testcontainers `*IT.java` suite written and locally compiled (`TenancyRlsIT`, `RbacGateIT`); all required assertions implemented. CI verification pending (`./mvnw verify` on ubuntu-latest).
 
 ## Phase 2: Redis Lua Rate Limiter & Quota Guard
 - [ ] `P2-T1` Implement atomic Redis Lua script (burst token bucket + monthly quota) and `RedisLuaRateLimiter`.

@@ -350,3 +350,58 @@
   3. Gate 1 (`P1-T4`) Testcontainers suite must run in GitHub Actions per CI Rule; no local Docker.
   4. Prefix global uniqueness still unspecified (only `UNIQUE (tenant_id, key_prefix)` in V1).
 - **Next Task:** `P1-T4` — list exact files for the GATE 1 Testcontainers suite (cross-tenant RLS leak, `pg_class` RLS audit, `VIEWER` 403), then wait for approval before writing code.
+
+---
+
+## Entry #008 — `P1-T4` written, locally compiled, CI verification pending
+- **Timestamp:** 2026-12-06T11:39:10+05:30
+- **Task ID:** `P1-T4` (GATE 1)
+- **Status:** `[~]` IN_PROGRESS — code complete locally; GitHub Actions gate not yet run
+- **Summary:** Implemented the GATE 1 Testcontainers suite under the `*IT.java` convention with Failsafe configured, so local `./mvnw -B test-compile test` compiles every IT and runs only the 10 pure unit tests with zero Docker. Full gate execution is deferred to `./mvnw verify` in GitHub Actions per the CI Rule. All required assertions (non-superuser role, cross-tenant RLS, fail-closed, `pg_class` audit, RBAC 403/200, revoked key 401) are written but not yet executed.
+- **Files Created:**
+  - `backend/src/test/java/com/tenantpulse/support/PostgresTestcontainer.java`
+  - `backend/src/test/resources/application-integration.yml`
+  - `backend/src/test/resources/gate1-seed.sql`
+  - `backend/src/test/java/com/tenantpulse/tenancy/TenancyRlsIT.java`
+  - `backend/src/test/java/com/tenantpulse/admin/RbacGateIT.java`
+- **Files Modified / Renamed:**
+  - `backend/pom.xml` — added `org.testcontainers:junit-jupiter` (test scope) and `maven-failsafe-plugin` bound to `integration-test` + `verify` goals (default `*IT.java` includes).
+  - `buildplan.md` (`P1-T4` `[ ]` → `[~]`, header updated to CI-pending status).
+  - `taskLedger.md` (this appended entry).
+- **Commands Run & Output:**
+  1. Seed value generation (Java against `spring-security-crypto:6.5.5` + `commons-logging:1.2`) → `BCRYPT=$2a$10$GqbBKxEWJVu7bGPj5gMxH.smmaztZlPta/lfgkCmwUTszUXiIEDqG`, `SALT_HEX=736565642d73616c742d30303031`, `HASH_HEX=1f0058b49f0d5e1f6b6fd5d09891f1aaaadc6940d52d804745ebb3b977158224`.
+  2. `$env:JAVA_HOME='C:\Program Files\Eclipse Adoptium\jdk-21.0.7.6-hotspot'; .\mvnw.cmd -B test-compile test` (first attempt) → `COMPILATION ERROR`: `no suitable method found for query(java.lang.String,java.lang.Class<java.util.UUID>)` and `List<Map<String,Object&Serializable&Comparable<...>>> cannot be converted to List<Map<String,Object>>`; `EXIT=1`.
+  3. Same command after fixes (RowMapper lambda + explicit `Map.<String,Object>of`) verbatim tail:
+     ```
+     [INFO] --- compiler:3.14.0:testCompile (default-testCompile) @ tenantpulse ---
+     [INFO] Recompiling the module because of changed source code.
+     [INFO] Compiling 6 source files with javac [debug parameters release 21] to target\test-classes
+     [INFO] --- surefire:3.5.4:test (default-test) @ tenantpulse ---
+     [INFO] Running com.tenantpulse.tenancy.ApiKeyAuthFilterUnitTest
+     [INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0
+     [INFO] Running com.tenantpulse.tenancy.JwtServiceUnitTest
+     [INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0
+     [INFO] Running com.tenantpulse.tenancy.RbacGuardUnitTest
+     [INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0
+     [INFO] Results:
+     [INFO] Tests run: 10, Failures: 0, Errors: 0, Skipped: 0
+     [INFO] BUILD SUCCESS
+     [INFO] Total time:  9.376 s
+     [INFO] Finished at: 2026-12-06T11:39:02+05:30
+     EXIT=0
+     ```
+     No `*IT.java` was executed by Surefire.
+- **Key Context:**
+  - Failsafe is bound to `integration-test` + `verify`; Surefire runs only `*UnitTest.java` locally. CI command is `cd backend && ./mvnw verify` (ubuntu-latest, Docker pre-installed).
+  - `PostgresTestcontainer.create()` → `postgres:16-alpine`, DB/user/password all `tenantpulse`.
+  - `application-integration.yml` + `@DynamicPropertySource`: datasource user/password = `tenantpulse_app` / `tenantpulse` (non-superuser); `spring.flyway.url/user/password` = container JDBC URL + superuser `tenantpulse`. `TenancyRlsIT.assert current_user == tenantpulse_app` prevents silent superuser pass.
+  - Seed (`gate1-seed.sql`, idempotent `ON CONFLICT (id) DO NOTHING`): tenants `11111111-...` (A) and `22222222-...` (B); users owner/admin/viewer in A and one user in B with BCrypt hash of `password123`; api keys `ABCD1234` (active) and `REVOKED1` (revoked) with salt `736565642d73616c742d30303031` and SHA-256 hash `1f0058b49f0d5e1f6b6fd5d09891f1aaaadc6940d52d804745ebb3b977158224`; secret `abcdefghijklmnopqrstuvwxyz012345`.
+  - `TenancyRlsIT`: (1) `SELECT current_user` = `tenantpulse_app`; (2) unfiltered `SELECT *` under Tenant A contains A rows and zero B rows across `tenants`, `users`, `api_keys`; (3) no tenant context → 0 rows on all three tables; (4) `pg_class` audit asserts `relrowsecurity` AND `relforcerowsecurity` for all three tables.
+  - `RbacGateIT`: (a) VIEWER JWT → 403 with `$.error.code`, `$.error.message`, `$.error.request_id`; (b) OWNER/ADMIN JWT → 200 on `/admin/settings/api-keys`; (c) `tp_live_REVOKED1_abcdefghijklmnopqrstuvwxyz012345` → 401 on `/v1/events`.
+  - `JdbcClient` query API note: `StatementSpec.query(Class<T>)` and `query(RowMapper<T>)` return `MappedQuerySpec<T>`; column-specific extraction requires a RowMapper lambda; `Map.of` needed explicit `<String,Object>` type witness in the lambda.
+- **Open Issues / Pending Approvals:**
+  1. **CI gate not yet executed** — user must `git push` and confirm `./mvnw verify` is green on GitHub Actions before Phase 2 starts.
+  2. `tenant_id` in `POST /admin/auth/login` body remains an undocumented spec addition (see Entry #007).
+  3. Prefix global uniqueness still unspecified (only `UNIQUE (tenant_id, key_prefix)` in V1).
+  4. No local Docker daemon; ITs intentionally not run locally per CI Rule.
+- **Next Task:** Await user CI result. On Gate 1 green, mark `P1-T4` `[x]` and await approval for `P2-T1` (Redis Lua rate limiter). Do not start Phase 2 before confirmation.

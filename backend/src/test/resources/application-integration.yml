@@ -1,0 +1,9 @@
+spring:
+  datasource:
+    username: tenantpulse_app
+    password: tenantpulse
+  flyway:
+    enabled: true
+    user: tenantpulse
+    password: tenantpulse
+    locations: classpath:db/migration
