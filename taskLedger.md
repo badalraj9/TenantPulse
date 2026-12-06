@@ -848,3 +848,27 @@
   1. User must push for CI re-run; Gate 1 green must be reconfirmed.
   2. `P2-T4` manifest still awaits approval.
 - **Next Task:** Await user's CI result. Green → approve/list `P2-T4`; red → diagnose the new error from the pasted log.
+
+---
+
+## Entry #021 — Gate 1 CI green reconfirmed; ready for P2-T4
+- **Timestamp:** 2026-12-06T12:30:50+05:30
+- **Task ID:** Gate 1 verification close-out
+- **Status:** `DONE` — user reported CI green ("all clean")
+- **Summary:** After commits `08f60fa` (autowired `TenantLimitsRepository` constructor) and `6f612d7` (lazy injection chain), the user confirmed CI is green and the working tree is clean at `6f612d7`. Gate 1 remains GREEN. No code changes made in this step.
+- **Files Created:** None.
+- **Files Modified / Renamed:**
+  - `buildplan.md` — Current State header updated to record Gate 1 green reconfirmation, clean tree, and next action.
+  - `taskLedger.md` — this appended entry.
+- **Commands Run & Output:**
+  ```
+  git status --short --branch  ->  ## master (clean)
+  git log --oneline -3        ->  6f612d7 / 08f60fa / e283de4
+  ```
+- **Key Context:**
+  - Local HEAD: `6f612d7`; no uncommitted changes; user handles all pushes.
+  - Gate 1 ITs (7 assertions) remain green in GitHub Actions.
+- **Open Issues / Pending Approvals:**
+  1. `P2-T4` file manifest must be approved before writing code.
+  2. Gate 2 ITs will run only in GitHub Actions (no local Docker).
+- **Next Task:** Await user approval of the `P2-T4` manifest, then write the GATE 2 integration tests and run local `./mvnw -B test-compile test`.
