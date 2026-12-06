@@ -22,7 +22,8 @@ public class TenantTx {
         return transactionTemplate.execute(status -> {
             jdbcClient.sql("SELECT set_config('app.current_tenant_id', ?, true)")
                       .param(tenantId.toString())
-                      .update();
+                      .query(String.class)
+                      .single();
             UUID previous = TenantContext.get();
             TenantContext.set(tenantId);
             try {

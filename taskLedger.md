@@ -552,3 +552,38 @@
   2. If ITs now fail on real assertions, log verbatim and diagnose — do not weaken them.
   3. `tenant_id` in `/admin/auth/login` and global key-prefix uniqueness remain unresolved spec questions.
 - **Next Task:** Await user's fourth CI result. Green → mark `P1-T4` `[x]` and await approval for `P2-T1`. Do not start Phase 2.
+
+---
+
+## Entry #013 — `TenantTx` set_config result bug fixed (CI Gate 1, 2 failures)
+- **Timestamp:** 2026-12-06T11:58:21+05:30
+- **Task ID:** `P1-T4` (production fix for P1-T3 code)
+- **Status:** `[!]` BLOCKED — fix applied locally, awaiting fifth CI run; 5 of 7 gate assertions already passed in CI
+- **Summary:** Fourth GitHub Actions run finally executed the ITs. Two failures shared one root cause in production code: `TenantTx.inTenantTx` invoked `.update()` on `SELECT set_config('app.current_tenant_id', ?, true)`, but `set_config` returns a value, so `JdbcClient` threw `DataIntegrityViolationException` ("A result was returned when none was expected") before any tenant-scoped query ran. Changed to `.query(String.class).single()` to consume the returned setting. No assertion was changed or weakened.
+- **Files Created:** None.
+- **Files Modified / Renamed:**
+  - `backend/src/main/java/com/tenantpulse/tenancy/TenantTx.java` — `set_config` call now `.query(String.class).single()` instead of `.update()`.
+  - `buildplan.md` — blocker text updated.
+  - `taskLedger.md` — this appended entry.
+- **Commands Run & Output (user-supplied CI log, verbatim excerpts):**
+  ```
+  MockHttpServletResponse:
+             Status = 500
+  Body = {"error":{"code":"INTERNAL_ERROR","message":"PreparedStatementCallback; SQL [SELECT set_config('app.current_tenant_id', ?, true)];
+         A result was returned when none was expected.","request_id":"4ecca8df-..."}}
+  [ERROR] com.tenantpulse.admin.RbacGateIT.ownerAndAdminJwtsCanReadApiKeys:87 Status expected:<200> but was:<500>
+  [ERROR] TenancyRlsIT.tenantAContextReturnsOnlyTenantARowsOnUnfilteredSelect:75 » DataIntegrityViolation
+          PreparedStatementCallback; SQL [SELECT set_config('app.current_tenant_id', ?, true)];
+          A result was returned when none was expected.
+  [ERROR] Tests run: 7, Failures: 1, Errors: 1, Skipped: 0
+  [INFO] BUILD FAILURE
+  ```
+- **Key Context:**
+  - `JdbcClient.update()` requires no returned result set; `SELECT set_config(...)` returns one row/value. Correct consumption is `.query(String.class).single()`.
+  - CI progress: Docker API fix and JWT tamper fix worked; 5 of 7 IT assertions passed — `runtimePoolUsesNonSuperuserRole`, `unsetTenantContextFailsClosed`, `allV1TablesHaveRowLevelSecurityEnabledAndForced`, `viewerJwtGetsForbiddenWithUniformErrorEnvelope`, `revokedApiKeyIsRejected`.
+  - Local verification after fix: `.\mvnw.cmd -B test-compile test` → 10 unit tests, 0 failures, `BUILD SUCCESS`, `EXIT=0` (Finished 2026-12-06T11:58:14+05:30). ITs still require CI Docker.
+- **Open Issues / Pending Approvals:**
+  1. User must push for a fifth CI run; Gate 1 full-green result still unknown.
+  2. If any of the 2 previously failing assertions still fail, capture the new error verbatim and diagnose specifically.
+  3. `tenant_id` in `/admin/auth/login` and global key-prefix uniqueness remain unresolved spec questions.
+- **Next Task:** Await user's fifth CI result. Green → mark `P1-T4` `[x]` and await approval for `P2-T1`. Do not start Phase 2.
