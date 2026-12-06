@@ -587,3 +587,27 @@
   2. If any of the 2 previously failing assertions still fail, capture the new error verbatim and diagnose specifically.
   3. `tenant_id` in `/admin/auth/login` and global key-prefix uniqueness remain unresolved spec questions.
 - **Next Task:** Await user's fifth CI result. Green → mark `P1-T4` `[x]` and await approval for `P2-T1`. Do not start Phase 2.
+
+---
+
+## Entry #014 — GATE 1 GREEN; Phase 1 closed, Phase 2 handoff
+- **Timestamp:** 2026-12-06T12:01:01+05:30
+- **Task ID:** `P1-T4` closeout
+- **Status:** `DONE`
+- **Summary:** User reported all GitHub Actions checks green after commit `a052c5d`. Gate 1 is complete: 7/7 Testcontainers IT assertions passed in CI (user-reported; no raw log supplied for this final run). Phase 1 is closed; build plan advanced to Phase 2 task `P2-T1`.
+- **Files Created:** None.
+- **Files Modified / Renamed:**
+  - `buildplan.md` — `P1-T4` `[!]` → `[x]`; header Active Phase → Phase 2, Last Completed → `P1-T4`, Current Task → `P2-T1`, blockers/next action updated.
+  - `taskLedger.md` — this appended entry.
+- **Commands Run & Output:**
+  1. `Get-Date -Format 'yyyy-MM-ddTHH:mm:ssK'` → `2026-12-06T12:01:01+05:30`
+  2. User-supplied status: "all green now lets move on" (no verbatim CI log for this run).
+- **Key Context:**
+  - Gate 1 assertions confirmed passing: `runtimePoolUsesNonSuperuserRole`, `tenantAContextReturnsOnlyTenantARowsOnUnfilteredSelect`, `unsetTenantContextFailsClosed`, `allV1TablesHaveRowLevelSecurityEnabledAndForced`, `viewerJwtGetsForbiddenWithUniformErrorEnvelope`, `ownerAndAdminJwtsCanReadApiKeys`, `revokedApiKeyIsRejected`.
+  - CI fixes that got here: `api.version=1.41` Failsafe argLine, deterministic JWT tamper test, `TenantTx` set_config result consumption.
+  - Phase 1 tasks `P1-T1`–`P1-T4` are all `[x]`.
+- **Open Issues / Pending Approvals:**
+  1. Redis client library for `P2-T1` is not listed in AGENTS.md §2 — explicit approval required before adding.
+  2. `tenant_id` in `/admin/auth/login` body and global key-prefix uniqueness remain unresolved spec questions.
+  3. PDF library choice still pending before Phase 4.
+- **Next Task:** `P2-T1` — list exact files for the atomic Redis Lua rate limiter and obtain Redis-client dependency approval. Do not write code before approval.

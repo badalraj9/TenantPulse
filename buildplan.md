@@ -1,11 +1,11 @@
 # Build Plan & Live Status — `tenantpulse` (Backend & Ops)
 
 ## Current State (Update After Every Task)
-- **Active Phase:** Phase 1 — Foundation, Schema & Tenancy RLS
-- **Last Completed Task:** `P1-T3` (tenancy context/tx, API-key + JWT auth, RBAC, healthz, error envelope, settings API; 10 pure unit tests green)
-- **Current Task:** `P1-T4` (BLOCKED — CI Gate 1 failed before test execution: Docker API 1.32 rejected, min 1.40; fix applied, awaiting re-push)
-- **Blockers:** Docker/JWT issues fixed. Fourth CI run reached ITs: 5 of 7 assertions passed; 2 failed because `TenantTx` used `.update()` on `SELECT set_config(...)` which returns a value. Fixed to `.query(String.class).single()`. Awaiting re-push and CI green before Phase 2. No assertion weakened.
-- **Next Action for Incoming Agent:** User re-pushes; confirm Gate 1 green, then mark `P1-T4` `[x]` and start Phase 2 (`P2-T1`) only after approval.
+- **Active Phase:** Phase 2 — Redis Lua Rate Limiter & Quota Guard
+- **Last Completed Task:** `P1-T4` (GATE 1 GREEN in GitHub Actions — user-reported all CI checks passing)
+- **Current Task:** `P2-T1` (NOT_STARTED — Redis Lua atomic rate limiter)
+- **Blockers:** None. Phase 2 needs a Redis client library not listed in AGENTS.md §2; approval pending before writing code.
+- **Next Action for Incoming Agent:** Read `AGENTS.md`, `SRS.md`, `DESIGN.md`, `taskLedger.md`. List exact files for `P2-T1` and obtain Redis-client dependency approval before writing code.
 
 ---
 
@@ -16,7 +16,7 @@
 - [x] `P1-T1` Scaffold `backend/` Maven project (Java 21, Thin Spring Boot, `JdbcClient`, Flyway, Testcontainers) + root `docker-compose.yml` (Postgres 16, Redis 7).
 - [x] `P1-T2` Write `V1__init_tenancy_rls.sql` (`tenants`, `users`, `api_keys`, non-superuser role, `FORCE ROW LEVEL SECURITY`, `SECURITY DEFINER` key lookup).
 - [x] `P1-T3` Implement `TenantContext`, `TenantTx` (`set_config(..., true)`), `ApiKeyAuthFilter`, `JwtAuthFilter`, `RbacGuard`, and `GET /healthz`.
-- [!] `P1-T4` **GATE 1:** IT suite written and locally compiled; first CI run failed at Docker client negotiation (API 1.32 < required 1.40) before any test ran. Fix: `DOCKER_API_VERSION=1.41` in `.github/workflows/ci.yml`. Awaiting CI re-run.
+- [x] `P1-T4` **GATE 1:** GREEN in GitHub Actions. All 7 IT assertions passed: non-superuser role, cross-tenant RLS zero-row, fail-closed context, `pg_class` RLS audit, VIEWER 403 envelope, OWNER/ADMIN 200, revoked key 401.
 
 ## Phase 2: Redis Lua Rate Limiter & Quota Guard
 - [ ] `P2-T1` Implement atomic Redis Lua script (burst token bucket + monthly quota) and `RedisLuaRateLimiter`.
