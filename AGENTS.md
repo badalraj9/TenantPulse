@@ -71,3 +71,33 @@ Execute ONE phase at a time. Do not start the next phase until the current phase
 - **File Manifest First:** Before writing code for any phase, list the exact files you will create or modify.
 - **Dependency Lock:** Do not add any library outside Section 2 without explicit approval.
 - **Verified Gates Only:** Every phase must end with a runnable test command and passing output. Never use placeholder math, mocked DBs where Testcontainers is required, or `float`/`double` for currency.
+
+## 6. Agent Scope, Caution & Continuity Protocol
+
+### 6.1 Strict Scope Boundary (Backend & Misc Only)
+- **IN SCOPE:** `backend/` (Java 21, Spring Boot, SQL migrations, tests), `docker-compose.yml`, Dockerfiles, `scripts/` (quickstart, benchmarks), `BENCHMARKS.md`, `buildplan.md`, `taskLedger.md`.
+- **OUT OF SCOPE (DO NOT TOUCH):** `frontend/` (React/TypeScript console). Never create, edit, or scaffold UI code.
+- **READ-ONLY SPECS:** Never edit `SRS.md`, `DESIGN.md`, `GOAL_AND_FEASIBILITY.md`, or `AGENTS.md` without explicit user approval.
+
+### 6.2 Cautious Execution Rules
+- Work **one bounded task at a time**. Never chain multiple tasks without verifying and logging the current one first.
+- Before modifying or creating files for any task, output the exact file manifest and wait for approval if the task introduces any new dependency, schema change, or deviation.
+- If a test fails, a spec detail is unclear, or a tool/Docker command errors out: **STOP**, log the exact error in `taskLedger.md`, mark the task `[!] BLOCKED` in `buildplan.md`, and ask the user. Never invent workarounds or weaken tests to force a pass.
+
+### 6.3 Mandatory Handoff Maintenance (After EVERY Task)
+Every single task—no matter how small—must end with two updates so any other agent can resume cold with zero chat history:
+1. **Update `buildplan.md`:** Flip task status (`[ ]` -> `[~]` -> `[x]` or `[!]`), update the `Current State` header, and write the exact next task ID.
+2. **Append to `taskLedger.md`:** Never overwrite prior entries. Append a complete record containing:
+   - Timestamp & Task ID
+   - Scope & summary of what was done
+   - Exact files created, modified, or deleted (full relative paths)
+   - Exact commands run and verbatim pass/fail results
+   - Key technical details (ports, env vars, DB roles, migration versions, class names)
+   - Open issues, edge cases, or pending approvals
+   - Exact next command/task for the next agent 
+
+## 7. Test Execution Environment (CI Rule)
+- Local host has NO Docker daemon. Locally, verify with `./mvnw test-compile` and pure unit tests only (`*UnitTest` / non-Docker tests).
+- All Testcontainers integration gates (Gates 1–6), `docker compose up` verification, and local benchmarks run in **GitHub Actions** (`ubuntu-latest`, Docker pre-installed).
+- Never skip, mock, or weaken Testcontainers gates—write them verbatim so CI executes them on push.
+

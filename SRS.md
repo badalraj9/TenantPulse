@@ -126,3 +126,8 @@ All errors return a uniform JSON envelope:
 4. **Phase 4 Gate:** Unit + parallel concurrency tests prove `SUM(debits) == SUM(credits)` with zero drift and bit-identical JSON/PDF invoice outputs.
 5. **Phase 5 Gate:** Testcontainers webhook test simulates failing target -> 5 jittered retries -> DLQ entry -> payload edit -> manual replay -> `200 OK` with verified `HMAC-SHA256` signature.
 6. **Phase 6 Gate:** Clean `docker compose up`, all 5 React console views functional, full Testcontainers suite green, `BENCHMARKS.md` populated. 
+
+## 7. Test Execution Environment (CI Rule)
+- Local host has NO Docker daemon. Locally, verify with `./mvnw test-compile` and pure unit tests only (`*UnitTest` / non-Docker tests).
+- All Testcontainers integration gates (Gates 1–6), `docker compose up` verification, and local benchmarks run in **GitHub Actions** (`ubuntu-latest`, Docker pre-installed).
+- Never skip, mock, or weaken Testcontainers gates—write them verbatim so CI executes them on push.

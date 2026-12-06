@@ -1,0 +1,352 @@
+# Task Ledger — `tenantpulse`
+
+> **Rule:** Append-only. Add one entry after EVERY task (completed or blocked). Never delete or rewrite prior entries.
+
+---
+
+## Entry #000 — Phase 0 Spec Lock
+- **Timestamp:** 2026-12-05
+- **Task ID:** `P0-INIT`
+- **Status:** `DONE`
+- **Summary:** Locked architecture, requirements, feasibility, and backend-only agent governance.
+- **Files Created:**
+  - `AGENTS.md`
+  - `GOAL_AND_FEASIBILITY.md`
+  - `SRS.md`
+  - `DESIGN.md`
+  - `buildplan.md`
+  - `taskLedger.md`
+- **Commands Run & Output:** None (documentation baseline).
+- **Key Context:** Java 21 + Thin Spring Boot 3.x (`JdbcClient`, Flyway, virtual threads; NO JPA/Hibernate). Postgres 16 RLS (`FORCE ROW LEVEL SECURITY` + `set_config(..., true)`). Redis 7 Lua + local fallback. Backend & Misc agent MUST NOT touch `frontend/`.
+- **Open Issues / Pending Approvals:** Pure-Java PDF library choice (`OpenPDF` vs `Apache PDFBox`) must be approved before `P4-T3`.
+- **Next Task:** `P1-T1` — List exact files for Maven scaffold + `docker-compose.yml` and wait for confirmation.
+
+---
+
+## Entry #001 — Phase 0 closeout & handoff files
+- **Timestamp:** 2026-12-05T20:08:22+05:30
+- **Task ID:** `P0-07` (with `P0-06` / `P0-03` closeout)
+- **Status:** `DONE`
+- **Summary:** Phase 0 documentation finalization. Appended §6 "Agent Scope, Caution & Continuity Protocol" verbatim to `AGENTS.md` after explicit user approval; renamed the goal document to the locked canonical filename `GOAL_AND_FEASIBILITY.md` after explicit user approval; created the handoff pair (`buildplan.md`, `taskLedger.md`) per §6.3. No backend code, builds, or tests were run.
+- **Files Created:**
+  - `buildplan.md`
+  - `taskLedger.md`
+- **Files Modified / Renamed:**
+  - `AGENTS.md` — added backend-only role scope line in §5 (earlier task) and appended §6 verbatim (this task).
+  - `PROJECT_GOAL.md` → `GOAL_AND_FEASIBILITY.md` (contents unchanged).
+  - Pre-existing from earlier Phase 0 tasks: `SRS.md`, `DESIGN.md`.
+- **Commands Run & Output:**
+  1. `Get-Date -Format 'yyyy-MM-ddTHH:mm:ssK'`
+     → `2026-12-05T20:08:22+05:30`
+  2. `Rename-Item -Path 'PROJECT_GOAL.md' -NewName 'GOAL_AND_FEASIBILITY.md'; Get-ChildItem -File | Select-Object Name`
+     →
+     ```
+     Name
+     ----
+     AGENTS.md
+     DESIGN.md
+     GOAL_AND_FEASIBILITY.md
+     SRS.md
+     ```
+  3. Earlier environment probes (recorded for continuity):
+     - `java -version` → `openjdk version "21.0.7" 2025-04-15 LTS` (Temurin-21.0.7+6, 64-bit Server VM).
+     - `node --version` → `v20.19.2`.
+     - `mvn -version` → `mvn : The term 'mvn' is not recognized ...` (Maven NOT installed).
+     - `docker --version` → `docker : The term 'docker' is not recognized ...` (Docker NOT installed).
+     - `wsl -l -v` → one stopped distro `Debian` v2; no `docker` or `mvn` inside it.
+     - Maven Central reachable (`https://repo.maven.apache.org/maven2/org/apache/maven/apache-maven/` returned directory listing; latest 3.9.16 / 4.0.0-rc-7 visible).
+- **Key Context:**
+  - Workspace root: `D:\vacation\tenantpulse`; git repo with no commits, branch `master`, no remote.
+  - Locked docs: `AGENTS.md`, `SRS.md`, `GOAL_AND_FEASIBILITY.md`, `DESIGN.md` — read-only without explicit approval.
+  - My scope: backend/misc only (`backend/`, `docker-compose.yml`, Dockerfiles, `scripts/`, `BENCHMARKS.md`, `buildplan.md`, `taskLedger.md`). Never touch `frontend/`.
+  - Phase 1 gate requires Testcontainers RLS cross-tenant leak test + `pg_class` RLS audit + `VIEWER` 403 on `/admin/settings/api-keys`.
+  - Design decisions locked in §2 of `DESIGN.md`: single non-superuser runtime role (`NOSUPERUSER NOBYPASSRLS`), `FORCE ROW LEVEL SECURITY`, `SET LOCAL` via `set_config(..., true)` only (never session-level `SET`).
+  - Ports / env vars from specs: `DATABASE_URL`, `REDIS_URL`, `APP_ENV`, `REDIS_TIMEOUT_MS` (50 local / 300 cloud), `JWT_SECRET`, `WEBHOOK_ENCRYPTION_KEY`; `OUTBOX_POLL_INTERVAL_MS`, `ROLLUP_INTERVAL_MS`.
+- **Open Issues / Pending Approvals:**
+  1. Maven not installed — need approval for a self-contained Maven wrapper (`mvnw`, `.mvn/wrapper/*`) plus test-scoped deps (`spring-boot-starter-test`, Testcontainers PostgreSQL), or local Maven install.
+  2. Docker daemon unavailable — Phase 1/2/5 Testcontainers gates cannot produce a local pass output until Docker or Testcontainers Cloud is provided. Do not replace with mocked databases.
+  3. `DESIGN.md` was saved from a copy-pasted markdown block with collapsed headings/lists and a stray trailing fence; a cleaned version may be supplied later — would replace verbatim on request.
+  4. Awaiting user's go/no-go instruction before starting Phase 1.
+- **Next Task:** `P1-T0` — output the exact Phase 1 file manifest, resolve items 1–2 above, and wait for approval before writing code.
+
+---
+
+## Entry #002 — Canonical build-plan adoption
+- **Timestamp:** 2026-12-05T20:10:06+05:30
+- **Task ID:** `P1-T0`
+- **Status:** `DONE`
+- **Summary:** Replaced my interim `buildplan.md` with the user-supplied canonical "Build Plan & Live Status — tenantpulse (Backend & Ops)" verbatim. It declares Active Phase = Phase 1, Current Task = `P1-T1`, and Next Action = read specs and list exact `P1-T1` files before writing code. No backend code, builds, or tests were run.
+- **Files Created:** None.
+- **Files Modified / Renamed:**
+  - `buildplan.md` — full replacement with user-supplied canonical plan; supersedes my earlier interim version and its `P1-T0` manifest step.
+  - `taskLedger.md` — this appended entry only; prior entries preserved.
+- **Commands Run & Output:**
+  1. `Get-Date -Format 'yyyy-MM-ddTHH:mm:ssK'`
+     → `2026-12-05T20:10:06+05:30`
+- **Key Context:**
+  - Task IDs follow the user's canonical plan: `P1-T1` scaffold, `P1-T2` V1 migration, `P1-T3` tenancy/auth/healthz, `P1-T4` GATE 1.
+  - GATE 1 requires three proofs: (a) Tenant A gets 0 rows from Tenant B on unfiltered `SELECT *`, (b) `pg_class` RLS audit (`relrowsecurity` AND `relforcerowsecurity`), (c) `VIEWER` gets `403` on `/admin/settings/api-keys`.
+  - My scope remains backend/ops only; `frontend/` untouched. Specs remain read-only.
+- **Open Issues / Pending Approvals:**
+  1. The canonical plan states "Blockers: None", but this machine has no Maven on PATH and no Docker daemon (see Entry #001 for verbatim probe results). Maven wrapper/tooling approval is still outstanding; Docker is only strictly required at GATE 1 (`P1-T4`), not for `P1-T1` scaffolding itself.
+  2. Dependency approval still needed for P1-T1: build tooling (Maven wrapper) and test-scoped deps (`spring-boot-starter-test`, Testcontainers PostgreSQL) implied by the locked spec.
+  3. `DESIGN.md` remains saved from the collapsed copy-paste block pending any cleaned version from the user.
+- **Next Task:** `P1-T1` — output the exact file manifest for the `backend/` Maven scaffold + root `docker-compose.yml`, obtain approval for the tooling/test dependencies, then write code. Do not start `P1-T2`.
+
+---
+
+## Entry #003 — `P1-T1` backend Maven scaffold + local Compose DONE
+- **Timestamp:** 2026-12-05T20:16:31+05:30
+- **Task ID:** `P1-T1`
+- **Status:** `DONE`
+- **Summary:** Scaffolded the single-module `backend/` Maven project (Java 21, thin Spring Boot 3.5.6, `JdbcClient`, Flyway, Testcontainers test deps), added a self-contained Maven wrapper (downloaded official Apache Maven Wrapper 3.3.2 scripts + 63,028-byte `maven-wrapper.jar` from Maven Central), a minimal compilable `TenantPulseApplication`, env-driven `application.yml`, a root `docker-compose.yml` with Postgres 16 + Redis 7 only, and a root `.gitignore`. Approval was explicitly granted by the user for this manifest and its dependencies. No schema, auth code, or tests were added (those are `P1-T2`/`P1-T3`/`P1-T4`).
+- **Files Created:**
+  - `backend/pom.xml`
+  - `backend/mvnw` (downloaded, 11,242 bytes)
+  - `backend/mvnw.cmd` (downloaded, 7,767 bytes)
+  - `backend/.mvn/wrapper/maven-wrapper.properties`
+  - `backend/.mvn/wrapper/maven-wrapper.jar` (downloaded, 63,028 bytes)
+  - `backend/src/main/java/com/tenantpulse/TenantPulseApplication.java`
+  - `backend/src/main/resources/application.yml`
+  - `docker-compose.yml`
+  - `.gitignore`
+- **Files Modified / Renamed:**
+  - `buildplan.md` (`P1-T1` `[~]` → `[x]`, header updated).
+  - `taskLedger.md` (this appended entry).
+- **Commands Run & Output:**
+  1. `curl.exe -sSL -w '%{http_code}' ...` for wrapper resources → `mvnw status=200 size=11242`, `mvnw.cmd status=200 size=7767`, `jar status=200 size=63028`. (First attempt at wrong raw path returned `404 size=14`; corrected path used.)
+  2. `.\mvnw.cmd -B -q -DskipTests package` (first run) → `Error: JAVA_HOME not found in your environment. Please set the JAVA_HOME variable in your environment to match the location of your Java installation.` Exit 1.
+  3. `where.exe java` → `C:\Program Files\Eclipse Adoptium\jdk-21.0.7.6-hotspot\bin\java.exe` (also Oracle javapath shims).
+  4. `$env:JAVA_HOME='C:\Program Files\Eclipse Adoptium\jdk-21.0.7.6-hotspot'; .\mvnw.cmd -B -q -DskipTests package` → no output, exit 0.
+  5. `$env:JAVA_HOME='C:\Program Files\Eclipse Adoptium\jdk-21.0.7.6-hotspot'; .\mvnw.cmd -B -DskipTests package 2>&1 | Select-Object -Last 22; ...`
+     Verbatim tail:
+     ```
+     [INFO] Nothing to compile - all classes are up to date.
+     [INFO] --- resources:3.3.1:testResources (default-testResources) @ tenantpulse ---
+     [INFO] skip non existing resourceDirectory D:\Vacation\tenantpulse\backend\src\test\resources
+     [INFO] --- compiler:3.14.0:testCompile (default-testCompile) @ tenantpulse ---
+     [INFO] No sources to compile
+     [INFO] --- surefire:3.5.4:test (default-test) @ tenantpulse ---
+     [INFO] Tests are skipped.
+     [INFO] --- jar:3.4.2:jar (default-jar) @ tenantpulse ---
+     [INFO] --- spring-boot:3.5.6:repackage (repackage) @ tenantpulse ---
+     [INFO] Replacing main artifact ... adding nested dependencies in BOOT-INF/.
+     [INFO] BUILD SUCCESS
+     [INFO] Total time:  6.274 s
+     [INFO] Finished at: 2026-12-05T20:16:26+05:30
+     EXIT=0
+     tenantpulse-0.1.0-SNAPSHOT.jar 24065804
+     ```
+  6. Background metadata probe `curl ... spring-boot-starter-parent/maven-metadata.xml` failed with `curl: (35) Recv failure: Connection was reset` (exit 1) — non-blocking; pinned parent to 3.5.6 directly and the build succeeded.
+- **Key Context:**
+  - Parent: `org.springframework.boot:spring-boot-starter-parent:3.5.6`; `<java.version>21</java.version>`.
+  - Dependencies: `spring-boot-starter-web`, `spring-boot-starter-jdbc`, `flyway-core`, `flyway-database-postgresql` (version `${flyway.version}` — required by Flyway 10+ for PostgreSQL), `org.postgresql:postgresql` (runtime), `spring-boot-starter-test`, `org.testcontainers:testcontainers`, `org.testcontainers:postgresql` (all test scope).
+  - Maven wrapper: 3.3.2 scripts + jar, distribution `apache-maven-3.9.11-bin.zip`.
+  - `JAVA_HOME` MUST be set in shell before invoking `mvnw.cmd`: `C:\Program Files\Eclipse Adoptium\jdk-21.0.7.6-hotspot`.
+  - `application.yml`: `DATABASE_URL` default `jdbc:postgresql://localhost:5432/tenantpulse`, `DATABASE_USER` default `tenantpulse_app` (the future non-superuser runtime role), `DATABASE_PASSWORD` default `tenantpulse`, `spring.threads.virtual.enabled=true`, `server.shutdown=graceful`, `spring.lifecycle.timeout-per-shutdown-phase=30s`, `spring.flyway.enabled=true`.
+  - `docker-compose.yml`: `postgres:16-alpine` (POSTGRES_DB/USER/PASSWORD = `tenantpulse`, volume `pgdata`, healthcheck `pg_isready`) and `redis:7-alpine` (healthcheck `redis-cli ping`). No API/UI services yet (Phase 6).
+  - Package root: `com.tenantpulse`.
+- **Open Issues / Pending Approvals:**
+  1. Docker daemon still unavailable; `P1-T4` GATE 1 Testcontainers tests cannot be run locally until Docker/Testcontainers Cloud is provided. No mocked DB substitution.
+  2. `DATABASE_USER=tenantpulse_app` is a placeholder for the non-superuser role that `P1-T2` must create with `NOSUPERUSER NOBYPASSRLS`; until then the app cannot actually connect.
+  3. `DESIGN.md` still saved from collapsed copy-paste text pending a cleaned version.
+  4. No frontend files created or touched, per §6.1.
+- **Next Task:** `P1-T2` — output the exact file manifest for `backend/src/main/resources/db/migration/V1__init_tenancy_rls.sql` (tenants, users, api_keys, non-superuser role, `ENABLE`/`FORCE ROW LEVEL SECURITY`, `SECURITY DEFINER` prefix lookup) before writing code. Do not start `P1-T3` or `P1-T4`.
+
+---
+
+## Entry #004 — Task ledger format upgrade
+- **Timestamp:** 2026-12-05T20:23:39+05:30
+- **Task ID:** `LEDGER-UPGRADE` (bookkeeping; no buildplan task ID)
+- **Status:** `DONE`
+- **Summary:** Upgraded `taskLedger.md` to the user-supplied canonical entry format (`## Entry #NNN` headings, `Status` field, labeled bullets). Added the user's `Entry #000` Phase 0 Spec Lock baseline and converted all three pre-existing entries (#001–#003) without dropping their commands, verbatim outputs, technical details, open issues, or next-task notes. No build or test work was performed.
+- **Files Created:** None.
+- **Files Modified / Renamed:**
+  - `taskLedger.md` — reformatted to canonical style, Entry #000 added, Entry #004 appended.
+  - `buildplan.md` — unchanged (no build task status changed; `P1-T1` remains `[x]`, next task remains `P1-T2`).
+- **Commands Run & Output:**
+  1. `Get-Date -Format 'yyyy-MM-ddTHH:mm:ssK'`
+     → `2026-12-05T20:23:39+05:30`
+- **Key Context:**
+  - Canonical ledger fields: Timestamp, Task ID, Status, Summary, Files Created, Commands Run & Output, Key Context, Open Issues / Pending Approvals, Next Task.
+  - Retained my extra `Files Modified / Renamed` field so rename/modify history is not lost.
+  - Append-only invariant preserved going forward: new entries go at the bottom; prior entries are not rewritten.
+- **Open Issues / Pending Approvals:**
+  1. Awaiting explicit user instruction; no build task started. Do not start `P1-T2` without approval.
+  2. Docker daemon still unavailable for GATE 1 (`P1-T4`); no mocked DB substitution.
+  3. Pure-Java PDF library choice (`OpenPDF` vs `Apache PDFBox`) still needs approval before `P4-T3`.
+- **Next Task:** Awaiting explicit user instruction. Do not start `P1-T2` or any other build task.
+
+---
+
+## Entry #001 — `P1-T1` backfill (audit + exact record)
+- **Timestamp:** 2026-12-05T20:27:04+05:30
+- **Task ID:** `P1-T1`
+- **Status:** `DONE`
+- **Summary:** Backfilled the `P1-T1` record per explicit user instruction: audited the scaffold against `AGENTS.md` §2 and `DESIGN.md`, confirmed buildplan state, and appended this exact file/command record. Numbered `#001` as instructed; note that Entry #003 already contains the original full `P1-T1` record — this is an appended backfill and no prior entry was rewritten.
+- **Files Created:** None in this step. (Original `P1-T1` file list is repeated below.)
+- **Files Modified / Renamed:**
+  - `taskLedger.md` — this appended entry only.
+  - `buildplan.md` — unchanged; already has `P1-T1` `[x]` and `Current Task: P1-T2 (NOT_STARTED)`.
+- **Commands Run & Output:**
+  1. Original verification: `$env:JAVA_HOME='C:\Program Files\Eclipse Adoptium\jdk-21.0.7.6-hotspot'; .\mvnw.cmd -B -DskipTests package` → `[INFO] BUILD SUCCESS`, `Total time: 6.274 s`, `EXIT=0`, artifact `tenantpulse-0.1.0-SNAPSHOT.jar` 24,065,804 bytes (full verbatim tail in Entry #003).
+  2. Audit: `python -c "import yaml; d=yaml.safe_load(open('docker-compose.yml')); print(...)"` → `YAML_OK services=postgres,redis images=postgres:16-alpine,redis:7-alpine`.
+  3. Audit: `Get-ChildItem -Directory -Recurse -Depth 2` → only `backend`, `backend/.mvn`, `backend/.mvn/wrapper`, `backend/src`, `backend/src/main`, `backend/target` and its subdirs; **no `frontend/` directory exists**.
+  4. Audit: `Get-Command docker` → no output; `docker` still unavailable (shell exit 1).
+- **Exact files created by original `P1-T1`:**
+  - `backend/pom.xml`
+  - `backend/mvnw`
+  - `backend/mvnw.cmd`
+  - `backend/.mvn/wrapper/maven-wrapper.properties`
+  - `backend/.mvn/wrapper/maven-wrapper.jar`
+  - `backend/src/main/java/com/tenantpulse/TenantPulseApplication.java`
+  - `backend/src/main/resources/application.yml`
+  - `docker-compose.yml`
+  - `.gitignore`
+- **Key Context (audit result):**
+  - Zero-Bloat: PASS — no Hibernate, Spring Data JPA, Spring Cloud Gateway, or ORM dependencies; only `starter-web`, `starter-jdbc`, Flyway, PostgreSQL JDBC, and test-scoped Testcontainers.
+  - Java 21 + thin Spring Boot: PASS — parent `3.5.6`, `<java.version>21</java.version>`, single root `@SpringBootApplication` class, compiles on Temurin 21.
+  - `docker-compose.yml`: syntactically valid YAML; correct images `postgres:16-alpine` / `redis:7-alpine`; healthchecks and named volume present. Runtime "working" not executable here (no Docker daemon).
+  - Drift / deferred items: (a) runtime role `tenantpulse_app` referenced by `application.yml` does not exist until `P1-T2`; (b) compose has 2 services, not the 4 in SRS §1.2 (api/ui deferred to P6); (c) structured JSON logging not configured yet (P6-T1); (d) `REDIS_URL`, `REDIS_TIMEOUT_MS`, `JWT_SECRET`, `WEBHOOK_ENCRYPTION_KEY`, `APP_ENV` not yet present in `application.yml`; (e) DESIGN package layout classes (`config/`, `tenancy/`, etc.) not yet created; (f) no Dockerfile yet.
+- **Open Issues / Pending Approvals:**
+  1. Docker daemon unavailable for GATE 1 (`P1-T4`); no mocked DB substitution.
+  2. `P1-T2` schema decisions need approval: RLS policy on `tenants.id` (no `tenant_id` column), whether to add burst/quota columns to the locked `tenants` column list, and the `SECURITY DEFINER` lookup function name/signature.
+  3. Password hashing library (Argon2/BCrypt) not yet approved for `P1-T3`.
+  4. PDF library (`OpenPDF` vs `Apache PDFBox`) not yet approved for `P4-T3`.
+- **Next Task:** `P1-T2` — list exact files for `backend/src/main/resources/db/migration/V1__init_tenancy_rls.sql`, resolve the three spec questions above, and wait for approval before writing code. Do not start `P1-T3` or `P1-T4`.
+
+---
+
+## Entry #005 — CI/spec amendment (no local Docker; GitHub Actions gates)
+- **Timestamp:** 2026-12-05T20:37:37+05:30
+- **Task ID:** `CI-AMEND`
+- **Status:** `DONE`
+- **Summary:** Applied the explicitly approved testing/CI environment rule verbatim to the read-only docs and build plan, and created the GitHub Actions workflow. No other requirement was changed.
+- **Files Created:**
+  - `.github/workflows/ci.yml`
+- **Files Modified / Renamed:**
+  - `AGENTS.md` — appended §7 Test Execution Environment (CI Rule).
+  - `GOAL_AND_FEASIBILITY.md` — appended §3 Test Execution Environment (CI Rule).
+  - `SRS.md` — appended §7 Test Execution Environment (CI Rule).
+  - `DESIGN.md` — appended §8 Test Execution Environment (CI Rule).
+  - `buildplan.md` — appended CI Rule section; `Last Completed Task` set to `CI-AMEND`.
+  - `taskLedger.md` — this appended entry.
+- **Commands Run & Output:**
+  1. `Get-Date -Format 'yyyy-MM-ddTHH:mm:ssK'` → `2026-12-05T20:37:37+05:30`
+- **Key Context:**
+  - Exact rule added to all five docs: local host has NO Docker daemon; locally verify with `./mvnw test-compile` and pure unit tests only (`*UnitTest` / non-Docker tests); all Testcontainers integration gates (Gates 1–6), `docker compose up` verification, and local benchmarks run in GitHub Actions (`ubuntu-latest`, Docker pre-installed); never skip, mock, or weaken Testcontainers gates—write them verbatim so CI executes them on push.
+  - `ci.yml`: triggers `push` and `pull_request`; `runs-on: ubuntu-latest`; `actions/setup-java@v4` with `distribution: temurin`, `java-version: '21'`, `cache: maven`, `cache-dependency-path: backend/pom.xml`; `chmod +x mvnw` (wrapper downloaded on Windows, no executable bit) then `cd backend && ./mvnw verify`.
+  - Local verification strategy now `./mvnw test-compile` + pure unit tests; no Testcontainers attempt on this host.
+- **Open Issues / Pending Approvals:**
+  1. CI has not been executed: repository has no git remote/commits; workflow runs on push to GitHub.
+  2. Local Docker still absent — Gate 1 (`P1-T4`) runs in CI only.
+- **Next Task:** `P1-T2` — execute the approved `V1__init_tenancy_rls.sql` with the four approved decisions, run local `./mvnw test-compile`, and close out the task.
+
+---
+
+## Entry #006 — `P1-T2` DONE (V1 tenancy RLS migration)
+- **Timestamp:** 2026-12-05T20:38:33+05:30
+- **Task ID:** `P1-T2`
+- **Status:** `DONE`
+- **Summary:** Created the first Flyway migration with all four explicitly approved decisions: RLS on `tenants` bound to `id`; rate-limit columns added to `tenants`; `lookup_api_key(p_prefix text)` SECURITY DEFINER function; idempotent `tenantpulse_app` role plus grants. Local verification `./mvnw test-compile` stayed green. No Testcontainers gate attempted locally (CI Rule).
+- **Files Created:**
+  - `backend/src/main/resources/db/migration/V1__init_tenancy_rls.sql`
+- **Files Modified / Renamed:**
+  - `buildplan.md` (`P1-T2` `[ ]` → `[x]`; `Last Completed Task` → `P1-T2`; `Current Task` → `P1-T3`; blockers/next-action updated).
+  - `taskLedger.md` (this appended entry).
+- **Commands Run & Output:**
+  1. `$env:JAVA_HOME='C:\Program Files\Eclipse Adoptium\jdk-21.0.7.6-hotspot'; .\mvnw.cmd -B test-compile 2>&1 | Select-Object -Last 20; Write-Output "EXIT=$LASTEXITCODE"`
+     Verbatim tail:
+     ```
+     [INFO] --------------------------------[ jar ]---------------------------------
+     [INFO] --- resources:3.3.1:resources (default-resources) @ tenantpulse ---
+     [INFO] Copying 1 resource from src\main\resources to target\classes
+     [INFO] Copying 1 resource from src\main\resources to target\classes
+     [INFO] --- compiler:3.14.0:compile (default-compile) @ tenantpulse ---
+     [INFO] Nothing to compile - all classes are up to date.
+     [INFO] --- resources:3.3.1:testResources (default-testResources) @ tenantpulse ---
+     [INFO] skip non existing resourceDirectory D:\Vacation\tenantpulse\backend\src\test\resources
+     [INFO] --- compiler:3.14.0:testCompile (default-testCompile) @ tenantpulse ---
+     [INFO] No sources to compile
+     [INFO] BUILD SUCCESS
+     [INFO] Total time:  3.937 s
+     [INFO] Finished at: 2026-12-05T20:38:27+05:30
+     EXIT=0
+     ```
+- **Key Context:**
+  - Role: `tenantpulse_app LOGIN NOSUPERUSER NOBYPASSRLS PASSWORD 'tenantpulse'`, created inside `DO $$ ... IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'tenantpulse_app') ... $$;` (LOGIN/password required by `application.yml` datasource credentials).
+  - `tenants`: `id uuid PK DEFAULT gen_random_uuid()`, `name`, `currency_code CHECK ('USD','INR')`, `plan_type DEFAULT 'STANDARD'`, and approved `burst_capacity INT DEFAULT 100`, `refill_per_sec INT DEFAULT 10`, `monthly_quota BIGINT DEFAULT 100000`, `created_at`.
+  - `users`: `id`, `tenant_id FK`, `email`, `password_hash`, `role CHECK ('OWNER','ADMIN','VIEWER')`, `UNIQUE (tenant_id, email)`.
+  - `api_keys`: `id`, `tenant_id FK`, `name`, `key_prefix`, `key_hash bytea`, `salt bytea`, `revoked_at`, `created_at`, `UNIQUE (tenant_id, key_prefix)`, `INDEX idx_api_keys_key_prefix`.
+  - RLS on all three tables: `ENABLE ROW LEVEL SECURITY` + `FORCE ROW LEVEL SECURITY` + `CREATE POLICY tenant_isolation ... USING/WITH CHECK` with `NULLIF(current_setting('app.current_tenant_id', true), '')::uuid`; `tenants` uses `id`, others use `tenant_id` (fail-closed).
+  - Function: `lookup_api_key(p_prefix text)` returns `(id, tenant_id, key_hash, salt, revoked_at)`, `LANGUAGE sql SECURITY DEFINER SET search_path = public, pg_temp`.
+  - Grants: `USAGE ON SCHEMA public`; `SELECT, INSERT, UPDATE, DELETE ON tenants, users, api_keys`; `EXECUTE ON FUNCTION lookup_api_key(text)` — all to `tenantpulse_app`.
+- **Open Issues / Pending Approvals:**
+  1. Prefix global uniqueness not specified; currently `UNIQUE (tenant_id, key_prefix)` only. Prefix routing assumes no cross-tenant collision — needs decision.
+  2. `tenants` RLS `WITH CHECK` on `id` means tenant creation must set `app.current_tenant_id` to the new tenant id in the same transaction (to be handled in `P1-T3` seed/auth path).
+  3. Creating a role inside a Flyway migration requires CREATEROLE/superuser (available in local Compose as `POSTGRES_USER=tenantpulse`); NeonDB parity may need adjustment.
+  4. JWT library and Argon2/BCrypt password-hash library for `P1-T3` are not in AGENTS.md §2 and need explicit approval.
+  5. Gate 1 (`P1-T4`) runs in GitHub Actions only; no local Docker daemon.
+- **Next Task:** `P1-T3` — list exact files for `TenantContext`, `TenantTx`, `ApiKeyAuthFilter`, `JwtAuthFilter`, `RbacGuard`, and `GET /healthz`, resolve pending library approvals, and wait for approval before writing code. Do not start `P1-T4`.
+
+---
+
+## Entry #007 — `P1-T3` DONE (tenancy/auth/RBAC/healthz + pure unit tests)
+- **Timestamp:** 2026-12-05T20:57:53+05:30
+- **Task ID:** `P1-T3`
+- **Status:** `DONE`
+- **Summary:** Implemented tenancy context and transactional `SET LOCAL`, API-key and stateless JWT auth, fixed 3-role RBAC, uniform JSON error envelope, `/admin/auth/login`, `/admin/settings/api-keys`, and `/healthz`. Added exactly one approved dependency (`spring-security-crypto`). Added pure unit tests for JWT, API-key hash verification, and RBAC matrix. Local `./mvnw -B test` passed with zero Docker.
+- **Files Created:**
+  - `backend/src/main/java/com/tenantpulse/tenancy/TenantContext.java`
+  - `backend/src/main/java/com/tenantpulse/tenancy/TenantTx.java`
+  - `backend/src/main/java/com/tenantpulse/tenancy/ApiKeyAuthFilter.java`
+  - `backend/src/main/java/com/tenantpulse/tenancy/JwtAuthFilter.java`
+  - `backend/src/main/java/com/tenantpulse/tenancy/JwtService.java`
+  - `backend/src/main/java/com/tenantpulse/tenancy/RbacGuard.java`
+  - `backend/src/main/java/com/tenantpulse/web/ErrorEnvelope.java`
+  - `backend/src/main/java/com/tenantpulse/web/GlobalExceptionHandler.java`
+  - `backend/src/main/java/com/tenantpulse/admin/AuthController.java`
+  - `backend/src/main/java/com/tenantpulse/admin/SettingsController.java`
+  - `backend/src/main/java/com/tenantpulse/admin/HealthController.java`
+  - `backend/src/test/java/com/tenantpulse/tenancy/JwtServiceUnitTest.java`
+  - `backend/src/test/java/com/tenantpulse/tenancy/ApiKeyAuthFilterUnitTest.java`
+  - `backend/src/test/java/com/tenantpulse/tenancy/RbacGuardUnitTest.java`
+- **Files Modified / Renamed:**
+  - `backend/pom.xml` — added `org.springframework.security:spring-security-crypto` only (no spring-security-web, no starter-security, no JJWT/Nimbus).
+  - `backend/src/main/resources/application.yml` — added `app.jwt.secret: '${JWT_SECRET:...}'` (Base64 dev default) and `app.jwt.ttl-seconds: ${JWT_TTL_SECONDS:3600}`; `spring.threads.virtual.enabled=true` was already present.
+  - `buildplan.md` (`P1-T3` `[ ]` → `[x]`, header updated to `P1-T4`).
+  - `taskLedger.md` (this appended entry).
+- **Commands Run & Output:**
+  1. `$env:JAVA_HOME='C:\Program Files\Eclipse Adoptium\jdk-21.0.7.6-hotspot'; .\mvnw.cmd -B test` (first attempt) → `COMPILATION ERROR`, `[ERROR] symbol: class JdbcClient location: package org.springframework.jdbc.core`, `[ERROR] symbol: method tenantId() location: variable request of type ...LoginRequest`; `BUILD FAILURE`, `EXIT=1`.
+  2. `.\mvnw.cmd -B dependency:tree` → `org.springframework:spring-jdbc:jar:6.2.11:compile`, `org.springframework.security:spring-security-crypto:jar:6.5.5:compile`, `BUILD SUCCESS`.
+  3. `jar tf spring-jdbc-6.2.11.jar | Select-String JdbcClient` → `org/springframework/jdbc/core/simple/JdbcClient.class` (correct package is `org.springframework.jdbc.core.simple`).
+  4. `$env:JAVA_HOME=...; .\mvnw.cmd -B test` (second attempt) → `COMPILATION ERROR`: `JdbcClient.MappedQuerySpec<T>` not a `List` — `.query(...)` requires `.list()`; `MappedQuerySpec` has no `getFirst()`; `BUILD FAILURE`, `EXIT=1`.
+  5. `$env:JAVA_HOME=...; .\mvnw.cmd -B test` (final) verbatim tail:
+     ```
+     [INFO] Running com.tenantpulse.tenancy.ApiKeyAuthFilterUnitTest
+     [INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.105 s
+     [INFO] Running com.tenantpulse.tenancy.JwtServiceUnitTest
+     [INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.326 s
+     [INFO] Running com.tenantpulse.tenancy.RbacGuardUnitTest
+     [INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.109 s
+     [INFO] Results:
+     [INFO] Tests run: 10, Failures: 0, Errors: 0, Skipped: 0
+     [INFO] BUILD SUCCESS
+     [INFO] Total time:  15.805 s
+     [INFO] Finished at: 2026-12-05T20:57:46+05:30
+     EXIT=0
+     ```
+- **Key Context:**
+  - `JdbcClient` import is `org.springframework.jdbc.core.simple.JdbcClient`; `.query(...)` returns `MappedQuerySpec<T>` and must be terminated with `.list()`; `query(Class).list().getFirst()` used in health check.
+  - JWT: HS256 via `javax.crypto.Mac("HmacSHA256")`, Base64URL header/payload/signature, `MessageDigest.isEqual` verification, Jackson `ObjectMapper` claims; `JWT_SECRET` Base64-decoded when ≥32 bytes, else UTF-8 with 32-byte minimum; claims `sub`, `tenant_id`, `role`, `iat`, `exp`.
+  - API keys: `tp_live_<8-char-base62-prefix>_<32-char-base62-secret>`; lookup through `lookup_api_key(?)` SECURITY DEFINER function; `SHA-256(salt || secret)` compared with `MessageDigest.isEqual`; revoked keys rejected; 401 written as ErrorEnvelope directly from filter.
+  - `TenantTx.inTenantTx(UUID, Function<JdbcClient,T>)` uses `TransactionTemplate` + `SELECT set_config('app.current_tenant_id', ?, true)`; `TenantContext` is a `ThreadLocal<UUID>` cleared in `finally`.
+  - RBAC roles `OWNER/ADMIN/VIEWER`; role carried from JWT claim into request attribute `tenantpulse.role`; `VIEWER` rejected on `/admin/settings/api-keys` with 403 ErrorEnvelope.
+  - `POST /admin/auth/login` expects body `{"tenant_id": UUID, "email": ..., "password": ...}` (tenant_id required because V1 RLS is fail-closed and no cross-tenant user lookup exists yet); issues JWT via JwtService after BCrypt check.
+  - `/healthz` reports `postgres` UP/DOWN and `redis: NOT_CONFIGURED` (Redis client is Phase 2).
+- **Open Issues / Pending Approvals:**
+  1. `tenant_id` in the login request body is an implementation decision not specified in SRS §4 — confirm or replace with a SECURITY DEFINER user lookup.
+  2. `GET /v1/usage/summary` and `POST /v1/events` are Phase 3; the API-key filter currently guards `/v1/*` with no downstream routes.
+  3. Gate 1 (`P1-T4`) Testcontainers suite must run in GitHub Actions per CI Rule; no local Docker.
+  4. Prefix global uniqueness still unspecified (only `UNIQUE (tenant_id, key_prefix)` in V1).
+- **Next Task:** `P1-T4` — list exact files for the GATE 1 Testcontainers suite (cross-tenant RLS leak, `pg_class` RLS audit, `VIEWER` 403), then wait for approval before writing code.

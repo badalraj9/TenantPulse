@@ -43,3 +43,8 @@ Ship `tenantpulse` `v0.1.0`: a production-grade, zero-bloat Java 21 + Thin Sprin
 2. **Double-Counting Usage Events:** Enforced via database `UNIQUE (tenant_id, idempotency_key)` + `ON CONFLICT DO NOTHING`.
 3. **Duplicate Webhook Delivery:** Claimed via `SELECT ... FOR UPDATE SKIP LOCKED` with deterministic `event_id` headers.
 4. **Frontend Scope Creep:** Locked strictly to the 5 views in `SRS.md` FR-6 using plain Tailwind hairline tables. 
+
+## 3. Test Execution Environment (CI Rule)
+- Local host has NO Docker daemon. Locally, verify with `./mvnw test-compile` and pure unit tests only (`*UnitTest` / non-Docker tests).
+- All Testcontainers integration gates (Gates 1–6), `docker compose up` verification, and local benchmarks run in **GitHub Actions** (`ubuntu-latest`, Docker pre-installed).
+- Never skip, mock, or weaken Testcontainers gates—write them verbatim so CI executes them on push.

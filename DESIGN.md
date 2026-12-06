@@ -93,3 +93,8 @@ Graceful Shutdown Order (SIGINT / SIGTERM)
 4. Emit final structured JSON log (event=shutdown_complete) and exit 0.
 Required Environment Variables
 VariableLocal DefaultCloud DemoDATABASE_URLjdbc:postgresql://postgres:5432/tenantpulseNeonDB TLS JDBC URLREDIS_URLredis://redis:6379Redis Cloud rediss:// URLREDIS_TIMEOUT_MS50300JWT_SECRETDev 32-byte base64 keyProduction 32-byte secretWEBHOOK_ENCRYPTION_KEYDev 32-byte base64 keyProduction 32-byte key
+
+## 8. Test Execution Environment (CI Rule)
+- Local host has NO Docker daemon. Locally, verify with `./mvnw test-compile` and pure unit tests only (`*UnitTest` / non-Docker tests).
+- All Testcontainers integration gates (Gates 1–6), `docker compose up` verification, and local benchmarks run in **GitHub Actions** (`ubuntu-latest`, Docker pre-installed).
+- Never skip, mock, or weaken Testcontainers gates—write them verbatim so CI executes them on push.
