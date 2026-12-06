@@ -105,7 +105,8 @@ class RateLimitFilterIT {
     @Test
     @Order(1)
     void headersAnd429EnvelopeAreReturned() throws Exception {
-        setLimits(2, 0, 100L);
+        // refill_per_sec must be > 0 so the Lua bucket starts at full capacity; 1/sec keeps counts deterministic.
+        setLimits(2, 1, 100L);
 
         request().andExpect(status().isNotFound())
                 .andExpect(header().string("X-RateLimit-Limit", "2"))
@@ -133,7 +134,7 @@ class RateLimitFilterIT {
     @Test
     @Order(2)
     void concurrentHttpRequestsConsumeMonthlyQuotaAtomically() throws Exception {
-        setLimits(1_000, 0, 20L);
+        setLimits(1_000, 1, 20L);
         AtomicInteger allowed = new AtomicInteger();
         AtomicInteger rejected = new AtomicInteger();
 
@@ -155,7 +156,7 @@ class RateLimitFilterIT {
     @Test
     @Order(3)
     void pausedRedisSwitchesToDegradedLocalAndEmitsWarning() throws Exception {
-        setLimits(5, 0, 100L);
+        setLimits(5, 1, 100L);
         request().andExpect(status().isNotFound());
 
         Logger logger = (Logger) LoggerFactory.getLogger(RateLimitService.class);

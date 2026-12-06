@@ -3,8 +3,8 @@
 ## Current State (Update After Every Task)
 - **Active Phase:** Phase 2 — Redis Lua Rate Limiter & Quota Guard
 - **Last Completed Task:** `P2-T3` (rate-limit filter, headers/429 envelope, limits API with validation and cache; 21 unit tests green) + Gate 1 GREEN reconfirmed in CI after fixes `08f60fa` / `6f612d7`.
-- **Current Task:** `P2-T4` (`[~]` — GATE 2 suite written and locally compiled; CI execution pending)
-- **Blockers:** None locally. `./mvnw -B test-compile test` → 21 unit tests green; both new `*IT.java` compiled. Gate 2 assertions require CI with Docker.
+- **Current Task:** `P2-T4` (`[!]` BLOCKED — GATE 2 first CI run failed 6/14; test-setup fix applied locally, awaiting re-run)
+- **Blockers:** First CI Gate 2 run: all 6 failures caused by test setup using `refill_per_sec=0`, which leaves a fresh Lua bucket permanently empty. Fixed by using `refill_per_sec=1` in all affected tests; production Lua/assertions unchanged. Local `./mvnw -B test-compile test` → 21 unit tests green. Awaiting CI re-run.
 - **Next Action for Incoming Agent:** User pushes; on GitHub Actions `./mvnw verify` green, mark `P2-T4` `[x]` and present Phase 3 `P3-T1` manifest. If red, diagnose the exact log without weakening tests.
 
 ---
@@ -22,7 +22,7 @@
 - [x] `P2-T1` Implement atomic Redis Lua script (burst token bucket + monthly quota) and `RedisLuaRateLimiter`.
 - [x] `P2-T2` Implement `RedisCircuitBreaker` (3 failures -> 15s open) and `LocalFallbackRateLimiter` (`ConcurrentHashMap` + `X-RateLimit-Mode: degraded-local`).
 - [x] `P2-T3` Wire `RateLimitFilter` with standard headers + `429` + `Retry-After` and `/admin/settings/limits`.
-- [~] `P2-T4` **GATE 2:** Concurrent load test verifying atomic accuracy, under 2.0 ms local overhead, and automatic `degraded-local` fallback when Redis pauses.
+- [!] `P2-T4` **GATE 2:** Concurrent load test verifying atomic accuracy, under 2.0 ms local overhead, and automatic `degraded-local` fallback when Redis pauses.
 
 ## Phase 3: Idempotent Usage Ingestion & Rollups
 - [ ] `P3-T1` Write `V2__usage_events.sql` (`usage_events` with `UNIQUE (tenant_id, idempotency_key)`, `usage_rollups_hourly`, `usage_rollups_daily` + RLS).

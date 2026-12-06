@@ -46,6 +46,8 @@ class RateLimiterIT {
 
     @Test
     void concurrentBurstCallsAllowExactlyCapacity() throws Exception {
+        // refill must be > 0: rate_limit.lua initializes a fresh bucket from last_refill_ms = 0,
+        // so only a positive refill rate seeds the first bucket at full capacity.
         UUID tenantId = UUID.randomUUID();
         int capacity = 50;
         int threads = 16;
@@ -54,7 +56,7 @@ class RateLimiterIT {
         AtomicInteger burstRejected = new AtomicInteger();
 
         runConcurrently(threads, callsPerThread, () -> {
-            RedisLuaRateLimiter.Decision decision = limiter.check(tenantId, capacity, 0, 100_000L);
+            RedisLuaRateLimiter.Decision decision = limiter.check(tenantId, capacity, 1, 100_000L);
             if (decision.allowed()) {
                 allowed.incrementAndGet();
             }
@@ -78,7 +80,7 @@ class RateLimiterIT {
         AtomicInteger quotaRejected = new AtomicInteger();
 
         runConcurrently(threads, callsPerThread, () -> {
-            RedisLuaRateLimiter.Decision decision = limiter.check(tenantId, capacity, 0, monthlyQuota);
+            RedisLuaRateLimiter.Decision decision = limiter.check(tenantId, capacity, 1, monthlyQuota);
             if (decision.allowed()) {
                 allowed.incrementAndGet();
             }
@@ -94,20 +96,20 @@ class RateLimiterIT {
     @Test
     void luaDecisionFieldsAreDeterministic() {
         UUID burstTenant = UUID.randomUUID();
-        RedisLuaRateLimiter.Decision first = limiter.check(burstTenant, 1, 0, 100L);
+        RedisLuaRateLimiter.Decision first = limiter.check(burstTenant, 1, 1, 100L);
         assertTrue(first.allowed());
         assertEquals(0, first.remainingBurst());
         assertEquals(99, first.remainingQuota());
         assertEquals(0, first.rejectReason());
         assertTrue(first.resetEpochSec() >= Instant.now().getEpochSecond());
 
-        RedisLuaRateLimiter.Decision second = limiter.check(burstTenant, 1, 0, 100L);
+        RedisLuaRateLimiter.Decision second = limiter.check(burstTenant, 1, 1, 100L);
         assertFalse(second.allowed());
         assertEquals(1, second.rejectReason());
 
         UUID quotaTenant = UUID.randomUUID();
-        assertTrue(limiter.check(quotaTenant, 100, 0, 1L).allowed());
-        RedisLuaRateLimiter.Decision quotaRejected = limiter.check(quotaTenant, 100, 0, 1L);
+        assertTrue(limiter.check(quotaTenant, 100, 1, 1L).allowed());
+        RedisLuaRateLimiter.Decision quotaRejected = limiter.check(quotaTenant, 100, 1, 1L);
         assertFalse(quotaRejected.allowed());
         assertEquals(2, quotaRejected.rejectReason());
     }

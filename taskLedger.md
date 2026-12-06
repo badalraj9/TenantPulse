@@ -925,3 +925,42 @@
   2. If any IT fails, capture the exact log and diagnose specifically — do not skip, mock, or weaken assertions.
   3. `tenant_id` in `/admin/auth/login`, global key-prefix uniqueness, and PDF library choice remain unresolved from earlier phases.
 - **Next Task:** Await user's Gate 2 CI result. Green → mark `P2-T4` `[x]` and list the Phase 3 `P3-T1` file manifest. Red → diagnose the pasted log.
+
+---
+
+## Entry #023 — GATE 2 first CI run failed (6/14): zero-refill test setup
+- **Timestamp:** 2026-12-06T12:39:39+05:30
+- **Task ID:** `P2-T4` (GATE 2 CI fix)
+- **Status:** `[!]` BLOCKED — fix applied locally, awaiting CI re-run; no assertion weakened
+- **Summary:** First GitHub Actions `./mvnw verify` executed 14 ITs and failed 6. All 6 failures had one root cause in the new test setup: tests passed `refill_per_sec = 0`, but `rate_limit.lua` initializes a fresh bucket with `tokens = 0, last_refill_ms = 0`; with refill 0 the term `elapsed_ms * 0 / 1000` is 0, so tokens remain 0 and every first call is rejected (reason 1). The p95 latency test passed (`p50=0.546 ms, p95=1.211 ms`) because it used `refill=10,000,000`, proving Redis/Lua were healthy. Fixed the tests to use `refill_per_sec = 1`, which seeds a fresh bucket at capacity (V1 default is 10) while keeping burst/quota counts deterministic. No production code, assertion, dependency, or schema changed.
+- **Files Created:** None.
+- **Files Modified / Renamed:**
+  - `backend/src/test/java/com/tenantpulse/ratelimit/RateLimiterIT.java` — burst, quota, and deterministic-decision tests now pass refill `1` instead of `0` (6 call sites); added a comment explaining why refill must be positive. Latency test unchanged.
+  - `backend/src/test/java/com/tenantpulse/ratelimit/RateLimitFilterIT.java` — `setLimits` calls now use refill `1` instead of `0` for burst (2→1), quota (1000→20), and paused-Redis (5→100) tests; added explanatory comment.
+  - `buildplan.md` — `P2-T4` `[~]` → `[!]`; header records the specific blocker and next action.
+  - `taskLedger.md` — this appended entry.
+- **Commands Run & Output (user-supplied CI log, verbatim excerpts):**
+  ```
+  [ERROR] RateLimitFilterIT.headersAnd429EnvelopeAreReturned:110 Status expected:<404> but was:<429>
+  [ERROR] RateLimitFilterIT.concurrentHttpRequestsConsumeMonthlyQuotaAtomically:150
+          exactly the monthly quota must be allowed under concurrent HTTP load ==> expected: <20> but was: <0>
+  [ERROR] RateLimitFilterIT.pausedRedisSwitchesToDegradedLocalAndEmitsWarning:159 Status expected:<404> but was:<429>
+  [ERROR] RateLimiterIT.concurrentBurstCallsAllowExactlyCapacity:66
+          Lua burst check must be atomic under contention ==> expected: <50> but was: <0>
+  [ERROR] RateLimiterIT.concurrentQuotaCallsAllowExactlyMonthlyQuota:90
+          Lua quota counter must be atomic under contention ==> expected: <75> but was: <0>
+  [ERROR] RateLimiterIT.luaDecisionFieldsAreDeterministic:98 expected: <true> but was: <false>
+  Gate 2 limiter latency: p50=0.546 ms, p95=1.211 ms
+  [ERROR] Tests run: 14, Failures: 6, Errors: 0, Skipped: 0
+  ```
+- **Key Context:**
+  - CI showed 429 responses with `X-RateLimit-Limit:"2"` / `"5"` on the very first request of each test, confirming reason 1 (burst) rejection from an empty bucket.
+  - `RateLimiterIT` latency test was the only test with positive refill and passed, isolating the cause to test inputs rather than Redis connectivity or Lua atomicity.
+  - With `refill=1`, 320 concurrent calls: refill adds at most ~0.1 token over the test window, far below the 1-token cost, so the exact allowed counts (50 burst / 75 quota / 20 HTTP quota) remain deterministic.
+  - `rate_limit.lua` was deliberately left unchanged: a zero-refill bucket edge case is not specified in SRS/DESIGN and V1 defaults to refill 10; changing production behavior would need explicit approval.
+  - Local regression after fix: `.\mvnw.cmd -B test-compile test` → `Tests run: 21, Failures: 0, Errors: 0, Skipped: 0`, `BUILD SUCCESS`, `EXIT=0` (Finished 2026-12-06T12:39:34+05:30). ITs compiled, not executed locally (no Docker).
+- **Open Issues / Pending Approvals:**
+  1. User must push for a Gate 2 re-run; result still unknown.
+  2. If a different failure appears (notably the paused-Redis fallback assertions, which never ran because warm-up 429'd first), paste the exact log and diagnose that failure specifically.
+  3. `tenant_id` in `/admin/auth/login`, global key-prefix uniqueness, and PDF library choice remain unresolved from earlier phases.
+- **Next Task:** Await user's second Gate 2 CI result. Green → mark `P2-T4` `[x]` and list the Phase 3 `P3-T1` manifest. Red → diagnose the new log.
