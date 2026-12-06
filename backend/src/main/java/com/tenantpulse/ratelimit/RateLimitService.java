@@ -3,6 +3,7 @@ package com.tenantpulse.ratelimit;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -14,7 +15,7 @@ public class RateLimitService {
     private final RedisCircuitBreaker circuitBreaker;
     private final LocalFallbackRateLimiter fallbackLimiter;
 
-    public RateLimitService(RedisLuaRateLimiter redisLimiter,
+    public RateLimitService(@Lazy RedisLuaRateLimiter redisLimiter,
                             RedisCircuitBreaker circuitBreaker,
                             LocalFallbackRateLimiter fallbackLimiter) {
         this.redisLimiter = redisLimiter;

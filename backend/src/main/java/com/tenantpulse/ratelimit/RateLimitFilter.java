@@ -10,6 +10,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.time.Instant;
 import java.util.UUID;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
@@ -22,7 +23,7 @@ public class RateLimitFilter extends OncePerRequestFilter {
     private final TenantLimitsRepository limitsRepository;
     private final ObjectMapper mapper = new ObjectMapper();
 
-    public RateLimitFilter(RateLimitService rateLimitService, TenantLimitsRepository limitsRepository) {
+    public RateLimitFilter(@Lazy RateLimitService rateLimitService, TenantLimitsRepository limitsRepository) {
         this.rateLimitService = rateLimitService;
         this.limitsRepository = limitsRepository;
     }
