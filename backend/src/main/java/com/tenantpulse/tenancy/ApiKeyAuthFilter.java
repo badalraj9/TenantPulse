@@ -12,11 +12,13 @@ import java.security.MessageDigest;
 import java.sql.Timestamp;
 import java.util.List;
 import java.util.UUID;
+import org.springframework.core.annotation.Order;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 @Component
+@Order(10)
 public class ApiKeyAuthFilter extends OncePerRequestFilter {
 
     private static final String KEY_PREFIX = "tp_live_";

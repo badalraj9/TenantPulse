@@ -745,3 +745,56 @@
   1. User must push for CI re-run; Gate 1 green status must be reconfirmed after Phase 2 changes.
   2. Gate 2 (`P2-T4`) will supply a Redis Testcontainer and verify the Lua path.
 - **Next Task:** Await user's CI result. If green, continue to `P2-T3` approval; if red, diagnose the new error specifically.
+
+---
+
+## Entry #018 — `P2-T3` DONE (filter, headers/429, limits API)
+- **Timestamp:** 2026-12-06T12:21:42+05:30
+- **Task ID:** `P2-T3`
+- **Status:** `DONE`
+- **Summary:** Implemented the `/v1/*` rate-limit filter with standard headers and uniform 429 envelope, a cached per-tenant limits repository, and `GET/PUT /admin/settings/limits` with OWNER/ADMIN RBAC and strict positive-value validation. Local `./mvnw -B test-compile test` passed 21 tests with zero Docker/Redis.
+- **Files Created:**
+  - `backend/src/main/java/com/tenantpulse/ratelimit/TenantLimits.java`
+  - `backend/src/main/java/com/tenantpulse/ratelimit/TenantLimitsRepository.java`
+  - `backend/src/main/java/com/tenantpulse/ratelimit/RateLimitFilter.java`
+  - `backend/src/main/java/com/tenantpulse/admin/LimitsController.java`
+  - `backend/src/test/java/com/tenantpulse/ratelimit/RateLimitFilterUnitTest.java`
+- **Files Modified / Renamed:**
+  - `backend/src/main/java/com/tenantpulse/tenancy/ApiKeyAuthFilter.java` — added `@Order(10)` to guarantee it runs before `RateLimitFilter` (`@Order(20)`); necessary for requirement 4.
+  - `buildplan.md` (`P2-T3` `[~]` → `[x]`, header advanced to `P2-T4`).
+  - `taskLedger.md` (this appended entry).
+- **Commands Run & Output:**
+  1. `$env:JAVA_HOME='C:\Program Files\Eclipse Adoptium\jdk-21.0.7.6-hotspot'; .\mvnw.cmd -B test-compile test`
+     ```
+     [INFO] Running com.tenantpulse.ratelimit.LocalFallbackRateLimiterUnitTest
+     [INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0
+     [INFO] Running com.tenantpulse.ratelimit.RateLimitFilterUnitTest
+     [INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0
+     [INFO] Running com.tenantpulse.ratelimit.RateLimitServiceUnitTest
+     [INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0
+     [INFO] Running com.tenantpulse.ratelimit.RedisCircuitBreakerUnitTest
+     [INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0
+     [INFO] Running com.tenantpulse.tenancy.ApiKeyAuthFilterUnitTest
+     [INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0
+     [INFO] Running com.tenantpulse.tenancy.JwtServiceUnitTest
+     [INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0
+     [INFO] Running com.tenantpulse.tenancy.RbacGuardUnitTest
+     [INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0
+     [INFO] Results:
+     [INFO] Tests run: 21, Failures: 0, Errors: 0, Skipped: 0
+     [INFO] BUILD SUCCESS
+     [INFO] Total time:  16.747 s
+     [INFO] Finished at: 2026-12-06T12:21:33+05:30
+     EXIT=0
+     ```
+     Mockito dynamic-agent warnings on stderr are harmless.
+- **Key Context:**
+  - `RateLimitFilter` (`@Order(20)`) applies only to URIs starting `/v1/`; `/admin/*` and `/healthz` bypass. `ApiKeyAuthFilter` is `@Order(10)`, so tenant context is set before rate limiting. Null `TenantContext` passes through (auth filter handles 401).
+  - Headers on every `/v1/*` response: `X-RateLimit-Limit` (burst capacity), `X-RateLimit-Remaining`, `X-RateLimit-Reset` (epoch sec); `X-RateLimit-Mode: degraded-local` added when `degradedLocal` is true.
+  - Rejection: HTTP 429, `Content-Type: application/json`, `Retry-After` = `max(1, resetEpochSec - nowEpochSec)`, body `ErrorEnvelope` with `code=RATE_LIMIT_EXCEEDED` and generated `request_id`.
+  - `TenantLimitsRepository` caches per-tenant limits in `ConcurrentHashMap` with 5s TTL, loaded lazily via `TenantTx.inTenantTx`; `evict()` is called after a successful PUT so the hot path avoids PostgreSQL per request.
+  - `LimitsController` GET/PUT under `/admin/settings/limits`, OWNER/ADMIN only; both operations run inside `TenantTx.inTenantTx`; non-positive `burstCapacity`, `refillPerSec`, or `monthlyQuota` returns 400 with `ErrorEnvelope` code `INVALID_LIMITS`.
+- **Open Issues / Pending Approvals:**
+  1. Gate 2 (`P2-T4`) must verify Lua atomicity, < 2 ms overhead, and degraded fallback under Redis pause in CI.
+  2. `tenant_id` in `/admin/auth/login` and global key-prefix uniqueness remain unresolved spec questions.
+- **Next Task:** `P2-T4` — list exact files for the Gate 2 Testcontainers Redis + concurrent load + fallback suite, then wait for approval before writing code.
