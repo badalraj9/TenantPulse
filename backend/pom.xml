@@ -81,6 +81,9 @@
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-failsafe-plugin</artifactId>
+        <configuration>
+          <argLine>-Dapi.version=1.41</argLine>
+        </configuration>
         <executions>
           <execution>
             <goals>

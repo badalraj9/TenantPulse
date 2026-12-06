@@ -4,7 +4,7 @@
 - **Active Phase:** Phase 1 — Foundation, Schema & Tenancy RLS
 - **Last Completed Task:** `P1-T3` (tenancy context/tx, API-key + JWT auth, RBAC, healthz, error envelope, settings API; 10 pure unit tests green)
 - **Current Task:** `P1-T4` (BLOCKED — CI Gate 1 failed before test execution: Docker API 1.32 rejected, min 1.40; fix applied, awaiting re-push)
-- **Blockers:** GitHub Actions `./mvnw verify` failed with `ExceptionInInitializerError` in both ITs — Testcontainers forced Docker API 1.32 while runner daemon requires ≥1.40. `.github/workflows/ci.yml` now sets `DOCKER_API_VERSION=1.41`. No test assertion ran; no test was weakened. Awaiting re-push and CI green before Phase 2.
+- **Blockers:** GitHub Actions `./mvnw verify` failed twice with `ExceptionInInitializerError` in both ITs — Testcontainers forced Docker API 1.32 while runner daemon requires ≥1.40. First fix (`DOCKER_API_VERSION` env) was inert; correct fix is `-Dapi.version=1.41` in the Failsafe `argLine` (backend/pom.xml). No assertion ran; no test weakened. Awaiting re-push and CI green before Phase 2.
 - **Next Action for Incoming Agent:** User re-pushes; confirm Gate 1 green, then mark `P1-T4` `[x]` and start Phase 2 (`P2-T1`) only after approval.
 
 ---

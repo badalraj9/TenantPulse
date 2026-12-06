@@ -7,8 +7,6 @@ on:
 jobs:
   verify:
     runs-on: ubuntu-latest
-    env:
-      DOCKER_API_VERSION: "1.41"
     steps:
       - name: Checkout
         uses: actions/checkout@v4

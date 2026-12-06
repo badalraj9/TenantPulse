@@ -481,3 +481,40 @@
   1. User must push; Gate 1 result still unknown.
   2. On Gate 1 green, mark `P1-T4` `[x]`; on red with a new error, diagnose that error. Do not start Phase 2 before approval.
 - **Next Task:** Await user's CI result after push.
+
+---
+
+## Entry #011 — `P1-T4` second CI failure: correct Docker API fix (`api.version` system property)
+- **Timestamp:** 2026-12-06T11:52:09+05:30
+- **Task ID:** `P1-T4` (GATE 1 CI fix, attempt 2)
+- **Status:** `[!]` BLOCKED — corrected fix applied locally, awaiting third CI run; still no assertion executed
+- **Summary:** Second GitHub Actions run failed identically to Entry #009: Testcontainers still negotiated Docker API 1.32. Root cause of the first fix failing: docker-java resolves API version through the system property / `docker-java.properties` key `api.version`, NOT the environment variable `DOCKER_API_VERSION`. Removed the inert env var and set `-Dapi.version=1.41` on the Failsafe forked JVM via `<argLine>`. No test was skipped, mocked, or weakened.
+- **Files Created:** None.
+- **Files Modified / Renamed:**
+  - `backend/pom.xml` — `maven-failsafe-plugin` now has `<configuration><argLine>-Dapi.version=1.41</argLine></configuration>`.
+  - `.github/workflows/ci.yml` — removed the ineffective job-level `env: DOCKER_API_VERSION: "1.41"`.
+  - `buildplan.md` — blocker text corrected to the `api.version` fix.
+  - `taskLedger.md` — this appended entry.
+- **Commands Run & Output (user-supplied second CI log, verbatim excerpts):**
+  ```
+  [INFO] Running com.tenantpulse.tenancy.TenancyRlsIT
+  06:21:14.993 [main] ERROR org.testcontainers.dockerclient.DockerClientProviderStrategy -- Could not find a valid Docker environment.
+  UnixSocketClientProviderStrategy: failed with exception BadRequestException (Status 400:
+  {"message":"client version 1.32 is too old. Minimum supported API version is 1.40, please upgrade your client to a newer version"})
+  [ERROR] com.tenantpulse.tenancy.TenancyRlsIT -- Time elapsed: 0.863 s <<< ERROR!
+  java.lang.ExceptionInInitializerError ... at com.tenantpulse.tenancy.TenancyRlsIT.<clinit>(TenancyRlsIT.java:39)
+  [INFO] Running com.tenantpulse.admin.RbacGateIT
+  [ERROR] Tests run: 2, Failures: 0, Errors: 2, Skipped: 0
+  [INFO] BUILD FAILURE
+  Error: Process completed with exit code 1.
+  ```
+- **Key Context / corrected diagnosis:**
+  - docker-java 3.4.2 `DefaultDockerClientConfig` defines `public static final String API_VERSION = "api.version"`. `createDefaultConfigBuilder()` reads env only for keys in `CONFIG_KEYS` (`DOCKER_HOST`, `DOCKER_CONTEXT`, `DOCKER_TLS_VERIFY`, `DOCKER_CONFIG`, `DOCKER_CERT_PATH`, `api.version`, registry fields). `DOCKER_API_VERSION` is not among them — hence the first fix had no effect.
+  - `overrideDockerPropertiesWithSystemProperties` copies JVM system property `api.version` into the config, so `-Dapi.version=1.41` on the Failsafe JVM makes `configBuilder.build().getApiVersion()` return a known version and prevents Testcontainers from forcing `VERSION_1_32`.
+  - Verified locally with `javap` on shaded `RemoteApiVersion` (constants up to `VERSION_1_44`) and a parse check: `RemoteApiVersion.parseConfigWithDefault("1.41")` → `PARSED=RemoteApiVersion{major=1, minor=41} VERSION=1.41 UNKNOWN=false`.
+  - Local regression check: `.\mvnw.cmd -B test` → `Tests run: 10, Failures: 0, Errors: 0, Skipped: 0`, `BUILD SUCCESS`, `EXIT=0`.
+- **Open Issues / Pending Approvals:**
+  1. User must push again for a third CI run; Gate 1 result still unknown.
+  2. If a different error appears once Docker starts, log it verbatim as a new entry and diagnose specifically — do not weaken tests.
+  3. `tenant_id` in `/admin/auth/login` and global key-prefix uniqueness remain unresolved spec questions.
+- **Next Task:** Await user's third CI result. Green → mark `P1-T4` `[x]` and await approval for `P2-T1`. Do not start Phase 2.
