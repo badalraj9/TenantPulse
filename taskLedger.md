@@ -518,3 +518,37 @@
   2. If a different error appears once Docker starts, log it verbatim as a new entry and diagnose specifically — do not weaken tests.
   3. `tenant_id` in `/admin/auth/login` and global key-prefix uniqueness remain unresolved spec questions.
 - **Next Task:** Await user's third CI result. Green → mark `P1-T4` `[x]` and await approval for `P2-T1`. Do not start Phase 2.
+
+---
+
+## Entry #012 — Flaky JWT tamper test fixed (CI unit-test failure)
+- **Timestamp:** 2026-12-06T11:55:34+05:30
+- **Task ID:** `P1-T4` (CI unit-test fix, originating from P1-T3 test code)
+- **Status:** `[!]` BLOCKED — fix applied locally, awaiting fourth CI run; Gate 1 IT assertions still not executed
+- **Summary:** Third GitHub Actions run got past Docker startup (the `api.version` fix worked) and executed Surefire, but `JwtServiceUnitTest.tamperedSignatureIsRejected` failed intermittently. The test mutated the last Base64URL character of the HMAC signature; that character carries only 4 significant bits for a 32-byte HMAC, so flipping `A`↔`B` alters only padding bits and decodes to the same bytes — verification correctly succeeded. Changed the test to tamper the first signature character, where every bit is significant. Production JWT code unchanged; no assertion weakened.
+- **Files Created:** None.
+- **Files Modified / Renamed:**
+  - `backend/src/test/java/com/tenantpulse/tenancy/JwtServiceUnitTest.java` — `tamperedSignatureIsRejected` now splits the token, replaces `parts[2].charAt(0)` with `A`↔`B`, and reassembles `header.payload.tamperedSignature`.
+  - `buildplan.md` — blocker text updated.
+  - `taskLedger.md` — this appended entry.
+- **Commands Run & Output (user-supplied CI log, verbatim excerpts):**
+  ```
+  [INFO] Running com.tenantpulse.tenancy.JwtServiceUnitTest
+  [ERROR] Tests run: 4, Failures: 1, Errors: 0, Skipped: 0 -- in com.tenantpulse.tenancy.JwtServiceUnitTest
+  [ERROR] com.tenantpulse.tenancy.JwtServiceUnitTest.tamperedSignatureIsRejected -- Time elapsed: 0.078 s <<< FAILURE!
+  org.opentest4j.AssertionFailedError: Expected com.tenantpulse.tenancy.JwtService.InvalidTokenException to be thrown, but nothing was thrown.
+      at com.tenantpulse.tenancy.JwtServiceUnitTest.tamperedSignatureIsRejected(JwtServiceUnitTest.java:35)
+  [ERROR] Tests run: 10, Failures: 1, Errors: 0, Skipped: 0
+  [INFO] BUILD FAILURE
+  Error: Process completed with exit code 1.
+  ```
+- **Key Context:**
+  - 32-byte HMAC-SHA256 → 43 Base64URL chars without padding; first 42 chars carry 252 bits, last char carries only the remaining 4 significant bits. Flipping `A`(000000)↔`B`(000001) changes only an unused low bit; `URL_DECODER.decode` yields the same 32 bytes.
+  - Previously local runs passed because the random token's last character happened to have a significant bit set; CI's token did not. This made the test nondeterministic.
+  - Fix tampering `parts[2].charAt(0)` guarantees a decoded-byte change for any original character.
+  - Local verification: `.\mvnw.cmd -B test` → `Tests run: 10, Failures: 0, Errors: 0, Skipped: 0`, `BUILD SUCCESS`, `EXIT=0` (Finished at 2026-12-06T11:55:26+05:30).
+- **Open Issues / Pending Approvals:**
+  1. User must push for a fourth CI run; Gate 1 IT result is still unknown.
+  2. If ITs now fail on real assertions, log verbatim and diagnose — do not weaken them.
+  3. `tenant_id` in `/admin/auth/login` and global key-prefix uniqueness remain unresolved spec questions.
+- **Next Task:** Await user's fourth CI result. Green → mark `P1-T4` `[x]` and await approval for `P2-T1`. Do not start Phase 2.

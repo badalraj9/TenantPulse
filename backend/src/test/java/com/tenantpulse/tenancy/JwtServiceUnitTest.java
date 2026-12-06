@@ -28,9 +28,10 @@ class JwtServiceUnitTest {
     @Test
     void tamperedSignatureIsRejected() {
         String token = service.issue(UUID.randomUUID(), "viewer@example.test", Role.VIEWER);
-        int last = token.length() - 1;
-        char replacement = token.charAt(last) == 'A' ? 'B' : 'A';
-        String tampered = token.substring(0, last) + replacement;
+        String[] parts = token.split("\\.", -1);
+        char firstSignatureChar = parts[2].charAt(0);
+        String tamperedSignature = (firstSignatureChar == 'A' ? "B" : "A") + parts[2].substring(1);
+        String tampered = parts[0] + "." + parts[1] + "." + tamperedSignature;
 
         assertThrows(JwtService.InvalidTokenException.class, () -> service.verify(tampered));
     }
