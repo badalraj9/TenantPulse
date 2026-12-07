@@ -4,9 +4,9 @@
 - **Active Phase:** Phase 2 — Redis Lua Rate Limiter & Quota Guard
 - **Commit Task:** `[x]` `P2-T4-COMMIT` — script-caching fix and verification notes committed locally at the user's request; exact next task is blocked `P2-T4`. Gate 2 remains unverified.
 - **Last Completed Task:** `P2-T3` (rate-limit filter, headers/429 envelope, limits API with validation and cache; 21 unit tests green) + Gate 1 GREEN reconfirmed in CI after fixes `08f60fa` / `6f612d7`.
-- **Current Task:** `P2-T4` (`[!]` BLOCKED — Redis script-caching fix compiled; local unit-test run inconclusive)
-- **Blockers:** Third CI run: 13/14 ITs passed; latency p95 was 2.28939 ms against the unchanged < 2.0 ms gate. EVALSHA hot path with NOSCRIPT-only recovery implemented; original 8-worker / 2000-sample latency load restored. Local Maven run compiled production/tests, then stopped emitting output during RateLimitFilterUnitTest; process diagnostic returned `Cannot find a process with the name "java"`. Stopped per AGENTS.md §6.2. No local Docker; Gate 2 requires CI.
-- **Next Action for Incoming Agent:** `P2-T4`: await user decision on investigating the interrupted local test runner, then obtain a conclusive `./mvnw -B test-compile test` result. User pushes for GitHub Actions `cd backend && ./mvnw verify`; latency improvement is unverified. Do not start Phase 3 as part of this bug-fix task.
+- **Current Task:** `P2-T4` (`[!]` BLOCKED — EVALSHA script-caching fix committed locally; conclusive local unit regression GREEN, CI re-run pending)
+- **Blockers:** Third CI run: 13/14 ITs passed; latency p95 was 2.28939 ms against the unchanged < 2.0 ms gate. EVALSHA hot path with NOSCRIPT-only recovery implemented; original 8-worker / 2000-sample latency load restored. Local regression on 2026-12-07: `./mvnw -B test-compile test` → 24 tests, 0 failures, BUILD SUCCESS. The earlier interrupted run is resolved; no local Docker, so Gate 2 latency still requires CI.
+- **Next Action for Incoming Agent:** User pushes local commit `84ce095`; on GitHub Actions `cd backend && ./mvnw verify` green, mark `P2-T4` `[x]` and list Phase 3 `P3-T1` manifest. If red, diagnose the exact log without weakening the < 2.0 ms gate.
 
 ---
 

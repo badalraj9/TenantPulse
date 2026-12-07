@@ -1099,3 +1099,31 @@
   - The initial local commit is being amended with these completion notes using `git add -- buildplan.md taskLedger.md` then `git commit --amend --no-edit`; use `git log -1 --oneline` for the resulting commit ID.
 - **Key Technical Details:** No runtime, port, env var, DB role or migration changes beyond Entry #026. Java/test compilation completed previously; full local unit results and Testcontainers latency gate remain unverified.
 - **Exact Next Task:** Blocked `P2-T4`. User decides whether to investigate the interrupted local tests and handles any push; CI command remains `cd backend && ./mvnw verify`.
+
+---
+
+## Entry #028 — Local regression conclusive after script-caching fix
+- **Timestamp:** 2026-12-07T19:49:20+05:30
+- **Task ID:** `P2-T4` verification follow-up
+- **Status:** `DONE` locally — CI gate still pending
+- **Scope / Summary:** Re-ran the local Maven regression to resolve the previously inconclusive/ interrupted run after the EVALSHA script-caching change. Command completed with 24/24 unit tests green, including the three new `RedisLuaRateLimiterUnitTest` cases. No code changes in this step.
+- **Files Created:** None.
+- **Files Modified / Renamed:**
+  - `buildplan.md` — Current State blocker updated from "local test-runner interruption" to conclusive local green; next action now user push/CI re-run.
+  - `taskLedger.md` — this appended entry.
+- **Commands / Results:**
+  ```
+  $env:JAVA_HOME='C:\Program Files\Eclipse Adoptium\jdk-21.0.7.6-hotspot'; .\mvnw.cmd -B test-compile test 2>&1 | Select-Object -Last 25; Write-Output "EXIT=$LASTEXITCODE"
+
+  [INFO] Running com.tenantpulse.ratelimit.RedisLuaRateLimiterUnitTest
+  [INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.291 s
+  [INFO] Results:
+  [INFO] Tests run: 24, Failures: 0, Errors: 0, Skipped: 0
+  [INFO] BUILD SUCCESS
+  [INFO] Total time:  11.071 s
+  [INFO] Finished at: 2026-12-07T19:49:03+05:30
+  EXIT=0
+  ```
+- **Key Technical Details:** Working tree clean at local commit `84ce095` ("Optimize Redis rate limiter with cached Lua scripts"). Production change uses SHA-1 only as Redis EVALSHA script ID; API-key hashing remains SHA-256. No local Docker; Testcontainers ITs still run only in GitHub Actions.
+- **Open Issues / Pending Approval:** Gate 2 latency under CI remains unverified after the EVALSHA optimization. User must push `84ce095` and report `./mvnw verify`.
+- **Exact Next Task:** Push `84ce095`; green CI → mark `P2-T4` `[x]` and list Phase 3 `P3-T1` manifest. Red CI → paste exact log for diagnosis.
