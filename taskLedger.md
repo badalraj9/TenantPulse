@@ -1127,3 +1127,19 @@
 - **Key Technical Details:** Working tree clean at local commit `84ce095` ("Optimize Redis rate limiter with cached Lua scripts"). Production change uses SHA-1 only as Redis EVALSHA script ID; API-key hashing remains SHA-256. No local Docker; Testcontainers ITs still run only in GitHub Actions.
 - **Open Issues / Pending Approval:** Gate 2 latency under CI remains unverified after the EVALSHA optimization. User must push `84ce095` and report `./mvnw verify`.
 - **Exact Next Task:** Push `84ce095`; green CI → mark `P2-T4` `[x]` and list Phase 3 `P3-T1` manifest. Red CI → paste exact log for diagnosis.
+
+---
+
+## Entry #029 — GATE 2 GREEN in CI; Phase 2 closed; P3-T1 manifest requested
+- **Timestamp:** 2026-12-07T19:52:59+05:30
+- **Task ID:** `P2-T4` closeout + `P3-T1` manifest request
+- **Status:** `DONE` (Gate 2 closeout); `P3-T1` awaiting user approval
+- **Scope / Summary:** User reported GitHub Actions `cd backend && ./mvnw verify` GREEN on `b3af0e6`. Marked `P2-T4` `[x]` and Phase 2 closed in `buildplan.md`. Presented the exact `P3-T1` file manifest below and stopped for approval before writing SQL. No code written in this step.
+- **Files Created:** None.
+- **Files Modified / Renamed:**
+  - `buildplan.md` — `P2-T4` `[!]` → `[x]` with the green-CI result; header Active/Current/Last/Next updated to `P3-T1` NOT_STARTED awaiting approval.
+  - `taskLedger.md` — this appended entry.
+- **Commands / Results:** User-supplied result: "GitHub Actions ./mvnw verify passed (green) on b3af0e6." No local Maven command run in this step.
+- **Key Technical Details:** Gate 2 was validated by Failsafe `*IT.java` on `ubuntu-latest` with Docker and Failsafe `argLine -Dapi.version=1.41`. Final fix chain: `2b083cf` (positive refill in tests), `55f0c35` (test-only `/v1/events` 200 handler), user-authored `84ce095` (EVALSHA hot path + NOSCRIPT-only recovery), `b3af0e6` (handoff docs). No production changes after the green run.
+- **Open Issues / Pending Approval:** `P3-T1` manifest must be approved before code. Unresolved earlier spec questions unchanged: `tenant_id` in `/admin/auth/login`, global key-prefix uniqueness, PDF library choice before `P4-T3`.
+- **Exact Next Task:** Await approval of the `P3-T1` manifest; write only the listed SQL migration; run local `./mvnw -B test-compile test`; log result; do not begin `P3-T2`.

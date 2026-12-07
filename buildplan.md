@@ -3,10 +3,10 @@
 ## Current State (Update After Every Task)
 - **Active Phase:** Phase 2 — Redis Lua Rate Limiter & Quota Guard
 - **Commit Task:** `[x]` `P2-T4-COMMIT` — script-caching fix and verification notes committed locally at the user's request; exact next task is blocked `P2-T4`. Gate 2 remains unverified.
-- **Last Completed Task:** `P2-T3` (rate-limit filter, headers/429 envelope, limits API with validation and cache; 21 unit tests green) + Gate 1 GREEN reconfirmed in CI after fixes `08f60fa` / `6f612d7`.
-- **Current Task:** `P2-T4` (`[!]` BLOCKED — EVALSHA script-caching fix committed locally; conclusive local unit regression GREEN, CI re-run pending)
-- **Blockers:** Third CI run: 13/14 ITs passed; latency p95 was 2.28939 ms against the unchanged < 2.0 ms gate. EVALSHA hot path with NOSCRIPT-only recovery implemented; original 8-worker / 2000-sample latency load restored. Local regression on 2026-12-07: `./mvnw -B test-compile test` → 24 tests, 0 failures, BUILD SUCCESS. The earlier interrupted run is resolved; no local Docker, so Gate 2 latency still requires CI.
-- **Next Action for Incoming Agent:** User pushes local commit `84ce095`; on GitHub Actions `cd backend && ./mvnw verify` green, mark `P2-T4` `[x]` and list Phase 3 `P3-T1` manifest. If red, diagnose the exact log without weakening the < 2.0 ms gate.
+- **Last Completed Task:** `P2-T4` / GATE 2 GREEN in GitHub Actions on `b3af0e6`; Phase 2 closed. Gate 1 previously GREEN after fixes `08f60fa` / `6f612d7`.
+- **Current Task:** `P3-T1` (NOT_STARTED — awaiting approval of the exact file manifest below)
+- **Blockers:** None. Gate 2 GREEN in GitHub Actions on `b3af0e6` (`cd backend && ./mvnw verify`, user-reported); Phase 2 closed. No new dependency for `P3-T1`. Earlier unresolved spec questions remain: `tenant_id` in `/admin/auth/login`, global key-prefix uniqueness, PDF library before `P4-T3`.
+- **Next Action for Incoming Agent:** Wait for user approval of the `P3-T1` manifest; write only the approved SQL migration, then run `./mvnw -B test-compile test` and log the result. Do not start `P3-T2`.
 
 ---
 
@@ -23,7 +23,7 @@
 - [x] `P2-T1` Implement atomic Redis Lua script (burst token bucket + monthly quota) and `RedisLuaRateLimiter`.
 - [x] `P2-T2` Implement `RedisCircuitBreaker` (3 failures -> 15s open) and `LocalFallbackRateLimiter` (`ConcurrentHashMap` + `X-RateLimit-Mode: degraded-local`).
 - [x] `P2-T3` Wire `RateLimitFilter` with standard headers + `429` + `Retry-After` and `/admin/settings/limits`.
-- [!] `P2-T4` **GATE 2:** Concurrent load test verifying atomic accuracy, under 2.0 ms local overhead, and automatic `degraded-local` fallback when Redis pauses. Script-caching fix compiled; local test-runner interruption requires user decision. CI gate remains pending.
+- [x] `P2-T4` **GATE 2:** GREEN in GitHub Actions on `b3af0e6`. 14 ITs passed (user-reported): atomic burst/quota, deterministic Lua fields, p95 < 2.0 ms, headers/429/`Retry-After`, concurrent HTTP quota accuracy, and paused-Redis `degraded-local` fallback with breaker + warning log.
 
 ## Phase 3: Idempotent Usage Ingestion & Rollups
 - [ ] `P3-T1` Write `V2__usage_events.sql` (`usage_events` with `UNIQUE (tenant_id, idempotency_key)`, `usage_rollups_hourly`, `usage_rollups_daily` + RLS).
