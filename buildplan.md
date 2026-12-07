@@ -1,12 +1,12 @@
 # Build Plan & Live Status — `tenantpulse` (Backend & Ops)
 
 ## Current State (Update After Every Task)
-- **Active Phase:** Phase 2 — Redis Lua Rate Limiter & Quota Guard
-- **Commit Task:** `[x]` `P2-T4-COMMIT` — script-caching fix and verification notes committed locally at the user's request; exact next task is blocked `P2-T4`. Gate 2 remains unverified.
-- **Last Completed Task:** `P2-T4` / GATE 2 GREEN in GitHub Actions on `b3af0e6`; Phase 2 closed. Gate 1 previously GREEN after fixes `08f60fa` / `6f612d7`.
-- **Current Task:** `P3-T1` (NOT_STARTED — awaiting approval of the exact file manifest below)
-- **Blockers:** None. Gate 2 GREEN in GitHub Actions on `b3af0e6` (`cd backend && ./mvnw verify`, user-reported); Phase 2 closed. No new dependency for `P3-T1`. Earlier unresolved spec questions remain: `tenant_id` in `/admin/auth/login`, global key-prefix uniqueness, PDF library before `P4-T3`.
-- **Next Action for Incoming Agent:** Wait for user approval of the `P3-T1` manifest; write only the approved SQL migration, then run `./mvnw -B test-compile test` and log the result. Do not start `P3-T2`.
+- **Active Phase:** Phase 3 — Idempotent Usage Ingestion & Rollups
+- **Commit Task:** none — P3-T1 implementation is uncommitted until the handoff commit is created.
+- **Last Completed Task:** `P3-T1` — V2 usage/rollup schema written with approved guardrails; local `./mvnw -B test-compile test` green (24 tests).
+- **Current Task:** `P3-T2` (NOT_STARTED — exact file manifest awaiting user approval)
+- **Blockers:** None. Earlier unresolved spec questions remain: `tenant_id` in `/admin/auth/login`, global key-prefix uniqueness, PDF library before `P4-T3`.
+- **Next Action for Incoming Agent:** Await user approval of the `P3-T2` manifest below; write only the approved Java/test files, then run `./mvnw -B test-compile test` and log the result. Do not start `P3-T3`.
 
 ---
 
@@ -26,7 +26,7 @@
 - [x] `P2-T4` **GATE 2:** GREEN in GitHub Actions on `b3af0e6`. 14 ITs passed (user-reported): atomic burst/quota, deterministic Lua fields, p95 < 2.0 ms, headers/429/`Retry-After`, concurrent HTTP quota accuracy, and paused-Redis `degraded-local` fallback with breaker + warning log.
 
 ## Phase 3: Idempotent Usage Ingestion & Rollups
-- [ ] `P3-T1` Write `V2__usage_events.sql` (`usage_events` with `UNIQUE (tenant_id, idempotency_key)`, `usage_rollups_hourly`, `usage_rollups_daily` + RLS).
+- [x] `P3-T1` Write `V2__usage_events.sql` (`usage_events` with `UNIQUE (tenant_id, idempotency_key)`, partial unrolled index, `rolled_up_at`, quantity checks, `usage_rollups_hourly`/`daily` composite PKs, RLS + grants).
 - [ ] `P3-T2` Implement `POST /v1/events` (max 500 batch, `ON CONFLICT DO NOTHING RETURNING id`) and `GET /v1/usage/summary`.
 - [ ] `P3-T3` Implement virtual-thread `RollupWorker` (`FOR UPDATE SKIP LOCKED LIMIT 5000`, `rolled_up_at` stamping) + `/admin/usage/*` endpoints.
 - [ ] `P3-T4` **GATE 3:** Integration test confirming duplicate batches return exact counts and never double-count rollups.

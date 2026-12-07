@@ -1143,3 +1143,38 @@
 - **Key Technical Details:** Gate 2 was validated by Failsafe `*IT.java` on `ubuntu-latest` with Docker and Failsafe `argLine -Dapi.version=1.41`. Final fix chain: `2b083cf` (positive refill in tests), `55f0c35` (test-only `/v1/events` 200 handler), user-authored `84ce095` (EVALSHA hot path + NOSCRIPT-only recovery), `b3af0e6` (handoff docs). No production changes after the green run.
 - **Open Issues / Pending Approval:** `P3-T1` manifest must be approved before code. Unresolved earlier spec questions unchanged: `tenant_id` in `/admin/auth/login`, global key-prefix uniqueness, PDF library choice before `P4-T3`.
 - **Exact Next Task:** Await approval of the `P3-T1` manifest; write only the listed SQL migration; run local `./mvnw -B test-compile test`; log result; do not begin `P3-T2`.
+
+---
+
+## Entry #030 — `P3-T1` DONE (V2 usage events + rollup schema)
+- **Timestamp:** 2026-12-07T19:56:19+05:30
+- **Task ID:** `P3-T1`
+- **Status:** `DONE`
+- **Scope / Summary:** Created Flyway V2 with the approved guardrails: `rolled_up_at TIMESTAMPTZ NULL`, partial unrolled index, quantity CHECK constraints, composite rollup PKs, ENABLE + FORCE RLS on all three tables, and DML grants to `tenantpulse_app`. Local `./mvnw.cmd -B test-compile test` passed 24 tests with zero Docker. No Java code or dependency added.
+- **Exact Files Created:**
+  - `backend/src/main/resources/db/migration/V2__usage_events.sql`
+- **Files Modified / Renamed:**
+  - `buildplan.md` — active phase → Phase 3, `P3-T1` `[ ]` → `[x]`, `Last Completed Task`/`Current Task`/`Blockers`/`Next Action` updated to `P3-T2` awaiting approval.
+  - `taskLedger.md` — this appended entry.
+- **Commands / Results (verbatim tail):**
+  ```
+  $env:JAVA_HOME='C:\Program Files\Eclipse Adoptium\jdk-21.0.7.6-hotspot'; .\mvnw.cmd -B test-compile test 2>&1 | Select-Object -Last 20; Write-Output "EXIT=$LASTEXITCODE"
+
+  [INFO] Running com.tenantpulse.ratelimit.RedisLuaRateLimiterUnitTest
+  [INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.911 s
+  [INFO] Running com.tenantpulse.tenancy.ApiKeyAuthFilterUnitTest
+  [INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.022 s
+  [INFO] Running com.tenantpulse.tenancy.JwtServiceUnitTest
+  [INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.367 s
+  [INFO] Running com.tenantpulse.tenancy.RbacGuardUnitTest
+  [INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.034 s
+  [INFO] Results:
+  [INFO] Tests run: 24, Failures: 0, Errors: 0, Skipped: 0
+  [INFO] BUILD SUCCESS
+  [INFO] Total time:  9.308 s
+  [INFO] Finished at: 2026-12-07T19:56:12+05:30
+  EXIT=0
+  ```
+- **Key Technical Details:** `usage_events (id uuid PK default gen_random_uuid(), tenant_id uuid FK, idempotency_key text, metric_name text, quantity BIGINT CHECK >= 0, occurred_at timestamptz, metadata jsonb, created_at timestamptz default now(), rolled_up_at timestamptz NULL, UNIQUE (tenant_id, idempotency_key))`; partial index `idx_usage_events_unrolled ON usage_events (tenant_id, occurred_at) WHERE rolled_up_at IS NULL`; `usage_rollups_hourly (tenant_id, metric_name, bucket_hour, total_quantity BIGINT CHECK >= 0, PRIMARY KEY (tenant_id, metric_name, bucket_hour))`; `usage_rollups_daily` with `bucket_day`. All three tables: ENABLE + FORCE RLS policy `tenant_isolation` bound to `NULLIF(current_setting('app.current_tenant_id', true), '')::uuid`; DML grants to `tenantpulse_app`. No new dependency; no Java code.
+- **Open Issues / Pending Approvals:** P3-T2 file manifest must be approved before code. Earlier unresolved items unchanged: `tenant_id` in `/admin/auth/login`, global key-prefix uniqueness, PDF library before `P4-T3`.
+- **Exact Next Task:** Await user approval of the P3-T2 manifest; write only approved files; run local `./mvnw -B test-compile test`; do not begin P3-T3.
