@@ -1178,3 +1178,41 @@
 - **Key Technical Details:** `usage_events (id uuid PK default gen_random_uuid(), tenant_id uuid FK, idempotency_key text, metric_name text, quantity BIGINT CHECK >= 0, occurred_at timestamptz, metadata jsonb, created_at timestamptz default now(), rolled_up_at timestamptz NULL, UNIQUE (tenant_id, idempotency_key))`; partial index `idx_usage_events_unrolled ON usage_events (tenant_id, occurred_at) WHERE rolled_up_at IS NULL`; `usage_rollups_hourly (tenant_id, metric_name, bucket_hour, total_quantity BIGINT CHECK >= 0, PRIMARY KEY (tenant_id, metric_name, bucket_hour))`; `usage_rollups_daily` with `bucket_day`. All three tables: ENABLE + FORCE RLS policy `tenant_isolation` bound to `NULLIF(current_setting('app.current_tenant_id', true), '')::uuid`; DML grants to `tenantpulse_app`. No new dependency; no Java code.
 - **Open Issues / Pending Approvals:** P3-T2 file manifest must be approved before code. Earlier unresolved items unchanged: `tenant_id` in `/admin/auth/login`, global key-prefix uniqueness, PDF library before `P4-T3`.
 - **Exact Next Task:** Await user approval of the P3-T2 manifest; write only approved files; run local `./mvnw -B test-compile test`; do not begin P3-T3.
+
+---
+
+## Entry #031 — `P3-T2` DONE (batch ingestion + usage summary)
+- **Timestamp:** 2026-12-07T20:03:43+05:30
+- **Task ID:** `P3-T2`
+- **Status:** `DONE`
+- **Scope / Summary:** Implemented `POST /v1/events` with strict payload validation, default `{}` metadata, exact accepted/duplicate counts, and a single parameterized multi-row `INSERT ... ON CONFLICT (tenant_id, idempotency_key) DO NOTHING RETURNING id` in one `TenantTx`. Implemented `GET /v1/usage/summary` with current UTC `YYYY-MM`, `COALESCE(SUM(...), 0)`, and `remaining_quota = max(0, monthly_quota - usage_total)`. Local `./mvnw.cmd -B test-compile test` passed 31 tests with zero Docker. No new dependency or schema change.
+- **Exact Files Created:**
+  - `backend/src/main/java/com/tenantpulse/ingestion/EventController.java`
+  - `backend/src/main/java/com/tenantpulse/ingestion/EventRepository.java`
+  - `backend/src/test/java/com/tenantpulse/ingestion/EventControllerUnitTest.java`
+- **Files Modified / Renamed:**
+  - `buildplan.md` — `P3-T2` `[ ]` → `[x]`, header advanced to `P3-T3` awaiting approval.
+  - `taskLedger.md` — this appended entry.
+- **Commands / Results (verbatim tail):**
+  ```
+  $env:JAVA_HOME='C:\Program Files\Eclipse Adoptium\jdk-21.0.7.6-hotspot'; .\mvnw.cmd -B test-compile test 2>&1 | Select-Object -Last 18; Write-Output "EXIT=$LASTEXITCODE"
+
+  [INFO] Running com.tenantpulse.ratelimit.RedisLuaRateLimiterUnitTest
+  [INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.162 s
+  [INFO] Running com.tenantpulse.tenancy.ApiKeyAuthFilterUnitTest
+  [INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.009 s
+  [INFO] Running com.tenantpulse.tenancy.JwtServiceUnitTest
+  [INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.193 s
+  [INFO] Running com.tenantpulse.tenancy.RbacGuardUnitTest
+  [INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.033 s
+  [INFO] Results:
+  [INFO] Tests run: 31, Failures: 0, Errors: 0, Skipped: 0
+  [INFO] BUILD SUCCESS
+  [INFO] Total time:  15.318 s
+  [INFO] Finished at: 2026-12-07T20:03:38+05:30
+  EXIT=0
+  ```
+  One intermediate run failed only at `EventControllerUnitTest.repositoryBuildsOneMultiRowInsertStatement:191` because the expected second-row key was checked at flat param index 6 (tenant id) instead of 7; assertion index corrected; final run green.
+- **Key Technical Details:** `EventRepository.insert` builds one SQL string with `events.size()` row placeholders (6 each: tenant_id, key, metric, quantity, occurred_at, metadata::jsonb) and one `params(Object[])`, avoiding JDBC `batchUpdate` with `RETURNING`. `EventController` accepts `{"events":[...]}` or a top-level array, rejects 0/>500 rows, blank key/metric, negative/non-long quantity, missing/invalid `timestamp_utc`, defaults null metadata to `{}`, and returns `INVALID_EVENTS` 400 via `ErrorEnvelope`. `EventRepository.totals` queries `tenants.monthly_quota` plus `COALESCE(SUM(usage_rollups_daily.total_quantity), 0)` for the UTC month using exclusive bounds. `UsageSummary` fields: `period`, `monthly_quota`, `usage_total`, `remaining_quota`.
+- **Open Issues / Pending Approvals:** P3-T3 file manifest must be approved before code. Earlier unresolved items unchanged: `tenant_id` in `/admin/auth/login`, global key-prefix uniqueness, PDF library before `P4-T3`.
+- **Exact Next Task:** Await user approval of the P3-T3 manifest; write only approved files; run local `./mvnw -B test-compile test`; do not begin P3-T4.
