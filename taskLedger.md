@@ -1216,3 +1216,36 @@
 - **Key Technical Details:** `EventRepository.insert` builds one SQL string with `events.size()` row placeholders (6 each: tenant_id, key, metric, quantity, occurred_at, metadata::jsonb) and one `params(Object[])`, avoiding JDBC `batchUpdate` with `RETURNING`. `EventController` accepts `{"events":[...]}` or a top-level array, rejects 0/>500 rows, blank key/metric, negative/non-long quantity, missing/invalid `timestamp_utc`, defaults null metadata to `{}`, and returns `INVALID_EVENTS` 400 via `ErrorEnvelope`. `EventRepository.totals` queries `tenants.monthly_quota` plus `COALESCE(SUM(usage_rollups_daily.total_quantity), 0)` for the UTC month using exclusive bounds. `UsageSummary` fields: `period`, `monthly_quota`, `usage_total`, `remaining_quota`.
 - **Open Issues / Pending Approvals:** P3-T3 file manifest must be approved before code. Earlier unresolved items unchanged: `tenant_id` in `/admin/auth/login`, global key-prefix uniqueness, PDF library before `P4-T3`.
 - **Exact Next Task:** Await user approval of the P3-T3 manifest; write only approved files; run local `./mvnw -B test-compile test`; do not begin P3-T4.
+
+---
+
+## Entry #032 — `P3-T3` DONE (rollup worker + usage explorer)
+- **Timestamp:** 2026-12-07T20:11:37+05:30
+- **Task ID:** `P3-T3`
+- **Status:** `DONE`
+- **Scope / Summary:** Added a definer-rights tenant-discovery migration, a virtual-thread rollup worker that aggregates each tenant's unrolled rows in one `TenantTx` using a single CTE statement (claim + UTC hourly/daily upsert + `rolled_up_at` stamp), per-tenant error isolation, `runOnce()` for deterministic ITs, and `/admin/usage/events|rollups` with OWNER/ADMIN/VIEWER RBAC and uniform 400 validation. Local `./mvnw.cmd -B test-compile test` passed 44 tests with zero Docker. No new dependency.
+- **Exact Files Created:**
+  - `backend/src/main/resources/db/migration/V2_1__rollup_helpers.sql`
+  - `backend/src/main/java/com/tenantpulse/ingestion/RollupRepository.java`
+  - `backend/src/main/java/com/tenantpulse/ingestion/RollupWorker.java`
+  - `backend/src/main/java/com/tenantpulse/admin/UsageController.java`
+  - `backend/src/test/java/com/tenantpulse/ingestion/RollupWorkerUnitTest.java`
+  - `backend/src/test/java/com/tenantpulse/admin/UsageControllerUnitTest.java`
+- **Files Modified / Renamed:**
+  - `buildplan.md` — `P3-T3` `[ ]` → `[x]`, header advanced to `P3-T4` awaiting approval.
+  - `taskLedger.md` — this appended entry.
+- **Commands / Results (verbatim tail):**
+  ```
+  $env:JAVA_HOME='C:\Program Files\Eclipse Adoptium\jdk-21.0.7.6-hotspot'; .\mvnw.cmd -B test-compile test 2>&1 | Select-Object -Last 40; Write-Output "EXIT=$LASTEXITCODE"
+
+  [INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.067 s -- in com.tenantpulse.ingestion.RollupWorkerUnitTest
+  [INFO] Tests run: 44, Failures: 0, Errors: 0, Skipped: 0
+  [INFO] BUILD SUCCESS
+  [INFO] Total time:  19.635 s
+  [INFO] Finished at: 2026-12-07T20:11:17+05:30
+  EXIT=0
+  ```
+  The stack trace visible above the tail is the expected `log.error` from `runOnceContinuesAfterOneTenantFails`; surefire report shows 6/6 green.
+- **Key Technical Details:** `V2_1` defines `pending_rollup_tenants()` as `SECURITY DEFINER`, `SET search_path = public, pg_temp`, returning only `TABLE(tenant_id uuid)`, with `REVOKE ALL ... FROM PUBLIC` and `GRANT EXECUTE ... TO tenantpulse_app`. `RollupRepository.ROLLUP_SQL` is a single statement: `claimed AS MATERIALIZED (SELECT id, tenant_id, metric_name, quantity, date_trunc('hour', occurred_at AT TIME ZONE 'UTC') AT TIME ZONE 'UTC' AS bucket_hour, ... WHERE rolled_up_at IS NULL ORDER BY occurred_at, id LIMIT 5000 FOR UPDATE SKIP LOCKED)`, two `INSERT ... ON CONFLICT DO UPDATE SET total_quantity = table.total_quantity + EXCLUDED.total_quantity` CTEs with `SUM(quantity)::bigint`, then `UPDATE usage_events SET rolled_up_at = now() WHERE id IN (SELECT id FROM claimed) RETURNING id`. All buckets are UTC-independent of session timezone. `RollupWorker` uses `Thread.ofVirtual().name("tenantpulse-rollup")`, `ROLLUP_INTERVAL_MS` (default 60000), `ROLLUP_ENABLED` (default true); `runOnce()` catches per-tenant exceptions. `UsageController` exposes `GET /admin/usage/events` and `/admin/usage/rollups`; filters `metric_name`, `from`, `to` (half-open), `limit` 1–500 default 100, `granularity=hour|day` required for rollups; errors use `INVALID_USAGE_FILTER` via `ErrorEnvelope`; all queries run in `TenantTx`.
+- **Open Issues / Pending Approvals:** P3-T4 Gate 3 manifest must be approved before code. Earlier unresolved items unchanged: `tenant_id` in `/admin/auth/login`, global key-prefix uniqueness, PDF library before `P4-T3`. Gate 3 ITs must set `ROLLUP_ENABLED=false` and call `RollupWorker.runOnce()` deterministically; the new CTE SQL has only been validated locally (no Docker), so CI must confirm it executes on PostgreSQL 16.
+- **Exact Next Task:** Await approval of the P3-T4 manifest; write only approved Gate 3 Testcontainers files; run local `./mvnw -B test-compile test`; do not begin Phase 4.
