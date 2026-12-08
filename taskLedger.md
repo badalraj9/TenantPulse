@@ -1412,3 +1412,38 @@
 - **Key Technical Details:** `LedgerService.Line(UUID accountId, long debitMinor, long creditMinor)`; `post(...)` opens `TenantTx.inTenantTx`, `postInCurrentTx(...)` uses the injected `JdbcClient` and joins the caller's active transaction (TransactionTemplate default PROPAGATION_REQUIRED); validation rejects null/blank tenant/entryType, <2 lines, null line/accountId, negative amounts, two-sided or zero/zero lines, `Math.addExact` overflow, unbalanced/zero totals, and account IDs absent from or outside the tenant (one tenant-scoped SELECT in Java before any INSERT). Inserts are one journal row plus one multi-row `INSERT` for all lines with 5 params each. `AccountRepository` provides `create`, `findByIds`, `findByCode`, and `delete` (throws nested `ConflictException` when `ledger_lines` references the account). `BillingAccountController` enforces OWNER/ADMIN, validates code/name/type, maps `DuplicateKeyException` to 409 `ACCOUNT_EXISTS`, and returns 201 with `AccountResponse`.
 - **Open Issues / Pending Approval:** P4-T3 manifest and PDF library dependency must be approved before code. Earlier unresolved items unchanged: `tenant_id` in `/admin/auth/login`, global key-prefix uniqueness.
 - **Exact Next Task:** Await user approval of the P4-T3 manifest and dependency; write only approved files; run local `./mvnw -B test-compile test`; do not begin P4-T4.
+
+---
+
+## Entry #040 — `P4-T3` DONE (pricing, invoice run, deterministic PDF)
+- **Timestamp:** 2026-12-08T17:50:57+05:30
+- **Task ID:** `P4-T3`
+- **Status:** `DONE`
+- **Scope / Summary:** Implemented overflow-safe pure-long PricingCalculator with distinct TIERED/GRADUATED semantics, atomic InvoiceService that skips the ledger for zero totals and posts balanced AR/revenue lines otherwise, deterministic OpenPDF renderer rendering only from snapshot_json, and the four /admin/billing endpoints with the approved RBAC and error mapping. Added the single approved dependency `com.github.librepdf:openpdf:3.0.7`. Local `./mvnw.cmd -B test-compile test` passed 74 tests with zero Docker.
+- **Exact Files Created:**
+  - `backend/src/main/java/com/tenantpulse/billing/PricingCalculator.java`
+  - `backend/src/main/java/com/tenantpulse/billing/InvoiceService.java`
+  - `backend/src/main/java/com/tenantpulse/billing/InvoicePdfRenderer.java`
+  - `backend/src/main/java/com/tenantpulse/admin/BillingController.java`
+  - `backend/src/test/java/com/tenantpulse/billing/PricingCalculatorUnitTest.java`
+  - `backend/src/test/java/com/tenantpulse/billing/InvoiceServiceUnitTest.java`
+  - `backend/src/test/java/com/tenantpulse/billing/InvoicePdfRendererUnitTest.java`
+  - `backend/src/test/java/com/tenantpulse/admin/BillingControllerUnitTest.java`
+- **Files Modified / Renamed:**
+  - `backend/pom.xml` — added `com.github.librepdf:openpdf:3.0.7` (Java 21 target, dual LGPL-2.1/MPL-2.0, no required transitive deps).
+  - `buildplan.md` — `P4-T3` `[ ]` → `[x]`; header advanced to `P4-T4` awaiting approval.
+  - `taskLedger.md` — this appended entry.
+- **Commands / Results (verbatim tail):**
+  ```
+  $env:JAVA_HOME='C:\Program Files\Eclipse Adoptium\jdk-21.0.7.6-hotspot'; .\mvnw.cmd -B test-compile test 2>&1 | Select-Object -Last 18; Write-Output "EXIT=$LASTEXITCODE"
+
+  [INFO] Tests run: 74, Failures: 0, Errors: 0, Skipped: 0
+  [INFO] BUILD SUCCESS
+  [INFO] Total time:  23.445 s
+  [INFO] Finished at: 2026-12-08T17:50:50+05:30
+  EXIT=0
+  ```
+  Intermediate runs were test-harness only: Mockito Class-vs-RowMapper query overload mismatches, strict-stubbing overload conflicts, a wrong TIERED expectation, and a PDF assertion on compressed text. Production was not weakened.
+- **Key Technical Details:** Pricing config JSON: FLAT `{base_minor}`, TIERED/GRADUATED `{tiers:[{up_to_qty,unit_minor}]}` with `up_to_qty=null` unbounded last, OVERAGE `{base_minor?,included_qty,overage_unit_minor}`; all `Math.multiplyExact`/`addExact`. Invoice run uses one `TenantTx`; loads plan, currency, UTC-month usage, builds fixed-order snapshot, inserts invoice (UNIQUE period → `DuplicateKeyException` → 409), and posts AR/REVENUE lines via `LedgerService.postInCurrentTx` only when `total_minor > 0`. `InvoicePdfRenderer` uses `org.openpdf.text.*`, pins `/CreationDate` and `/ModDate` to `D:19700101000000Z` via post-processing and replaces the random trailer `/ID` with a SHA-256 digest prefix of the snapshot; unit test asserts two renders are byte-identical. `BillingController` exposes `GET /admin/billing/ledger`, `GET /admin/billing/invoices`, `POST /admin/billing/invoices/generate` (OWNER/ADMIN), `GET /admin/billing/invoices/{id}/pdf` with `application/pdf` and `inline; filename="invoice-<id>.pdf"`.
+- **Open Issues / Pending Approvals:** P4-T4 Gate 4 manifest must be approved before code; CI has not yet applied V3 or run the new billing ITs. Earlier unresolved items unchanged: `tenant_id` in `/admin/auth/login`, global key-prefix uniqueness.
+- **Exact Next Task:** Await user approval of the P4-T4 manifest; write only approved Gate 4 Testcontainers files; run local `./mvnw -B test-compile test`; do not begin Phase 5.
