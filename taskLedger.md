@@ -1553,3 +1553,18 @@
 - **Key Technical Details:** All four Flyway migrations applied cleanly (`v3`); `RollupWorker` logged `event=rollup_scheduler_disabled`; `UsageIngestionIT` 6/6 green. The common factor in the six failures is `JwtAuthFilter` rejecting the issued token before `BillingController`/`BillingAccountController` is reached. `JwtServiceUnitTest` passes locally (4 tests), and `UsageIngestionIT` proves the same `JwtService.issue` → JWT → MockMvc path works under `rollup-integration`; the difference under `billing-integration` is not yet identified from console output alone. No local Docker and no failsafe XML available locally, so the 401 response body (`Missing bearer token` vs `Invalid bearer token`) is unknown.
 - **Open Issues / Pending Approval:** Need either the exact `target/failsafe-reports/com.tenantpulse.billing.BillingIT.txt` excerpt (401 body/stack) or approval to add a diagnostic-only `.andDo(print())` to one failing test and re-run. No auth, production, or assertion change will be made without explicit approval. Earlier unresolved items unchanged: `tenant_id` in `/admin/auth/login`, global key-prefix uniqueness.
 - **Exact Next Task:** Await user decision; do not start Phase 5 and do not weaken any assertion.
+
+---
+
+## Entry #045 — User chose failsafe report first for BillingIT 401
+- **Timestamp:** 2026-12-08T18:12:38+05:30
+- **Task ID:** `P4-T4` diagnosis
+- **Status:** `[!]` BLOCKED — awaiting user-supplied report
+- **Scope / Summary:** For the six `BillingIT` 401 failures, the user selected "Paste failsafe report" over a diagnostic print run or pausing. No file was changed.
+- **Files Created:** None.
+- **Files Modified / Renamed:**
+  - `buildplan.md` — Next Action now records the chosen diagnosis path.
+  - `taskLedger.md` — this appended entry.
+- **Commands / Results:** No local command run. Awaiting `target/failsafe-reports/com.tenantpulse.billing.BillingIT.txt` from the user.
+- **Key Technical Details:** No auth, production, or assertion change authorized. Relevant local evidence already checked: `JwtServiceUnitTest` proves issue→verify round trip with the default secret; `UsageIngestionIT` proves the same JWT path works under `rollup-integration` in the same CI run.
+- **Exact Next Task:** Read the pasted failsafe report, identify whether the 401 is `Missing bearer token` or `Invalid bearer token` (and the underlying cause), then request approval for a specific fix. Do not start Phase 5.

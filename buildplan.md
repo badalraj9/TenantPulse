@@ -6,7 +6,7 @@
 - **Last Completed Task:** `P4-T4` fixture correction applied (`53731f7`); Gate 4 CI re-run cleared all 7 seed errors.
 - **Current Task:** `P4-T4` (`[!]` BLOCKED — every JWT-authenticated `BillingIT` request returns 401; user decision required)
 - **Blockers:** CI re-run on `53731f7`: 29 ITs, 6 failures, 0 errors. All six are 401s on `/admin/*` calls made with a JWT issued by `JwtService.issue`: `systemAccountsAndCustomAccountContract:179`, `invoiceGenerationPostsBalancedLedgerAndRejectsDuplicatePeriod:201->generate:389`, `zeroTotalInvoicePersistsWithoutJournalEntry:234->generate:389`, `missingPlanReturnsNotFound:251` (expected 404), `pdfIsDeterministicAndCrossTenantAccessIsBlocked:279->generate:389`, `ledgerRowsAreImmutableAndBalanceIsEnforcedAtCommit:256->generate:389`. The two non-JWT tests pass. `UsageIngestionIT` 6/6 passed in the same run using the same JWT helper under profile `rollup-integration`. No local Docker. No test or production file changed in response.
-- **Next Action for Incoming Agent:** Await user decision on diagnosis path. Need either the exact `target/failsafe-reports/com.tenantpulse.billing.BillingIT.txt` 401 response body/stack, or approval for a diagnostic-only `.andDo(print())` run. Do not change auth/production code or weaken assertions without approval. Earlier unresolved spec questions remain: `tenant_id` in `/admin/auth/login`, global key-prefix uniqueness.
+- **Next Action for Incoming Agent:** User chose to paste `target/failsafe-reports/com.tenantpulse.billing.BillingIT.txt` first. Await that report; no code change authorized. Do not change auth/production code or weaken assertions without approval. Earlier unresolved spec questions remain: `tenant_id` in `/admin/auth/login`, global key-prefix uniqueness.
 
 ---
 
