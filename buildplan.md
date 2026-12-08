@@ -6,7 +6,7 @@
 - **Last Completed Task:** `P3-T3` — `V2_1` definer-rights tenant discovery, virtual-thread `RollupWorker` with one-statement UTC claim/aggregate/stamp, and `/admin/usage/events|rollups`; local `./mvnw -B test-compile test` green (44 tests).
 - **Current Task:** `P2-T4` (`[!]` RE-OPENED — Gate 2 latency regressed in GitHub Actions on `6d915d6`; user decision required)
 - **Blockers:** GitHub Actions `cd backend && ./mvnw verify` on `6d915d6` FAILED: 15 tests run, 1 failure — `RateLimiterIT.p95LatencyUnderConcurrentLoadIsBelowTwoMilliseconds`: p95 = 2.305693 ms vs the unchanged `< 2.0 ms` gate. Prior green on `b3af0e6` used identical test code (8 warmup workers × 50 + 8 measurement workers × 250 = 2000 samples, p95 index 1899) and no rate-limit production code changed afterward. No local Docker, so the failure cannot be reproduced locally. Per AGENTS.md §6.2, no test change, threshold change, or workaround attempted.
-- **Next Action for Incoming Agent:** Await the user's decision on the Gate 2 latency regression. Do not start `P3-T4`; do not weaken or replace the `< 2.0 ms` assertion without explicit approval.
+- **Next Action for Incoming Agent:** User decided (2026-12-08) to RE-RUN CI UNCHANGED on the same commit. Await the pasted `./mvnw verify` result. No code changes authorized. If green, clear the blocker, restore `P2-T4` `[x]`, un-pause `P3-T4`, and await approval of its manifest. If red again, stop and ask — still no threshold change without explicit approval.
 
 ---
 

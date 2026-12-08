@@ -1280,3 +1280,19 @@
 - **Key Technical Details:** Current `RateLimiterIT.p95LatencyUnderConcurrentLoadIsBelowTwoMilliseconds` (lines 133–160) uses 500 sequential warmups, `runConcurrently(8, 50, ...)`, then measures `runConcurrently(8, 250, ...)` = 2000 samples, p50 index 999, p95 index 1899, assertion `p95Nanos < 2_000_000L`. This is byte-identical to the code that passed on `b3af0e6` (user-authored commit `84ce095` added EVALSHA hot path + NOSCRIPT recovery); no rate-limit production or test file changed in `50c6c8a`, `97e1065`, or `6d915d6`. Measured p95 across CI runs: 1.211 ms, 1.781 ms, 2.289 ms, and now 2.306 ms — suggesting shared-runner/Redis-container-startup variance rather than a deterministic regression. No local Docker daemon exists, so this cannot be reproduced locally.
 - **Open Issues / Pending Approval:** User must decide how to proceed with the flaky `< 2.0 ms` Gate 2 gate. Options requiring explicit approval before any change: (a) re-run CI unchanged to confirm flakiness; (b) approve a revised measurement protocol that still enforces the SRS < 2.0 ms budget (e.g., isolate measurement from container startup, pin runner affinity, or change warmup/sample strategy); (c) seek an SRS interpretation/decision on the latency gate. No assertion weakening is permitted without approval. Earlier unresolved items unchanged: `tenant_id` in `/admin/auth/login`, global key-prefix uniqueness, PDF library before `P4-T3`.
 - **Exact Next Task:** Await user decision. Do not start `P3-T4`; do not alter `RateLimiterIT` or rate-limit production code until the decision is recorded here and in `buildplan.md`.
+
+---
+
+## Entry #034 — User decision: re-run Gate 2 CI unchanged
+- **Timestamp:** 2026-12-08T17:07:44+05:30
+- **Task ID:** `P2-T4` regression triage
+- **Status:** `BLOCKED` — awaiting CI re-run result
+- **Scope / Summary:** User selected "Re-run CI unchanged" for the p95=2.305693 ms Gate 2 failure. No code, test, threshold, or production changes authorized or made. Handoff updated so the next agent waits for the new GitHub Actions result.
+- **Files Created:** None.
+- **Files Modified / Renamed:**
+  - `buildplan.md` — Next Action now records the re-run-unchanged decision and the two possible outcomes.
+  - `taskLedger.md` — this appended entry.
+- **Commands / Results:** No local command run. User handles GitHub Actions; expected command remains `cd backend && ./mvnw verify` on the same commit (head `aad7fa3` documentation-only, code still `6d915d6`).
+- **Key Technical Details:** No changes to `RateLimiterIT`, `RedisLuaRateLimiter`, or any other production file. The `< 2.0 ms` assertion at `RateLimiterIT.java:157` remains verbatim.
+- **Open Issues / Pending Approval:** Await re-run result. Green → restore `P2-T4` `[x]`, un-pause `P3-T4`, then await its manifest approval. Red → stop and ask again; any measurement or threshold change still requires explicit user approval.
+- **Exact Next Task:** Wait for the user to paste the CI re-run result; take the branch recorded above; do not start `P3-T4` until CI is green.
