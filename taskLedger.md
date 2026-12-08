@@ -1355,3 +1355,29 @@
 - **Key Technical Details:** Gate 3 validated by Failsafe `UsageIngestionIT` on `ubuntu-latest` with Docker; the V2 `pending_rollup_tenants()` SECURITY DEFINER helper and the one-statement UTC rollup CTE both executed successfully against PostgreSQL 16 in CI. Phase 3 deliverables all committed: `50c6c8a` (V2 schema), `97e1065` (ingestion), `6d915d6` (worker + explorer), `0d70a56` (Gate 3 suite).
 - **Open Issues / Pending Approval:** `P4-T1` manifest must be approved before code. Earlier unresolved items unchanged: `tenant_id` in `/admin/auth/login`, global key-prefix uniqueness, PDF library before `P4-T3`.
 - **Exact Next Task:** Await approval of the `P4-T1` manifest; write only the listed SQL migration; run local `./mvnw -B test-compile test`; log result; do not begin `P4-T2`.
+
+---
+
+## Entry #038 — `P4-T1` DONE (V3 double-entry ledger schema)
+- **Timestamp:** 2026-12-08T17:28:52+05:30
+- **Task ID:** `P4-T1`
+- **Status:** `DONE`
+- **Scope / Summary:** Created Flyway V3 with all four approved guardrails: `AFTER INSERT ON tenants` SECURITY DEFINER account provisioning + idempotent backfill; `CREATE CONSTRAINT TRIGGER ... DEFERRABLE INITIALLY DEFERRED FOR EACH ROW` balance check on both `journal_entries` and `ledger_lines` via a SECURITY DEFINER function with `SET search_path = public, pg_temp`; `ledger_lines.tenant_id` with one-sided long CHECK; invoice total/period CHECKs; ENABLE + FORCE RLS and DML grants on all five tables. Local `./mvnw.cmd -B test-compile test` passed 44 tests with zero Docker. No Java code or dependency added.
+- **Exact Files Created:**
+  - `backend/src/main/resources/db/migration/V3__billing_ledger.sql`
+- **Files Modified / Renamed:**
+  - `buildplan.md` — `P4-T1` `[ ]` → `[x]`; header advanced to `P4-T2` awaiting approval.
+  - `taskLedger.md` — this appended entry.
+- **Commands / Results (verbatim tail):**
+  ```
+  $env:JAVA_HOME='C:\Program Files\Eclipse Adoptium\jdk-21.0.7.6-hotspot'; .\mvnw.cmd -B test-compile test 2>&1 | Select-Object -Last 18; Write-Output "EXIT=$LASTEXITCODE"
+
+  [INFO] Tests run: 44, Failures: 0, Errors: 0, Skipped: 0
+  [INFO] BUILD SUCCESS
+  [INFO] Total time:  8.763 s
+  [INFO] Finished at: 2026-12-08T17:28:31+05:30
+  EXIT=0
+  ```
+- **Key Technical Details:** `accounts (id, tenant_id, code, name, account_type ASSET|REVENUE|LIABILITY, created_at, UNIQUE(tenant_id,code))`; `journal_entries (id, tenant_id, entry_type, occurred_at, created_at)`; `ledger_lines (id, tenant_id, entry_id, account_id, debit_minor BIGINT, credit_minor BIGINT, CHECK one-sided positive)` + `idx_ledger_lines_entry`; `pricing_plans (id, tenant_id, name, model FLAT|TIERED|GRADUATED|OVERAGE, config_json JSONB, created_at)`; `invoices (id, tenant_id, period_start, period_end, currency_code, total_minor BIGINT CHECK >= 0, status DEFAULT 'DRAFT', snapshot_json JSONB, CHECK period_end >= period_start, UNIQUE(tenant_id,period_start,period_end))`. `reject_ledger_mutation()` BEFORE UPDATE OR DELETE on both ledger tables; `assert_balanced_journal_entry()` SECURITY DEFINER/SET search_path with deferred constraint triggers inserted after all lines exist at COMMIT, also rejects cross-tenant line attachment; `provision_system_accounts()` SECURITY DEFINER/SET search_path with `ON CONFLICT (tenant_id,code) DO NOTHING`. All five tables: ENABLE + FORCE RLS `tenant_isolation` bound to `NULLIF(current_setting('app.current_tenant_id', true), '')::uuid` and DML grants to `tenantpulse_app`. No `float`/`double` anywhere; all amounts BIGINT.
+- **Open Issues / Pending Approvals:** P4-T2 file manifest must be approved before code. Earlier unresolved items unchanged: `tenant_id` in `/admin/auth/login`, global key-prefix uniqueness, PDF library before `P4-T3`. V3 has not yet executed against PostgreSQL (no local Docker); CI will apply it in Gate 4 / next IT run.
+- **Exact Next Task:** Await user approval of the P4-T2 manifest; write only approved files; run local `./mvnw -B test-compile test`; do not begin P4-T3.

@@ -2,11 +2,11 @@
 
 ## Current State (Update After Every Task)
 - **Active Phase:** Phase 4 — Double-Entry Ledger & Billing Engine
-- **Commit Task:** none — no commits after `0d70a56`.
-- **Last Completed Task:** `P3-T4` / GATE 3 GREEN in GitHub Actions (user-reported on `0d70a56`); Phase 3 closed.
-- **Current Task:** `P4-T1` (NOT_STARTED — exact file manifest awaiting user approval)
+- **Commit Task:** none — P4-T1 implementation uncommitted until the handoff commit is created.
+- **Last Completed Task:** `P4-T1` — V3 billing ledger schema with deferred balance invariants, immutability triggers, system-account provisioning, invoice period guard, and RLS on all five tables; local `./mvnw -B test-compile test` green (44 tests).
+- **Current Task:** `P4-T2` (NOT_STARTED — exact file manifest awaiting user approval)
 - **Blockers:** None. Earlier unresolved spec questions remain: `tenant_id` in `/admin/auth/login`, global key-prefix uniqueness, and PDF library choice before `P4-T3`.
-- **Next Action for Incoming Agent:** Await approval of the `P4-T1` manifest below; write only the approved V3 SQL migration, then run `./mvnw -B test-compile test` and log the result. Do not start `P4-T2`.
+- **Next Action for Incoming Agent:** Await approval of the `P4-T2` manifest below; write only approved Java/test files, then run `./mvnw -B test-compile test` and log the result. Do not start `P4-T3`.
 
 ---
 
@@ -32,7 +32,7 @@
 - [x] `P3-T4` **GATE 3:** GREEN in GitHub Actions on `0d70a56` (user-reported). 6 `UsageIngestionIT` tests passed: non-superuser + V2 RLS audit, exact duplicate counts within/across batches, no double-count on repeat `runOnce()`, late-event UTC absorption, per-tenant idempotency scope, tenant-isolated rollups + summary, and admin usage endpoints. Local `./mvnw -B test-compile test`: 44 unit tests green, zero Docker.
 
 ## Phase 4: Double-Entry Ledger & Billing Engine
-- [ ] `P4-T1` Write `V3__billing_ledger.sql` (`accounts`, `journal_entries`, `ledger_lines`, `pricing_plans`, `invoices`, immutability triggers + RLS).
+- [x] `P4-T1` Write `V3__billing_ledger.sql` (`accounts`, `journal_entries`, `ledger_lines` with tenant_id + one-sided CHECK, `pricing_plans`, `invoices` with period/total guards, immutability triggers, deferred SECURITY DEFINER balance check on both tables, SECURITY DEFINER system-account trigger + backfill, ENABLE + FORCE RLS + grants).
 - [ ] `P4-T2` Implement auto-provisioned 3 accounts + custom `POST /admin/billing/accounts` + pure `long` `LedgerService` (`SUM(debits) == SUM(credits)`).
 - [ ] `P4-T3` Implement `PricingCalculator` (Flat, Tiered/Graduated, Overage), atomic `InvoiceService`, and PDF renderer (request library approval before adding).
 - [ ] `P4-T4` **GATE 4:** Unit + parallel concurrency tests proving zero ledger drift and bit-identical JSON/PDF invoice outputs.
