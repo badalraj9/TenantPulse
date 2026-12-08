@@ -1526,3 +1526,30 @@
 - **Key Technical Details:** Only the test fixture DDL changed; all 9 `BillingIT` assertions and all 74 unit tests are unchanged. `BillingIT` still uses a single Postgres Testcontainer, `rollup.enabled: false`, no Redis container, and superuser seeding.
 - **Open Issues / Pending Approval:** `missingPlanReturnsNotFound:250` returned 401 instead of 404 in the prior CI run; cause undetermined. If it recurs, the exact failsafe report must be supplied before changing authentication or controller code. Earlier unresolved items unchanged: `tenant_id` in `/admin/auth/login`, global key-prefix uniqueness.
 - **Exact Next Task:** User pushes and re-runs `cd backend && ./mvnw verify`; green → mark `P4-T4` `[x]` and list the Phase 5 `P5-T1` manifest; red → diagnose from the pasted log/report, stop, no weakening.
+
+---
+
+## Entry #044 — `[!]` BLOCKED: all BillingIT JWT requests return 401 in CI
+- **Timestamp:** 2026-12-08T18:11:04+05:30
+- **Task ID:** `P4-T4`
+- **Status:** `[!]` BLOCKED — user decision required
+- **Scope / Summary:** User re-ran GitHub Actions `cd backend && ./mvnw verify` on `53731f7`. The 7 seed duplicate-key errors are gone. BUILD FAILURE now: 29 ITs, 6 failures, 0 errors — every failure is HTTP 401 on a `/admin/*` request whose `Authorization: Bearer <jwt>` came from `JwtService.issue`. The only two passing `BillingIT` tests are the non-JWT ones (V3 RLS audit, direct `LedgerService` parallel posting). In the same run, `UsageIngestionIT` passed 6/6 including its JWT-authenticated `/admin/usage/*` test under the `rollup-integration` profile. Per AGENTS.md §6.2, no file was changed in response.
+- **Files Created:** None.
+- **Files Modified / Renamed:**
+  - `buildplan.md` — `P4-T4` `[~]` → `[!]`; header records the six 401 failures and the diagnosis requirement.
+  - `taskLedger.md` — this appended entry.
+- **Commands / Results (verbatim failure excerpt from user-provided CI log):**
+  ```
+  [ERROR] Failures:
+  [ERROR]   BillingIT.invoiceGenerationPostsBalancedLedgerAndRejectsDuplicatePeriod:201->generate:389 Status expected:<201> but was:<401>
+  [ERROR]   BillingIT.ledgerRowsAreImmutableAndBalanceIsEnforcedAtCommit:256->generate:389 Status expected:<201> but was:<401>
+  [ERROR]   BillingIT.missingPlanReturnsNotFound:251 Status expected:<404> but was:<401>
+  [ERROR]   BillingIT.pdfIsDeterministicAndCrossTenantAccessIsBlocked:279->generate:389 Status expected:<201> but was:<401>
+  [ERROR]   BillingIT.systemAccountsAndCustomAccountContract:179 Status expected:<201> but was:<401>
+  [ERROR]   BillingIT.zeroTotalInvoicePersistsWithoutJournalEntry:234->generate:389 Status expected:<201> but was:<401>
+  [ERROR] Tests run: 29, Failures: 6, Errors: 0, Skipped: 0
+  [INFO] BUILD FAILURE
+  ```
+- **Key Technical Details:** All four Flyway migrations applied cleanly (`v3`); `RollupWorker` logged `event=rollup_scheduler_disabled`; `UsageIngestionIT` 6/6 green. The common factor in the six failures is `JwtAuthFilter` rejecting the issued token before `BillingController`/`BillingAccountController` is reached. `JwtServiceUnitTest` passes locally (4 tests), and `UsageIngestionIT` proves the same `JwtService.issue` → JWT → MockMvc path works under `rollup-integration`; the difference under `billing-integration` is not yet identified from console output alone. No local Docker and no failsafe XML available locally, so the 401 response body (`Missing bearer token` vs `Invalid bearer token`) is unknown.
+- **Open Issues / Pending Approval:** Need either the exact `target/failsafe-reports/com.tenantpulse.billing.BillingIT.txt` excerpt (401 body/stack) or approval to add a diagnostic-only `.andDo(print())` to one failing test and re-run. No auth, production, or assertion change will be made without explicit approval. Earlier unresolved items unchanged: `tenant_id` in `/admin/auth/login`, global key-prefix uniqueness.
+- **Exact Next Task:** Await user decision; do not start Phase 5 and do not weaken any assertion.
