@@ -17,3 +17,10 @@ app:
 rollup:
   enabled: false
   interval-ms: 60000
+
+# Deterministic webhook tests supply a test-only key and drive dispatchOnce() explicitly.
+webhook:
+  encryption-key: 'MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY='
+  dispatcher:
+    enabled: false
+    base-backoff-ms: 1

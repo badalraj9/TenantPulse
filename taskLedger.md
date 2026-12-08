@@ -1666,3 +1666,205 @@
 - **Key Technical Details:** Migration V4: `webhook_endpoints (id, tenant_id, url, signing_secret_enc TEXT NOT NULL, active, created_at)` with `UNIQUE (tenant_id, url)` and partial index `(tenant_id) WHERE active = true`; `outbox_events (id, tenant_id, event_type, payload_json JSONB NOT NULL, status, attempt_count, next_attempt_at, created_at, delivered_at)` with `CHECK (status IN ('PENDING','DELIVERED','DEAD_LETTERED'))`, `CHECK (attempt_count >= 0)`, partial indexes `(tenant_id, next_attempt_at)` and `(next_attempt_at)` where `status = 'PENDING'`; `webhook_dlq (id, tenant_id, outbox_event_id, endpoint_id, payload_json JSONB NOT NULL, last_http_status, response_snippet, last_error, status, failed_at)` with `CHECK (status IN ('PENDING','REPLAYED'))`, FKs to outbox_events/webhook_endpoints, index `(tenant_id, status, failed_at DESC)`. All three: FK `tenant_id -> tenants(id)`, ENABLE + FORCE RLS with fail-closed `NULLIF(current_setting('app.current_tenant_id', true), '')::uuid` policy, GRANT SELECT/INSERT/UPDATE/DELETE to `tenantpulse_app`. `WebhooksOutboxRlsIT` uses `@ActiveProfiles("webhook-integration")`, `@Testcontainers`, static `PostgresTestcontainer.create()` started in a static block, `gate1-seed.sql` via superuser, deterministic UUIDs from `nameUUIDFromBytes`, and 3 tests: non-superuser + pg_class RLS audit (3 tables), cross-tenant unfiltered `SELECT id` returns only the current tenant's row for all three tables, and fail-closed (0 rows) without tenant context. Test profile mirrors `application-billing-integration.yml` with `rollup.enabled: false`, no Redis container. `V4_1__outbox_helpers.sql` (SECURITY DEFINER `pending_outbox_tenants()` returning only `TABLE(tenant_id UUID)`) is explicitly deferred to `P5-T2`.
 - **Open Issues / Pending Approval:** `P5-T2` manifest listed and awaiting approval. Gate 5 (full failing-receiver -> retries -> DLQ -> edit -> replay -> 200) is `P5-T4` and must run in GitHub Actions. Earlier unresolved items unchanged: `tenant_id` in `/admin/auth/login`, global key-prefix uniqueness.
 - **Exact Next Task:** On approval, implement `P5-T2`: `V4_1__outbox_helpers.sql`, `SecretCipher` (AES-256-GCM), `HmacSigner` (HMAC-SHA256), and virtual-thread `WebhookDispatcher` with 5 jittered retries; run local `./mvnw -B test-compile test`; append handoff; commit; then list the `P5-T3` manifest and stop.
+
+---
+
+## Entry #050 — Phase 5 handoff; P5-T2 clarification pending
+- **Timestamp:** 2026-12-08T19:58:11+05:30
+- **Task ID:** P5-T2 handoff review
+- **Status:** [!] BLOCKED before implementation; awaiting user decision.
+- **Scope / Summary:** User requested takeover and reported P5-T1 all green. Repository was initially clean at 67d66c0 (feat(webhook): add V4 outbox/DLQ schema and RLS audit). Reviewed AGENTS.md, buildplan.md, ledger, SRS.md, DESIGN.md, V4 schema, RollupWorker, application/test configuration and pom.xml. P5-T1 green is user-reported, not independently checked. No implementation, Maven, Docker or CI execution performed.
+- **Exact Files Modified:** buildplan.md (P5-T1 green report, P5-T2 blocked, exact next task); taskLedger.md (this append only).
+- **Files Created / Deleted:** None. No schema, dependency, spec, frontend or git changes.
+- **Commands / Results:**
+  1. git status --short; git log -5 --oneline; rg --files -g AGENTS.md -g '*build*' -g '*Ledger*' -g '*ledger*' -g SRS.md -g DESIGN.md -g pom.xml — exit 0; clean working tree, latest 67d66c0.
+  2. Get-Content -LiteralPath AGENTS.md; Get-Content -LiteralPath buildplan.md; Get-Content -LiteralPath taskLedger.md -Tail 200 — exit 0.
+  3. Get-Content DESIGN.md; Get-Content SRS.md; Get-Content backend/src/main/resources/db/migration/V4__webhooks_outbox.sql; Get-Content backend/src/main/resources/db/migration/V2_1__rollup_worker_helpers.sql — exit 1 after successful spec/V4 reads. Exact error:
+     Cannot find path 'D:\Vacation\tenantpulse\backend\src\main\resources\db\migration\V2_1__rollup_worker_helpers.sql' because it does not exist.
+     Agent filename mistake: concurrent inventory shows actual file backend/src/main/resources/db/migration/V2_1__rollup_helpers.sql. Stopped further implementation/inspection per AGENTS.md section 6.2.
+  4. Concurrent command: rg --files backend/src/main backend/src/test .github; Get-Content backend/src/main/java/com/tenantpulse/ingestion/RollupWorker.java; Get-Content backend/src/main/resources/application.yml; Get-Content backend/src/test/resources/application-webhook-integration.yml; Get-Content backend/pom.xml — exit 0.
+  5. Get-Content -LiteralPath taskLedger.md -Tail 2 — exit 0 to locate append context.
+  6. apply_patch updated buildplan.md successfully. Attempting to append the ledger with apply_patch failed:
+     apply_patch verification failed: Failed to read file to update D:\Vacation\tenantpulse\taskLedger.md: invalid utf-8 sequence of 1 bytes from index 154334
+     Existing ledger encoding is not valid UTF-8. No existing bytes were converted or repaired; mandatory handoff is appended with PowerShell Add-Content -Encoding utf8. Encoding repair is not authorized.
+- **Key Technical Details / Decision Required:** DESIGN section 6 increments attempt_count on failure, retries below 5, and dead-letters at 5: five total attempts / four retry delays. SRS FR-5.3 says retry up to five times with five delays (10s, 30s, 2m, 10m, 30m): initial send plus five retries. User must choose before implementation. No new dependency is needed for JDK AES-256-GCM, HMAC-SHA256 or HttpClient. P5-T2 plans V4_1__outbox_helpers.sql with SECURITY DEFINER pending_outbox_tenants() returning tenant IDs, followed by TenantTx for tenant-scoped operations. Existing V4 is untouched.
+- **Open Issues / Pending Approval:** Retry-count clarification; resume after read error; exact helper-migration manifest approval before schema work. Existing ledger encoding issue is recorded only. Prior auth-login tenant_id and global prefix uniqueness questions remain unchanged.
+- **Exact Next Task / Command:** P5-T2: await user decision; read Get-Content -LiteralPath backend/src/main/resources/db/migration/V2_1__rollup_helpers.sql; present exact implementation manifest for helper-migration approval. Implement only P5-T2 after decisions. Local verification: ./mvnw -B test-compile test; Testcontainers Gate 5 runs only in GitHub Actions via cd backend && ./mvnw verify. No push by agent.
+
+
+---
+
+## Entry #051 — P5-T2 local verification permission blocker
+- **Timestamp:** 2026-12-08T20:12:40+05:30
+- **Task ID:** P5-T2
+- **Status:** [!] BLOCKED pending permission to run the same approved verification outside the sandbox.
+- **Scope:** Approved P5-T2 code, tests, V4.1 helper and integration-profile settings implemented; no V4/dependency/spec/frontend changes. Exact full implementation manifest and final outcomes will be appended in the completion entry.
+- **Created:** backend/src/main/resources/db/migration/V4_1__outbox_helpers.sql; backend/src/main/java/com/tenantpulse/webhook/SecretCipher.java; backend/src/main/java/com/tenantpulse/webhook/HmacSigner.java; backend/src/main/java/com/tenantpulse/webhook/OutboxRepository.java; backend/src/main/java/com/tenantpulse/webhook/WebhookDispatcher.java; backend/src/test/java/com/tenantpulse/webhook/SecretCipherUnitTest.java; backend/src/test/java/com/tenantpulse/webhook/HmacSignerUnitTest.java; backend/src/test/java/com/tenantpulse/webhook/WebhookDispatcherUnitTest.java; backend/src/test/java/com/tenantpulse/webhook/OutboxRepositoryIT.java.
+- **Modified:** backend/src/main/resources/application.yml; backend/src/test/resources/application-integration.yml; backend/src/test/resources/application-ratelimit-integration.yml; backend/src/test/resources/application-rollup-integration.yml; backend/src/test/resources/application-billing-integration.yml; backend/src/test/resources/application-webhook-integration.yml; buildplan.md; taskLedger.md.
+- **Verification command from backend:** $env:JAVA_HOME='C:\Program Files\Eclipse Adoptium\jdk-21.0.7.6-hotspot'; .\mvnw.cmd -B test-compile test
+- **Verbatim compilation results:**
+  [INFO] Compiling 37 source files with javac [debug parameters release 21] to target\classes
+  [INFO] Compiling 30 source files with javac [debug parameters release 21] to target\test-classes
+  [INFO] Running com.tenantpulse.admin.BillingControllerUnitTest
+- **Verbatim JVM diagnostic from target/surefire-reports/2026-12-08T20-12-04_218-jvmRun1.dumpstream:**
+  Corrupted channel by directly writing to native stream in forked JVM 1. Stream '[1.196s][error][attach] could not open (5) pipe \\.\pipe\javatool237272149 to send result of operation load'.
+- **Other diagnostics:** 2026-12-08T20-12-04_218.dumpstream mentions a Manifest-JAR classpath warning and 'other' has different root. No Maven success/failure result returned in session 46472. No Java process appeared in the filtered read-only process inventory. Read-only report/process commands exited 0. No Docker commands run.
+- **Whitespace review:** git diff --check reported a pre-existing trailing blank line at taskLedger.md:1693 from the handoff append. This append places it inside the ledger; no existing ledger bytes converted. All ledger updates remain append-only.
+- **Next command / task:** Request elevated permission for the identical local Maven command to allow the JVM attach pipe. No assertion, plugin, dependency or runtime-code adjustment in response to this environment diagnostic. Gate 5 authoritative verification remains GitHub Actions.
+
+
+---
+
+## Entry #052 — P5-T2 implementation compiled; local unit fixtures failed; STOPPED
+- **Timestamp:** 2026-12-08T20:15:12+05:30
+- **Task ID:** P5-T2
+- **Status:** [!] BLOCKED; no completion claim or local commit. Stop required by AGENTS.md section 6.2 after unit failures.
+- **Scope / Authorization:** User approved the exact P5-T2 manifest, zero dependencies, no V4 edits; resolved retries to five TOTAL attempts; required short committed leases, no transaction during HTTP, zero-active-endpoint completion, restricted helper, AES-GCM startup validation, exact HMAC/body, bounded DLQ fields, dispatchOnce(), disabled automatic polling in integration profiles, local unit verification, then commit/P5-T3 manifest only after passing.
+- **Implemented:** V4.1 SECURITY DEFINER pending_outbox_tenants() returns due tenant IDs only, fixed search_path, PUBLIC revoked, runtime EXECUTE granted. SecretCipher validates Base64 32-byte key eagerly during startup; uses 12-byte SecureRandom IV and 128-bit GCM tag, Base64 IV||ciphertext||tag. HmacSigner uses lowercase HMAC-SHA256 header over timestamp.rawBody UTF-8.
+- **Dispatcher / Repository:** TenantTx claims at most 50 due PENDING rows with FOR UPDATE SKIP LOCKED and commits a 30-second next_attempt_at lease. HTTP occurs after transaction return, on virtual threads, including concurrent endpoint fan-out. Shared HttpClient has 5s connect timeout; requests 10s timeout. Same rawBody passed to signer and HTTP publisher. Result persistence checks status, original attempt_count and exact lease timestamp to reject stale completions. Any failed endpoint retries the event (successful receivers can receive the same event again: at-least-once fan-out). On fifth failure, DEAD_LETTERED and one PENDING DLQ record per failed endpoint commit together. response_snippet <=1024 UTF-16 chars and last_error <=512 (avoid split surrogate pairs); error types only for exceptions, no secret-bearing messages. No active endpoints marks DELIVERED without incrementing HTTP attempt count and logs an event.
+- **Backoff / Config:** webhook.encryption-key <- WEBHOOK_ENCRYPTION_KEY (required valid 32-byte Base64; missing fails startup); webhook.dispatcher.enabled <- OUTBOX_ENABLED default true; poll-interval-ms <- OUTBOX_POLL_INTERVAL_MS default 2000; base-backoff-ms <- OUTBOX_BASE_BACKOFF_MS default 10000. Four retry delays scale base by 1/3/12/60 (10s/30s/2m/10m), bounded +/-20% integer jitter. Fifth failure has no retry delay. All five integration YAML profiles set enabled=false, a test-only encryption key, base-backoff-ms=1. dispatchOnce() still callable while automatic polling is disabled. Shutdown stops polling/claims, drains workers up to 15 seconds, then interrupts.
+- **Exact Files Created:**
+  - backend/src/main/resources/db/migration/V4_1__outbox_helpers.sql
+  - backend/src/main/java/com/tenantpulse/webhook/SecretCipher.java
+  - backend/src/main/java/com/tenantpulse/webhook/HmacSigner.java
+  - backend/src/main/java/com/tenantpulse/webhook/OutboxRepository.java
+  - backend/src/main/java/com/tenantpulse/webhook/WebhookDispatcher.java
+  - backend/src/test/java/com/tenantpulse/webhook/SecretCipherUnitTest.java
+  - backend/src/test/java/com/tenantpulse/webhook/HmacSignerUnitTest.java
+  - backend/src/test/java/com/tenantpulse/webhook/WebhookDispatcherUnitTest.java
+  - backend/src/test/java/com/tenantpulse/webhook/OutboxRepositoryIT.java
+- **Exact Files Modified:**
+  - backend/src/main/resources/application.yml
+  - backend/src/test/resources/application-integration.yml
+  - backend/src/test/resources/application-ratelimit-integration.yml
+  - backend/src/test/resources/application-rollup-integration.yml
+  - backend/src/test/resources/application-billing-integration.yml
+  - backend/src/test/resources/application-webhook-integration.yml
+  - buildplan.md
+  - taskLedger.md (append-only; existing encoding preserved)
+- **Deleted / Unapproved Changes:** None. V4 migration, pom.xml, locked specs and frontend untouched. No push, no commit.
+- **New Tests:** 6 cipher tests, 2 signer tests, 10 dispatcher tests; OutboxRepositoryIT compiled (8 Postgres Testcontainers tests: helper restrictions/due filtering, disjoint 50-row leases under concurrency, tenant isolation, expired-lease fencing, five-failure transition/bounds, DLQ-insert rollback, zero-active-endpoint completion, real HTTP proving no pool connection/row lock and matching signature). Integration tests NOT executed locally.
+- **Commands / Results:**
+  1. Initial status/spec/config/source reads exit 0; working tree initially contained prior buildplan.md/taskLedger.md handoff changes only.
+  2. Test profile append via PowerShell Add-Content -Encoding utf8, then independent .NET HMACSHA256 calculation of key='key', message='123.{}' — exit 0; digest 28739ce20e2d3d0eb7847a31bca889409d78898aa78efb82e124f99ddd0818a2 used as known unit vector.
+  3. Sandboxed Maven compile/unit command and JVM diagnostics recorded in Entry #051. Production 37 sources / tests 30 sources compiled; no verdict received from session 46472 after attach-pipe access error.
+  4. Read-only git diff/status review showed manifest files only; prior ledger blank EOF noted in Entry #051. No code changed after verification began.
+  5. Elevated execution (approved by execution permission review) from backend:
+     $env:JAVA_HOME='C:\Program Files\Eclipse Adoptium\jdk-21.0.7.6-hotspot'; .\mvnw.cmd -B test-compile test
+     Exit 1. Verbatim key results:
+     [ERROR]   WebhookDispatcherUnitTest.ioErrorsAndTimeoutsAreFailuresWithoutLeakingExceptionText:121
+     Argument(s) are different! Wanted:
+     outboxRepository.activeEndpoints(
+         Event[...]
+     );
+     [ERROR]   WebhookDispatcherUnitTest.fifthFailedAttemptDoesNotScheduleASixthDelivery:132->response:253 UnfinishedStubbing
+     [ERROR]   WebhookDispatcherUnitTest.nonSuccessSchedulesRetryWithBoundedFailureDetails:95->response:253 UnfinishedStubbing
+     [ERROR]   WebhookDispatcherUnitTest.successfulRequestUsesTheExactSignedUtf8BodyAndHeaders:70->response:253 UnfinishedStubbing
+     [ERROR] Tests run: 92, Failures: 1, Errors: 3, Skipped: 0
+     [INFO] BUILD FAILURE
+     [INFO] Total time:  7.573 s
+     [INFO] Finished at: 2026-12-08T20:14:03+05:30
+     UnfinishedStubbing diagnostic: you are stubbing the behaviour of another mock inside before 'thenReturn' instruction is completed.
+- **Exact Diagnosis / Proposed Correction (NOT APPLIED):** response(...) itself stubs a mocked HttpResponse, but three callers invoke it inside when(client.send(...)).thenReturn(response(...)), leaving the outer stubbing incomplete. Create each response fixture first, then stub send with that variable. The IO/timeout verification calls repository.activeEndpoints(TENANT) while arguments to verify(repository).failed(...) are being evaluated, so Mockito attempts to verify activeEndpoints with the already registered Event matcher. Retain the endpoint variable from fixture setup and use endpoint.id() in expected failures. Correct only WebhookDispatcherUnitTest.java; no assertion weakening, production changes or dependency changes needed.
+- **Pending Approval / Exact Next Task:** P5-T2: ask user to approve the one-file Mockito fixture correction. Then apply, rerun the exact elevated Maven command, and complete handoff/commit/P5-T3 manifest only if green. Do not mark P5-T2 [x] or advance P5-T3 with failed verification. GitHub Actions remains authoritative for integration gates. No Docker execution locally.
+
+
+---
+
+## Entry #053 — Exact P5-T2 failures shown to user; no corrections
+- **Timestamp:** 2026-12-08T20:16:46+05:30
+- **Task ID:** P5-T2 failure inspection
+- **Status:** [!] BLOCKED; user requested evidence, not authorization to apply the correction.
+- **Scope / Summary:** Read actual Surefire report and exact source lines. Confirmed three UnfinishedStubbingException errors caused by response(...) constructing/stubbing a second mock while when(client.send(...)).thenReturn(...) is incomplete. Confirmed the single verification failure comes from calling repository.activeEndpoints(TENANT) inside verify(repository).failed(...) arguments after eq(event) registers a pending matcher. Proposed correction only allocates fixtures/references before Mockito stubbing/verification; expected results and assertions stay intact. No production correctness or integration pass inferred from fixture failures.
+- **Exact Files Modified:** buildplan.md (latest inspection note); taskLedger.md (this append). No source/test edits, files created/deleted, tests rerun, commits or pushes.
+- **Exact Commands / Results:**
+  1. Get-Content -LiteralPath backend/target/surefire-reports/com.tenantpulse.webhook.WebhookDispatcherUnitTest.txt — exit 0.
+     Tests run: 10, Failures: 1, Errors: 3, Skipped: 0
+     ERROR fifthFailedAttemptDoesNotScheduleASixthDelivery:131->response:253 — org.mockito.exceptions.misusing.UnfinishedStubbingException
+     ERROR nonSuccessSchedulesRetryWithBoundedFailureDetails:94->response:253 — same exception
+     ERROR successfulRequestUsesTheExactSignedUtf8BodyAndHeaders:69->response:253 — same exception
+     FAILURE ioErrorsAndTimeoutsAreFailuresWithoutLeakingExceptionText:121 — Argument(s) are different! Wanted: outboxRepository.activeEndpoints(Event[...]); actual activeEndpoints(UUID), with actual failed(Event, [Failure(... IOException)], 30000L) and failed(Event, [Failure(... HttpTimeoutException)], 30000L) present.
+  2. Numbered source inspection: Get-Content backend/src/test/java/com/tenantpulse/webhook/WebhookDispatcherUnitTest.java, ranges 60-76,86-99,106-136,246-258 — exit 0.
+  3. Get-Content -LiteralPath backend/target/surefire-reports/com.tenantpulse.webhook.SecretCipherUnitTest.txt; Get-Content -LiteralPath backend/target/surefire-reports/com.tenantpulse.webhook.HmacSignerUnitTest.txt — exit 0.
+     Tests run: 6, Failures: 0, Errors: 0, Skipped: 0 — SecretCipherUnitTest
+     Tests run: 2, Failures: 0, Errors: 0, Skipped: 0 — HmacSignerUnitTest
+- **Overall Prior Run:** 92 tests, 1 failure, 3 errors, 0 skipped; 88 passed. Integration sources compiled, Testcontainers not run locally.
+- **Open Issues / Exact Next Task:** Await explicit approval for the one-file Mockito fixture correction in WebhookDispatcherUnitTest.java, then rerun unchanged elevated Maven command from Entry #052. P5-T2 remains blocked; no P5-T3 implementation.
+
+
+---
+
+## Entry #054 — P5-T2 PASS: approved fixture corrections; 92/92 unit tests
+- **Timestamp:** 2026-12-08T20:22:31+05:30
+- **Task ID:** P5-T2
+- **Status:** [x] DONE for implementation/local verification. P5-T3 [ ] awaiting manifest approval. Phase 5 Testcontainers gate remains pending GitHub Actions; no full Gate 5 pass claimed.
+- **Scope / Authorization:** User explicitly approved only the four Mockito test-setup corrections, with zero changes to assertions, expected values, retries or production code; requested full 92-test pass, completed handoff, local commit of approved P5-T2 work, then exact P5-T3 manifest and STOP.
+- **Correction Applied:** In three tests, response(204,""), response(503,"x".repeat(2048)) and response(500,"failed") are now assigned to local HttpResponse variables before when(client.send(...)).thenReturn(res). IO/timeout test retains the setup Endpoint variable and references endpoint.id() in both existing failure verifications. No assertions, expected response values, failure types or retry delays changed.
+- **Exact Files Modified During This Correction/Closeout:** backend/src/test/java/com/tenantpulse/webhook/WebhookDispatcherUnitTest.java; buildplan.md; taskLedger.md (append only).
+- **Full Approved P5-T2 Commit Manifest — Created:**
+  - backend/src/main/resources/db/migration/V4_1__outbox_helpers.sql
+  - backend/src/main/java/com/tenantpulse/webhook/SecretCipher.java
+  - backend/src/main/java/com/tenantpulse/webhook/HmacSigner.java
+  - backend/src/main/java/com/tenantpulse/webhook/OutboxRepository.java
+  - backend/src/main/java/com/tenantpulse/webhook/WebhookDispatcher.java
+  - backend/src/test/java/com/tenantpulse/webhook/SecretCipherUnitTest.java
+  - backend/src/test/java/com/tenantpulse/webhook/HmacSignerUnitTest.java
+  - backend/src/test/java/com/tenantpulse/webhook/WebhookDispatcherUnitTest.java
+  - backend/src/test/java/com/tenantpulse/webhook/OutboxRepositoryIT.java
+- **Full Approved P5-T2 Commit Manifest — Modified:**
+  - backend/src/main/resources/application.yml
+  - backend/src/test/resources/application-integration.yml
+  - backend/src/test/resources/application-ratelimit-integration.yml
+  - backend/src/test/resources/application-rollup-integration.yml
+  - backend/src/test/resources/application-billing-integration.yml
+  - backend/src/test/resources/application-webhook-integration.yml
+  - buildplan.md
+  - taskLedger.md
+- **Deleted:** None. No new dependencies, V4 migration edits, locked-spec edits or frontend changes.
+- **Commands / Verbatim Results:**
+  1. Read-only git status and current fixture/handoff/repository/controller reads — exit 0; existing P5-T2 manifest changes only.
+  2. Before/after SHA-256 snapshot command: Get-FileHash -Algorithm SHA256 -Path backend/src/main/java/com/tenantpulse/webhook/*.java,backend/src/main/resources/db/migration/V4__webhooks_outbox.sql,backend/src/main/resources/db/migration/V4_1__outbox_helpers.sql | Select-Object Path,Hash | ConvertTo-Json -Compress
+     Both exit 0; exact JSON hash snapshots equal. productionAndMigrationHashesUnchanged: true.
+  3. Elevated approved verification from backend (avoids documented Windows sandbox attach-pipe limitation):
+     $env:JAVA_HOME='C:\Program Files\Eclipse Adoptium\jdk-21.0.7.6-hotspot'; .\mvnw.cmd -B test-compile test
+     Exit 0. Verbatim:
+     [INFO] Compiling 30 source files with javac [debug parameters release 21] to target\test-classes
+     [INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.009 s -- in com.tenantpulse.webhook.HmacSignerUnitTest
+     [INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.244 s -- in com.tenantpulse.webhook.SecretCipherUnitTest
+     [INFO] Tests run: 10, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.156 s -- in com.tenantpulse.webhook.WebhookDispatcherUnitTest
+     [INFO] Tests run: 92, Failures: 0, Errors: 0, Skipped: 0
+     [INFO] BUILD SUCCESS
+     [INFO] Total time:  9.994 s
+     [INFO] Finished at: 2026-12-08T20:20:07+05:30
+- **Verification Limits:** All unit tests passed; OutboxRepositoryIT compiled but was not executed. No local Docker or integration-test execution. Github Actions cd backend && ./mvnw verify is authoritative for integration verification. Expected warning/error logs from negative-path tests are not test failures.
+- **Key Technical Details:** Java 21.0.7.6; production ports/roles unchanged. V4.1 helper and all dispatcher/cipher/config behavior recorded in Entry #052, unchanged by this correction. WEBHOOK_ENCRYPTION_KEY is mandatory valid 32-byte Base64 at startup; test profiles supply a test-only key. OUTBOX_POLL_INTERVAL_MS default 2000, OUTBOX_BASE_BACKOFF_MS default 10000, OUTBOX_ENABLED default true. Five total attempts, 30-second committed claim lease, no DB transaction during HTTP, 5s connect/10s request timeout, 15s worker drain, stale-lease checks and atomic final DLQ transition. No invoice/limiter event-producer wiring was part of this approved P5-T2 manifest.
+- **P5-T3 Proposed Exact Manifest — Create (NOT AUTHORIZED YET):**
+  - backend/src/main/java/com/tenantpulse/webhook/WebhookEndpointRepository.java — tenant-scoped endpoint CRUD; encrypted secrets.
+  - backend/src/main/java/com/tenantpulse/webhook/WebhookEndpointController.java — authenticated endpoint administration, RBAC, validation/error envelopes; no secrets in read responses.
+  - backend/src/main/java/com/tenantpulse/webhook/DlqRepository.java — tenant-scoped DLQ list/detail/edit and atomic fresh-outbox-row plus REPLAYED transition.
+  - backend/src/main/java/com/tenantpulse/webhook/DlqController.java — GET list/detail, PUT edit, POST replay admin APIs with RBAC.
+  - backend/src/test/java/com/tenantpulse/webhook/WebhookEndpointControllerUnitTest.java — CRUD validation, authorization and response contracts.
+  - backend/src/test/java/com/tenantpulse/webhook/DlqControllerUnitTest.java — inspect/edit/replay validation and authorization.
+  - backend/src/test/java/com/tenantpulse/webhook/WebhookAdminIT.java — real PostgreSQL tenant isolation, RBAC, encrypted storage, edit/replay transaction and repeat-replay protection (full delivery Gate 5 remains P5-T4).
+- **P5-T3 Proposed Exact Manifest — Modify (NOT AUTHORIZED YET):** buildplan.md; taskLedger.md.
+- **P5-T3 Approval Details / Open Contract Issue:** User requested endpoint CRUD; PUT /admin/webhooks/endpoints/{id} is proposed for update in addition to existing spec-listed GET/POST/DELETE. DLQ routes: GET /admin/webhooks/dlq, GET /admin/webhooks/dlq/{id}, PUT /admin/webhooks/dlq/{id}, POST /admin/webhooks/dlq/{id}/replay. Current outbox_events has no endpoint_id, and P5-T2 fans out to all active endpoints. Replay under the current schema therefore fans out too; endpoint-specific edited-target replay would require an additional approved migration and dispatcher changes, and a revised manifest. Obtain user's routing decision before implementing. No new dependencies proposed.
+- **Commit / Next Task:** Commit all 17 approved P5-T2 manifest paths locally with message 'feat(webhook): add leased delivery dispatcher and crypto'. No push. Then STOP on P5-T3 manifest approval; do not implement P5-T3. Prior unresolved auth-login tenant_id and key-prefix uniqueness issues remain unchanged.
+
+---
+
+## Entry #055 — P5-T2 local commit completed; P5-T3 approval boundary
+- **Timestamp:** 2026-12-08T20:23:28+05:30
+- **Task ID:** P5-T2 commit closeout
+- **Status:** [x] DONE; P5-T3 [ ] NOT_STARTED.
+- **Scope / Summary:** Committed all 17 approved P5-T2 paths after 92/92 passing local unit tests. No P5-T3 implementation, push or further runtime/test changes.
+- **Exact Files Changed During Commit Closeout:** buildplan.md (commit task marked complete); taskLedger.md (this appended record). Full committed implementation file manifest is in Entry #054.
+- **Commands / Verbatim Results:**
+  - git diff --check — exit 0; line-ending warnings only.
+  - git add -- followed by exactly all 17 paths in Entry #054 — exit 0. No extra paths staged.
+  - git commit -m "feat(webhook): add leased delivery dispatcher and crypto" — exit 0:
+    [master 455681f] feat(webhook): add leased delivery dispatcher and crypto
+     17 files changed, 1409 insertions(+), 6 deletions(-)
+  - The initial local commit is being amended solely with these completed handoff notes using git add -- buildplan.md taskLedger.md and git commit --amend --no-edit. Final ID is available via git log -1 --oneline; initial 455681f is superseded by that amendment.
+- **Validation / Limits:** 92 tests, 0 failures, 0 errors, 0 skipped, BUILD SUCCESS at 2026-12-08T20:20:07+05:30. No test rerun needed for documentation-only closeout. OutboxRepositoryIT compiled; no Docker/ITs executed locally; GitHub Actions verification pending.
+- **Key Technical Details / Open Issues:** Runtime/config/lease/crypto details unchanged from Entries #052/#054. No new dependencies or edits to V4 or specs. Next manifest uses current schema; replay fans out to all active tenant endpoints unless the user approves additional schema/dispatcher work for endpoint-specific routing.
+- **Exact Next Task:** P5-T3: STOP for user approval of the nine-file manifest in Entry #054 and final chat reply, including proposed endpoint PUT update route and replay-targeting semantics. User handles push; GitHub Actions command cd backend && ./mvnw verify. Do not implement P5-T3 before approval.

@@ -2,11 +2,13 @@
 
 ## Current State (Update After Every Task)
 - **Active Phase:** Phase 5 — Transactional Outbox, Webhooks & DLQ
-- **Commit Task:** none — `P5-T1` committed locally with the handoff; awaiting push/CI with the rest of Phase 5.
-- **Last Completed Task:** `P5-T1` — `V4__webhooks_outbox.sql` (3 tables, constraints, indexes, ENABLE+FORCE RLS, grants) + `WebhooksOutboxRlsIT` + test profile; local `./mvnw -B test-compile test` green (74 unit tests, IT compiled).
-- **Current Task:** `P5-T1` (`[x]` DONE); next is `P5-T2` (manifest listed, awaiting approval).
-- **Blockers:** None. Earlier unresolved spec questions remain: `tenant_id` in `/admin/auth/login`, global key-prefix uniqueness.
-- **Next Action for Incoming Agent:** User approves the `P5-T2` manifest; then implement `V4_1__outbox_helpers.sql` + `SecretCipher` + `HmacSigner` + virtual-thread `WebhookDispatcher` with 5 jittered retries. Do not start `P5-T2` before approval.
+- **Commit Task:** `[x]` — user-requested local P5-T2 commit created with all 17 approved files and passing-test handoff; no push. Use `git log -1 --oneline` for the commit including its closeout notes.
+- **Last Completed Task:** `P5-T2` — V4.1 tenant-discovery helper, SecretCipher, HmacSigner, leased OutboxRepository and virtual-thread WebhookDispatcher; 92/92 local unit tests passed, integration sources compiled. GitHub Actions integration verification remains pending.
+- **Current Task:** `P5-T3` (`[ ]` NOT_STARTED — exact endpoint/DLQ API manifest presented for approval; no P5-T3 code authorized).
+- **Latest Review:** Approved four Mockito setup corrections applied only in WebhookDispatcherUnitTest.java. Assertions, expected values and retry limits retained; SHA-256 snapshots confirmed all webhook production classes and V4/V4.1 migrations unchanged during the correction. Local Maven BUILD SUCCESS at 2026-12-08T20:20:07+05:30.
+- **Handoff Note:** `taskLedger.md` contains pre-existing invalid UTF-8 (apply_patch read failed at byte 154334). This review appended its record with PowerShell without converting prior content; encoding repair is not part of P5-T2.
+- **Blockers:** None for completed local P5-T2 work. Testcontainers integration gates remain pending GitHub Actions. P5-T3 needs manifest approval and an explicit replay-targeting decision: the current outbox has no endpoint_id and dispatcher fans out to all active tenant endpoints; endpoint-specific replay would require additional approved schema/dispatcher work. Earlier unresolved questions remain: `tenant_id` in `/admin/auth/login`, global key-prefix uniqueness.
+- **Next Action for Incoming Agent:** `P5-T3`: WAIT for manifest approval and replay-targeting decision; do not implement yet. Proposed nine-file API/test/handoff manifest is in the final P5-T2 ledger entry. User handles pushing P5-T2; GitHub Actions runs `cd backend && ./mvnw verify`. No local Docker execution.
 
 ---
 
@@ -39,7 +41,7 @@
 
 ## Phase 5: Transactional Outbox, Webhooks & DLQ
 - [x] `P5-T1` Write `V4__webhooks_outbox.sql` (`webhook_endpoints`, `outbox_events`, `webhook_dlq` + RLS). Constraints: `UNIQUE (tenant_id, url)`, status CHECKs, `attempt_count >= 0`, JSONB payloads, TEXT encrypted secret, FKs, partial claim/DLQ indexes, ENABLE+FORCE RLS + grants. Added `WebhooksOutboxRlsIT` (non-superuser, pg_class RLS audit, cross-tenant isolation, fail-closed) and `application-webhook-integration.yml`. Local `./mvnw -B test-compile test`: 74 unit tests green, IT compiled.
-- [ ] `P5-T2` Implement `SecretCipher` (AES-256-GCM), `HmacSigner` (`HMAC-SHA256`), and virtual-thread `WebhookDispatcher` (`SKIP LOCKED`, 5 jittered retries).
+- [x] `P5-T2` Implement `SecretCipher` (AES-256-GCM), `HmacSigner` (`HMAC-SHA256`), and virtual-thread `WebhookDispatcher` (`SKIP LOCKED`, 30-second claim leases, five total attempts, bounded jitter, atomic DLQ transition). Local `./mvnw -B test-compile test`: 92 tests, 0 failures, 0 errors, 0 skipped, BUILD SUCCESS; OutboxRepositoryIT compiled. Testcontainers execution remains in GitHub Actions.
 - [ ] `P5-T3` Implement `/admin/webhooks/endpoints` and `/admin/webhooks/dlq` inspect, edit, and manual replay APIs.
 - [ ] `P5-T4` **GATE 5:** Testcontainers test simulating failing receiver -> 5 retries -> DLQ -> edit -> replay -> `200 OK` with verified signature.
 

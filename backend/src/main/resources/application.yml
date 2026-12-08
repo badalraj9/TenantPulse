@@ -25,3 +25,10 @@ app:
   redis:
     url: ${REDIS_URL:redis://redis:6379}
     timeout-ms: ${REDIS_TIMEOUT_MS:50}
+
+webhook:
+  encryption-key: '${WEBHOOK_ENCRYPTION_KEY:}'
+  dispatcher:
+    enabled: ${OUTBOX_ENABLED:true}
+    poll-interval-ms: ${OUTBOX_POLL_INTERVAL_MS:2000}
+    base-backoff-ms: ${OUTBOX_BASE_BACKOFF_MS:10000}
