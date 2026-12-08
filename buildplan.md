@@ -2,13 +2,13 @@
 
 ## Current State (Update After Every Task)
 - **Active Phase:** Phase 5 — Transactional Outbox, Webhooks & DLQ
-- **Commit Task:** `[x]` — user-requested local P5-T3 commit created with all nine approved files and passing-test handoff; no push. Use `git log -1 --oneline` for the commit including closeout notes. P5-T2 is committed as `ad29bb5`.
+- **Commit Task:** `[x]` — user-requested local P5-T4 four-file test/handoff commit created after successful local compile/unit verification. Use `git log -1 --oneline` for the commit including closeout notes. P5-T4 gate remains [~] awaiting CI; no push by agent.
 - **Last Completed Task:** `P5-T3` — endpoint CRUD, secret-preserving/rotating updates, DLQ inspection/payload edit and atomic/idempotent replay. Local compile/unit verification passed 113/113 tests; WebhookAdminIT compiled. GitHub Actions integration verification remains pending.
-- **Current Task:** `P5-T4` (`[ ]` NOT_STARTED — exact four-file Gate 5 manifest presented; awaiting user approval).
-- **Latest Review:** Approved helper added only to DlqControllerUnitTest.java; assertions and expected values retained. SHA-256 snapshots confirmed webhook production classes and all migrations unchanged during the correction. Local BUILD SUCCESS at 2026-12-08T20:38:30+05:30, 113 tests, zero failures/errors/skips.
+- **Current Task:** `P5-T4` (`[~]` AWAITING CI GREEN — Gate 5 sources compiled; 113/113 local unit tests passed; Testcontainers gate not executed locally).
+- **Latest Review:** Approved four-file Gate 5 implementation complete locally. Local `./mvnw -B test-compile test` BUILD SUCCESS at 2026-12-08T20:50:21+05:30: 113 tests, 0 failures, 0 errors, 0 skipped; WebhookDeliveryIT and WebhookTestReceiver class files confirmed. Zero dependency/schema/production/config/workflow changes.
 - **Handoff Note:** `taskLedger.md` contains pre-existing invalid UTF-8 (apply_patch read failed at byte 154334). This review appended its record with PowerShell without converting prior content; encoding repair is not part of P5-T2.
-- **Blockers:** None for completed local P5-T3. Phase 5 integration gates remain pending GitHub Actions. Earlier unresolved questions remain: `tenant_id` in `/admin/auth/login`, global key-prefix uniqueness.
-- **Next Action for Incoming Agent:** `P5-T4`: WAIT for approval of the four-file Gate 5 manifest recorded in the latest ledger entry/final chat reply. Then implement real PostgreSQL Testcontainers + JDK local HTTP receiver tests; no new dependencies/schema/production changes proposed. Reuse existing webhook-integration profile (dispatcher disabled, base backoff 1 ms). Local compile/unit checks only; full IT gate runs via GitHub Actions `cd backend && ./mvnw verify`. Do not start Phase 6 before Gate 5 is green.
+- **Blockers:** No local implementation blockers; authoritative GitHub Actions integration verification pending user push. Earlier unresolved questions remain: `tenant_id` in `/admin/auth/login`, global key-prefix uniqueness.
+- **Next Action for Incoming Agent:** `P5-T4`: STOP for user push and GitHub Actions `cd backend && ./mvnw verify`. Keep [~] until CI green is actually confirmed. Green -> record Gate 5 closeout; red -> capture exact failsafe output and follow AGENTS.md stop/log/approval rule without weakening assertions. No local Docker or Phase 6 before Gate 5 green.
 
 ---
 
@@ -43,7 +43,7 @@
 - [x] `P5-T1` Write `V4__webhooks_outbox.sql` (`webhook_endpoints`, `outbox_events`, `webhook_dlq` + RLS). Constraints: `UNIQUE (tenant_id, url)`, status CHECKs, `attempt_count >= 0`, JSONB payloads, TEXT encrypted secret, FKs, partial claim/DLQ indexes, ENABLE+FORCE RLS + grants. Added `WebhooksOutboxRlsIT` (non-superuser, pg_class RLS audit, cross-tenant isolation, fail-closed) and `application-webhook-integration.yml`. Local `./mvnw -B test-compile test`: 74 unit tests green, IT compiled.
 - [x] `P5-T2` Implement `SecretCipher` (AES-256-GCM), `HmacSigner` (`HMAC-SHA256`), and virtual-thread `WebhookDispatcher` (`SKIP LOCKED`, 30-second claim leases, five total attempts, bounded jitter, atomic DLQ transition). Local `./mvnw -B test-compile test`: 92 tests, 0 failures, 0 errors, 0 skipped, BUILD SUCCESS; OutboxRepositoryIT compiled. Testcontainers execution remains in GitHub Actions.
 - [x] `P5-T3` Implement `/admin/webhooks/endpoints` CRUD and `/admin/webhooks/dlq` inspect, payload edit, and atomic/idempotent manual replay APIs. Local `./mvnw -B test-compile test`: 113 tests, 0 failures, 0 errors, 0 skipped, BUILD SUCCESS; WebhookAdminIT compiled. No schema/dependency changes; IT execution remains pending GitHub Actions.
-- [ ] `P5-T4` **GATE 5:** Testcontainers test simulating failing receiver -> 5 retries -> DLQ -> edit -> replay -> `200 OK` with verified signature.
+- [~] `P5-T4` **GATE 5 — AWAITING CI GREEN:** Real PostgreSQL Testcontainers + loopback HTTP tests: five total failed attempts -> DLQ -> authenticated edit/replay -> `200 OK`, independent HMAC, active-endpoint fan-out and tenant isolation. Sources compiled; 113/113 local unit tests green. New Gate 5 ITs not run locally; GitHub Actions green required before completion.
 
 ## Phase 6: Ops Packaging, Telemetry & Benchmarks (Backend/Misc Only)
 - [ ] `P6-T1` Implement structured JSON logging, `GET /admin/telemetry/overview`, and graceful `SIGINT`/`SIGTERM` shutdown hooks.

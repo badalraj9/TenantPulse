@@ -1984,3 +1984,62 @@
 - **Verification / Limits:** Local .\mvnw.cmd -B test-compile test passed 113 tests, 0 failures/errors/skips, BUILD SUCCESS at 2026-12-08T20:38:30+05:30. WebhookAdminIT.class exists. No additional tests needed for documentation-only closeout. No Docker/IT execution locally; GitHub Actions verification pending.
 - **Key Technical Details / Open Issues:** No port/env/role/migration/dependency changes; runtime and API details in Entry #057. Existing ledger bytes preserved without encoding repair. Prior login tenant_id/key-prefix questions remain unchanged.
 - **Exact Next Task:** P5-T4: WAIT for user approval of the four-file Gate 5 manifest: create backend/src/test/java/com/tenantpulse/webhook/WebhookDeliveryIT.java and backend/src/test/java/com/tenantpulse/support/WebhookTestReceiver.java; modify buildplan.md and taskLedger.md. Real PostgreSQL Testcontainers plus JDK loopback HTTP; independent raw-body HMAC verification; exactly five failed sends -> DLQ -> authenticated inspect/edit/replay -> HTTP 200; fan-out/tenant isolation and repeat replay protection. Zero new dependencies/schema/runtime/workflow changes proposed. Existing test profile and CI discovery suffice. After approval, local compile/unit command stays .\mvnw.cmd -B test-compile test; authoritative integration command in GitHub Actions is cd backend && ./mvnw verify. Do not start Phase 6 before Gate 5 green.
+
+---
+
+## Entry #059 — P5-T4 Gate 5 suite written; local checks PASS; awaiting CI GREEN
+- **Timestamp:** 2026-12-08T20:51:43+05:30
+- **Task ID:** P5-T4
+- **Status:** [~] AWAITING CI GREEN. Local implementation, compilation and unit verification passed; real Testcontainers Gate 5 is not yet executed.
+- **Scope / Authorization:** User approved exactly two new test files plus buildplan.md/taskLedger.md, zero new dependencies/schema/production changes; requested real loopback HTTP, independent HMAC over received bytes, sleep-free five-total-attempt exhaustion, authenticated edit/replay/200, fan-out/RLS/RBAC, local compile/unit verification, local commit, then STOP for user push/GitHub Actions.
+- **Exact Files Created:**
+  - backend/src/test/java/com/tenantpulse/webhook/WebhookDeliveryIT.java
+  - backend/src/test/java/com/tenantpulse/support/WebhookTestReceiver.java
+- **Exact Files Modified:**
+  - buildplan.md
+  - taskLedger.md (append-only; previous encoding/bytes retained)
+- **Files Deleted / Other Changes:** None. No changes to backend/src/main, pom.xml, migrations, existing tests, test profiles, .github/workflows, locked specifications or frontend.
+- **Receiver Details:** JDK com.sun.net.httpserver.HttpServer bound to new InetSocketAddress("127.0.0.1", 0). A virtual-thread executor serves HTTP. Atomic response configuration and request counter; ConcurrentLinkedQueue request/failure capture. Captures raw byte[], case-insensitive immutable header snapshots, request URI/path and method. Raw byte arrays defensively cloned. @AfterEach closes every fixture; close() calls server.stop(0) and shuts down executor. Ports are always ephemeral, no fixed CI port.
+- **Gate Case 1:** Creates Tenant A primary and Tenant B endpoints through authenticated POST, then inserts a real tenant-scoped invoice.generated outbox event through TenantTx as a delivery fixture. Real receiver returns 500 with >1024 response chars. Drives dispatchOnce() using actual persisted due timestamps, 1ms base-backoff override and bounded yield loop; no sleeps, forced SQL timestamps, fake DB/clock or production changes. After each attempt asserts exact request count and attempt count. On fifth asserts DEAD_LETTERED, one PENDING DLQ, HTTP500, response_snippet length1024, last_error HTTP500 bounded<=512. Extra dispatch must not send original event a sixth time.
+- **Edit / Replay:** Inspects DLQ through authenticated GET; Tenant B endpoint/DLQ GET and replay return404; Tenant A VIEWER edit/replay403. ADMIN edits payload_json with Unicode/integer values; OWNER replay201 creates fresh due PENDING outbox with attempt_count0/original event_type/current edited payload and DLQ REPLAYED. Second replay and later edit409 with exactly one new outbox row. Adds a second active Tenant A endpoint after original exhaustion, switches original receiver to200, and checks replay delivery to both active A endpoints, independently authenticated edited bodies, DELIVERED + delivered_at, original still DEAD_LETTERED at attempt5, B receiver0 and no further sends.
+- **Gate Case 2:** Initial delivery to two active Tenant A receivers with different secrets, Tenant B active receiver and Tenant A inactive receiver registered. Exactly one request to each active A endpoint, zero B/inactive deliveries; event DELIVERED attempt1, no DLQ. B JWT gets404 on A endpoints and200 on its own endpoint. Raw-body independent HMAC verified separately with each registered secret.
+- **Independent HMAC:** Parses t=<epoch>,v1=<64 lowercase hex>; verifies event ID/path/method/content type and UTF-8 roundtrip. Uses fresh javax.crypto.Mac.getInstance("HmacSHA256") plus SecretKeySpec on registered plaintext secret, updates timestamp+"." bytes, doFinal(rawReceivedBytes), compares with MessageDigest.isEqual. Does not call production HmacSigner or reserialize expected JSON for MAC input.
+- **Key Environment / Controls:** Java21.0.7.6; PostgreSQL16 Testcontainers via existing PostgresTestcontainer; runtime tenantpulse_app; Flyway existing migrations. @ActiveProfiles("webhook-integration"), @SpringBootTest overrides webhook.dispatcher.enabled=false and base-backoff-ms=1. Existing test encryption key/profile reused. Every JWT helper returns "Bearer " + jwt.issue(...). Real HTTP runs only when IT executes in CI.
+- **Exact Commands / Verbatim Results:**
+  1. Initial git status --short plus current handoff/schema/repository/API/test/profile/pom/workflow reads — exit0, initially clean tree at390243a.
+  2. git diff --check — exit0; line-ending warning only.
+  3. git status --short; git diff --name-only -- backend/src/main backend/pom.xml .github/workflows backend/src/test/resources — exit0. Status showed only approved test/handoff paths; restricted diff produced no output (zero production/schema/dependency/config/workflow changes).
+  4. Elevated local command from backend:
+     $env:JAVA_HOME='C:\Program Files\Eclipse Adoptium\jdk-21.0.7.6-hotspot'; .\mvnw.cmd -B test-compile test
+     Exit0. Verbatim:
+     [INFO] Compiling 35 source files with javac [debug parameters release 21] to target\test-classes
+     [INFO] Tests run: 113, Failures: 0, Errors: 0, Skipped: 0
+     [INFO] BUILD SUCCESS
+     [INFO] Total time:  18.906 s
+     [INFO] Finished at: 2026-12-08T20:50:21+05:30
+  5. Test-Path -LiteralPath backend/target/test-classes/com/tenantpulse/webhook/WebhookDeliveryIT.class -PathType Leaf -> True.
+     Test-Path -LiteralPath backend/target/test-classes/com/tenantpulse/support/WebhookTestReceiver.class -PathType Leaf -> True.
+     Restricted production/config/workflow diff again empty; command exit0.
+- **Verification Limits:** 113 unit tests passed, zero skips. The two new end-to-end tests compiled but were NOT executed locally. No Docker command run, no Testcontainers gate mocked/skipped/weakened and no CI green claimed. Existing negative-path unit log warnings/errors are expected passing-test output.
+- **Commit / Exact Next Task:** Commit exactly the four approved paths locally with message "test(webhook): add Gate 5 delivery and replay suite"; no push. Keep P5-T4 [~]. STOP so user can git push and run GitHub Actions cd backend && ./mvnw verify; Failsafe discovers WebhookDeliveryIT automatically with no workflow change. Record Gate5 [x] only after actual green; if red, capture exact report and follow stop/log/approval rule. No Phase6 work.
+- **Open Issues:** Authoritative GitHub Actions result pending. Prior unresolved login tenant_id/global key-prefix questions unchanged. This delivery gate enqueues a source event using TenantTx as a fixture; producer wiring outside the approved test-only manifest is not modified or claimed verified.
+
+---
+
+## Entry #060 — P5-T4 local commit ready; Gate 5 remains [~] pending GitHub Actions
+- **Timestamp:** 2026-12-08T20:52:45+05:30
+- **Task ID:** P5-T4 commit closeout
+- **Status:** [~] AWAITING CI GREEN; local commit task [x] completed. Gate 5 not marked complete.
+- **Scope / Summary:** Created the requested local test-only commit with exactly four approved paths. Local compile/unit checks passed; Testcontainers Gate 5 deferred to user's GitHub Actions run. STOP; no push or Phase 6 work.
+- **Exact Commit Manifest:** backend/src/test/java/com/tenantpulse/webhook/WebhookDeliveryIT.java; backend/src/test/java/com/tenantpulse/support/WebhookTestReceiver.java; buildplan.md; taskLedger.md.
+- **Exact Closeout Edits:** buildplan.md (local commit marked complete, gate still awaiting CI); taskLedger.md (this append). No files deleted or additional code changed.
+- **Commands / Verbatim Results:**
+  1. git add -- backend/src/test/java/com/tenantpulse/webhook/WebhookDeliveryIT.java backend/src/test/java/com/tenantpulse/support/WebhookTestReceiver.java buildplan.md taskLedger.md — exit0.
+  2. git diff --cached --name-only — exit0; stagedManifestMatches: true for exactly the four approved paths.
+  3. git commit -m "test(webhook): add Gate 5 delivery and replay suite" — exit0:
+     [master dcabdbe] test(webhook): add Gate 5 delivery and replay suite
+      4 files changed, 518 insertions(+), 6 deletions(-)
+  4. Initial dcabdbe is being amended only with these completion notes via git add -- buildplan.md taskLedger.md and git commit --amend --no-edit. Final ID: git log -1 --oneline; cleanliness: git status --short.
+- **Validation / Limits:** Local .\mvnw.cmd -B test-compile test: 113 tests, 0 failures/errors/skips, BUILD SUCCESS at2026-12-08T20:50:21+05:30; both new class files confirmed. No test rerun for documentation-only closeout. No Docker/IT execution locally and no CI success claimed.
+- **Key Details / Open Issues:** All runtime/schema/dependencies/config/workflows unchanged. Test fixture ports are ephemeral loopback; cleanup stop(0); independent Mac over captured bytes; 1ms base backoff with actual due timestamps, no sleeps/forced clocks. Full gate coverage and implementation details in Entry #059. Authoritative CI result pending.
+- **Exact Next Task / Command:** P5-T4: STOP for user git push; GitHub Actions runs cd backend && ./mvnw verify. Keep [~] until real green. On red, record exact failsafe evidence and stop for user decision; no weakened tests. Do not begin Phase 6.
