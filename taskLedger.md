@@ -1447,3 +1447,30 @@
 - **Key Technical Details:** Pricing config JSON: FLAT `{base_minor}`, TIERED/GRADUATED `{tiers:[{up_to_qty,unit_minor}]}` with `up_to_qty=null` unbounded last, OVERAGE `{base_minor?,included_qty,overage_unit_minor}`; all `Math.multiplyExact`/`addExact`. Invoice run uses one `TenantTx`; loads plan, currency, UTC-month usage, builds fixed-order snapshot, inserts invoice (UNIQUE period → `DuplicateKeyException` → 409), and posts AR/REVENUE lines via `LedgerService.postInCurrentTx` only when `total_minor > 0`. `InvoicePdfRenderer` uses `org.openpdf.text.*`, pins `/CreationDate` and `/ModDate` to `D:19700101000000Z` via post-processing and replaces the random trailer `/ID` with a SHA-256 digest prefix of the snapshot; unit test asserts two renders are byte-identical. `BillingController` exposes `GET /admin/billing/ledger`, `GET /admin/billing/invoices`, `POST /admin/billing/invoices/generate` (OWNER/ADMIN), `GET /admin/billing/invoices/{id}/pdf` with `application/pdf` and `inline; filename="invoice-<id>.pdf"`.
 - **Open Issues / Pending Approvals:** P4-T4 Gate 4 manifest must be approved before code; CI has not yet applied V3 or run the new billing ITs. Earlier unresolved items unchanged: `tenant_id` in `/admin/auth/login`, global key-prefix uniqueness.
 - **Exact Next Task:** Await user approval of the P4-T4 manifest; write only approved Gate 4 Testcontainers files; run local `./mvnw -B test-compile test`; do not begin Phase 5.
+
+---
+
+## Entry #041 — `P4-T4` implementation DONE (Gate 4 suite written, `[~]` awaiting CI)
+- **Timestamp:** 2026-12-08T17:57:17+05:30
+- **Task ID:** `P4-T4`
+- **Status:** `[~]` IN_PROGRESS — implementation complete; CI gate pending
+- **Scope / Summary:** Approved Gate 4 Testcontainers suite written with all three extra guardrails: non-superuser + five-table V3 RLS audit, cross-tenant billing API isolation (B's JWT → 404 on A's PDF; zero A rows in B's ledger/invoices), and `rollup.enabled: false` with no Redis container in the context. Nine ITs also cover account contracts, balanced invoice posting + duplicate 409, zero-total skip, missing-plan 404, ledger immutability, deferred balance enforcement at COMMIT, deterministic PDF, and parallel posting with zero drift. Local `./mvnw.cmd -B test-compile test` passed 74 unit tests with zero Docker and compiled `BillingIT`. No dependency, production code, or schema change.
+- **Exact Files Created:**
+  - `backend/src/test/resources/application-billing-integration.yml`
+  - `backend/src/test/java/com/tenantpulse/billing/BillingIT.java`
+- **Files Modified / Renamed:**
+  - `buildplan.md` — `P4-T4` `[ ]` → `[~]`; header Current Task/Next Action updated to await CI.
+  - `taskLedger.md` — this appended entry.
+- **Commands / Results (verbatim tail):**
+  ```
+  $env:JAVA_HOME='C:\Program Files\Eclipse Adoptium\jdk-21.0.7.6-hotspot'; .\mvnw.cmd -B test-compile test 2>&1 | Select-Object -Last 10; Write-Output "EXIT=$LASTEXITCODE"
+
+  [INFO] Tests run: 74, Failures: 0, Errors: 0, Skipped: 0
+  [INFO] BUILD SUCCESS
+  [INFO] Total time:  16.674 s
+  [INFO] Finished at: 2026-12-08T17:57:06+05:30
+  EXIT=0
+  ```
+- **Key Technical Details:** Profile `billing-integration` sets runtime `tenantpulse_app`, Flyway superuser, `rollup.enabled: false`, and no Redis overrides (context boots with a lazily-created `RedisClient`, no connection). `@DynamicPropertySource` overrides datasource/Flyway URLs. Single `PostgresTestcontainer`. `@BeforeEach` applies `gate1-seed.sql`, truncates `ledger_lines/journal_entries/invoices/pricing_plans`, removes non-system accounts, and seeds system accounts, a GRADUATED pricing plan, and daily rollups (A=150, B=20) as superuser. Tenant JWTs come from `JwtService.issue`. Deferred-invariant checks use a separate superuser connection with `setAutoCommit(false)` and assert `commit()` throws for unbalanced, empty, and cross-tenant entries. Parallel test uses `Executors.newVirtualThreadPerTaskExecutor()` with 8×10 balanced posts and checks 80 entries / 160 lines / zero unbalanced groups. Local harness fixes only: explicit generic type witness for `assertEquals`, simplified commit-failure helper, and removal of an accidental double invoice generate for the same period.
+- **Open Issues / Pending Approval:** Gate 4 must be verified in GitHub Actions. If red, paste the exact log; no assertion will be weakened. Earlier unresolved items unchanged: `tenant_id` in `/admin/auth/login`, global key-prefix uniqueness.
+- **Exact Next Task:** User pushes the local commit; green CI → mark `P4-T4` `[x]` and list the Phase 5 `P5-T1` manifest; red CI → diagnose from the pasted log. Do not start Phase 5 before green.

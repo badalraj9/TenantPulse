@@ -1,0 +1,14 @@
+spring:
+  datasource:
+    username: tenantpulse_app
+    password: tenantpulse
+  flyway:
+    enabled: true
+    user: tenantpulse
+    password: tenantpulse
+    locations: classpath:db/migration
+
+# Gate 4 drives billing directly; no rollup scheduler and no Redis container.
+rollup:
+  enabled: false
+  interval-ms: 60000
