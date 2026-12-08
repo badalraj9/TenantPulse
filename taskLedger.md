@@ -2043,3 +2043,86 @@
 - **Validation / Limits:** Local .\mvnw.cmd -B test-compile test: 113 tests, 0 failures/errors/skips, BUILD SUCCESS at2026-12-08T20:50:21+05:30; both new class files confirmed. No test rerun for documentation-only closeout. No Docker/IT execution locally and no CI success claimed.
 - **Key Details / Open Issues:** All runtime/schema/dependencies/config/workflows unchanged. Test fixture ports are ephemeral loopback; cleanup stop(0); independent Mac over captured bytes; 1ms base backoff with actual due timestamps, no sleeps/forced clocks. Full gate coverage and implementation details in Entry #059. Authoritative CI result pending.
 - **Exact Next Task / Command:** P5-T4: STOP for user git push; GitHub Actions runs cd backend && ./mvnw verify. Keep [~] until real green. On red, record exact failsafe evidence and stop for user decision; no weakened tests. Do not begin Phase 6.
+
+---
+
+## Entry #061 — Gate 5 first CI red; numeric JSON-node comparison diagnosis; STOP
+- **Timestamp:** 2026-12-08T20:58:43+05:30
+- **Task ID:** P5-T4 CI diagnosis
+- **Status:** [!] BLOCKED. No code/test correction applied; user approval required under AGENTS.md section 6.2.
+- **Scope / Summary:** Read user-pasted first CI output for the committed Gate 5 suite and current helper source. CI ran51 ITs with2 failures/0 errors/0 skipped; only WebhookDeliveryIT's two cases failed, both at verifyHmac:338 payload equality. Other49 ITs passed. All6 Flyway migrations applied to v4.1. Gate5 is not green.
+- **Exact Files Modified:** buildplan.md (P5-T4 [~]->[!], exact failures/proposed next task); taskLedger.md (this append). No source, tests, dependencies, schemas or workflow edited. No files created/deleted, no commit/push.
+- **User-Supplied CI Failure Excerpts (verbatim):**
+  [ERROR]   WebhookDeliveryIT.fiveFailuresReachDlqThenEditedReplaySucceedsWithIndependentHmacAndFanOut:134->verifyHmac:338 expected: <{"invoice_id":"c5555b1b-c6f2-4743-86df-b6f92936ba00","amount_minor":123,"message":"original-₹"}> but was: <{"message":"original-₹","invoice_id":"c5555b1b-c6f2-4743-86df-b6f92936ba00","amount_minor":123}>
+  [ERROR]   WebhookDeliveryIT.initialDeliveryFansOutOnlyToTheCurrentTenantsTwoActiveEndpoints:250->verifyHmac:338 expected: <{"quantity":7,"message":"fanout-₹"}> but was: <{"message":"fanout-₹","quantity":7}>
+  [ERROR] Tests run: 51, Failures: 2, Errors: 0, Skipped: 0
+  [INFO] BUILD FAILURE
+  [INFO] Total time:  01:06 min
+  [INFO] Finished at: 2026-12-08T15:24:46Z
+- **Exact Source-Based Diagnosis:** Fixtures use put("amount_minor",123L), put("amount_minor",456L), put("quantity",7L), producing Jackson LongNode. The test's plain ObjectMapper.readTree defaults to IntNode for these small received JSON integers. JsonNode numeric equality distinguishes node widths; object member order itself is not the cause. Same visible integer value can therefore fail assertEquals(expectedPayload,JSON.readTree(raw)). Other direct fixture/API payload comparisons later in the long flow would have the same mismatch. HMAC verification occurs below this assertion (Mac construction at line341); do not claim HMAC or full five-attempt/edit/replay gate passed yet. First case stops during the first attempt's payload verification.
+- **Proposed Correction (NOT APPLIED):** Add import com.fasterxml.jackson.databind.DeserializationFeature and configure only WebhookDeliveryIT's static test JSON mapper as new ObjectMapper().enable(DeserializationFeature.USE_LONG_FOR_INTS). Keep fixture long literals/values, every assertion and independent raw-byte HMAC calculation exactly unchanged. Consistent test parsing covers received HTTP payload and admin DTO comparisons without changing wire bytes or production.
+- **Commands / Results:**
+  1. Get-Content -LiteralPath 'C:\Users\Badalraj\.codex\attachments\a17013ec-3acc-4536-a9e5-5addc6b86513\Pasted text.txt' — exit0.
+  2. git status --short; git log -3 --oneline; Get-Content -LiteralPath buildplan.md -First18; Get-Content -LiteralPath taskLedger.md -Tail26 — exit0. Initially clean tree, HEAD bb7b3ba.
+  3. rg source inspection of long-valued fixtures, assertEquals(expectedPayload,...), Mac.getInstance and JSON.readTree(raw), then XML read of existing Surefire report classpath — exit0. Confirmed source lines124/170/240/338/341 and cached Jackson databind/core/annotations2.19.2.
+  4. Attempted read-only JShell probe using JDK21 and those three cached Jackson jars, --execution local --feedback concise. Probe would compare numeric node types, default equality, reordered parsed-object equality and USE_LONG_FOR_INTS parsing. It DID NOT execute: exit1 at JShell startup, exact diagnostic:
+     WARNING: Could not open/create prefs root node Software\JavaSoft\Prefs at root 0xffffffff80000001. Windows RegCreateKeyEx(...) returned error code 5.
+     Exception in thread "main" java.lang.SecurityException: Could not open windows registry node Software\JavaSoft\Prefs at root 0xffffffff80000001: Access denied
+     The probe supplied source only through stdin; no diagnostic file was created and no numeric comparison result was obtained. Source-based diagnosis above is distinguished from successful runtime reproduction. No registry/permission workaround or further execution after error.
+- **Key Technical Details / Limits:** Cached Jackson2.19.2; Java21.0.7.6 local, Java21.0.13.1 CI. No port/env/DB role/migration changes. Previous local113 unit tests were green; no new unit run or Docker/IT execution in this diagnosis task. Actual CI result remains red.
+- **Open Issues / Exact Next Task:** Await explicit approval for the two-line test mapper import/config change in backend/src/test/java/com/tenantpulse/webhook/WebhookDeliveryIT.java, plus required buildplan.md/taskLedger.md handoff. Preserve all assertions/expected values and production code. After approval, run elevated local .\mvnw.cmd -B test-compile test, record/commit correction, then user pushes for GitHub Actions cd backend && ./mvnw verify. No weakening tests or Phase6 work. Prior unresolved login tenant_id/key-prefix questions unchanged.
+
+---
+
+## Entry #062 — Approved helper-only structural payload fix; local113 PASS; CI rerun pending
+- **Timestamp:** 2026-12-08T21:02:31+05:30
+- **Task ID:** P5-T4 helper correction
+- **Status:** [~] AWAITING CI RERUN. Requested helper-only change implemented and locally verified; no Gate5 pass claimed.
+- **Scope / Authorization:** User approved minimal verifyHmac payload-content comparison change only in WebhookDeliveryIT.java; preserve exact received-body HMAC, all fields/types/UTF-8 values, zero production/schema/HMAC-assertion changes; run local Maven, append fix note, commit and STOP. This supersedes the earlier proposed global USE_LONG_FOR_INTS test-mapper change, which was NOT applied.
+- **Exact Files Modified:** backend/src/test/java/com/tenantpulse/webhook/WebhookDeliveryIT.java; buildplan.md (mandatory current-state handoff); taskLedger.md (append-only). No files created/deleted, new dependencies or production/schema/config changes.
+- **Exact Single Test-Source Change at line338:**
+  Before: assertEquals(expectedPayload, JSON.readTree(raw));
+  After:  assertEquals(JSON.readTree(expectedPayload.toString()), JSON.readTree(rawReceivedUtf8Body));
+- **Technical Explanation:** Existing comparison was already structural JsonNode equality and ignored object member order. Expected fixture nodes were constructed with long literals, whereas default parsing of small wire integers creates narrower integer nodes. Parsing both expected serialization and actual received JSON consistently normalizes those internal node representations, preserving semantic JSON values/types and Unicode. No raw string comparison, field removal, containment-only check, global parser reconfiguration or expected-value change introduced.
+- **Strict HMAC Preservation:** raw=request.rawBody(), UTF-8 byte-roundtrip assertion, signature-format checks, independent Mac(HmacSHA256)/SecretKeySpec, timestamp-dot prefix, doFinal(raw), MessageDigest.isEqual and HMAC assertion are all unchanged. Git diff shows exactly one replacement line inside the helper. Received body is not reserialized for HMAC.
+- **Commands / Verbatim Results:**
+  1. Initial git status --short; numbered helper read; rg for fixture/API payload comparisons and static mapper; buildplan/ledger reads — exit0. Existing uncommitted buildplan.md/taskLedger.md diagnosis notes retained; HEAD bb7b3ba.
+  2. Before/after production/migration SHA-256 command:
+     Get-FileHash -Algorithm SHA256 -Path backend/src/main/java/com/tenantpulse/webhook/*.java,backend/src/main/resources/db/migration/*.sql | Select-Object Path,Hash | ConvertTo-Json -Compress
+     Both exit0; exact hash snapshots equal. productionAndMigrationHashesUnchanged: true.
+  3. Elevated approved local command from backend:
+     $env:JAVA_HOME='C:\Program Files\Eclipse Adoptium\jdk-21.0.7.6-hotspot'; .\mvnw.cmd -B test-compile test
+     Exit0. Verbatim:
+     [INFO] Compiling 35 source files with javac [debug parameters release 21] to target\test-classes
+     [INFO] Tests run: 113, Failures: 0, Errors: 0, Skipped: 0
+     [INFO] BUILD SUCCESS
+     [INFO] Total time:  24.923 s
+     [INFO] Finished at: 2026-12-08T21:01:28+05:30
+  4. git diff -- backend/src/test/java/com/tenantpulse/webhook/WebhookDeliveryIT.java; git diff --check — exit0; exactly the one approved helper replacement, no whitespace errors, line-ending warnings only.
+- **Important Remaining Scope Limitation:** Three later comparisons still use long-valued fixture JsonNodes directly against default parsed nodes:
+  line152 assertEquals(original, dead.get("payloadJson"));
+  line176 assertEquals(edited, updated.get("payloadJson"));
+  line193 assertEquals(edited, JSON.readTree(fresh.payloadJson()));
+  These remain UNCHANGED because the user explicitly approved only verifyHmac. They can fail on the same numeric-node distinction once the long flow reaches them. This was disclosed in commentary and must be included in the final handoff; do not promise the helper-only correction guarantees CI green. Additional normalization at those sites needs separate authorization.
+- **Verification Limits / Environment:** Local Java21.0.7.6,113 unit tests passed,35 test sources compiled; Gate5 IT itself is CI-only and was not run locally. Most recent GitHub Actions run remains51 ITs/2 failures/0 errors from Entry#061. No Docker, JShell retry, registry workaround or additional diagnostic execution. Runtime ports/roles/env/migrations and test-profile settings unchanged.
+- **Commit / Exact Next Task:** Commit only WebhookDeliveryIT.java + buildplan.md + taskLedger.md with message "test(webhook): normalize payload trees in HMAC helper"; include prior append-only CI diagnosis notes; no push. STOP for user push/GitHub Actions cd backend && ./mvnw verify. Keep P5-T4 [~] until real green, and obtain separate approval before touching the three later comparisons. No Phase6 work. Prior login tenant_id/key-prefix questions unchanged.
+
+---
+
+## Entry #063 — Helper-only fix committed; STOP; later comparisons remain outside scope
+- **Timestamp:** 2026-12-08T21:03:31+05:30
+- **Task ID:** P5-T4 helper-fix commit closeout
+- **Status:** Local commit [x]; Gate5 [~] awaiting CI rerun, not complete.
+- **Scope / Summary:** Committed exactly the approved one-line verifyHmac structural comparison plus required buildplan/append-only ledger handoff. No HMAC/production/schema/fixture/global-mapper changes. No push or additional correction.
+- **Exact Files In Commit:** backend/src/test/java/com/tenantpulse/webhook/WebhookDeliveryIT.java; buildplan.md; taskLedger.md. Closeout edits only buildplan.md/taskLedger.md; no files created/deleted.
+- **Commands / Verbatim Results:**
+  1. git diff --check — exit0.
+  2. git add -- backend/src/test/java/com/tenantpulse/webhook/WebhookDeliveryIT.java buildplan.md taskLedger.md — exit0.
+  3. git diff --cached --name-only — exit0; stagedManifestMatches: true (exactly three paths).
+  4. git commit -m "test(webhook): normalize payload trees in HMAC helper" — exit0:
+     [master e905caa] test(webhook): normalize payload trees in HMAC helper
+      3 files changed, 70 insertions(+), 7 deletions(-)
+  5. Initial e905caa is being amended only with these completion notes via git add -- buildplan.md taskLedger.md and git commit --amend --no-edit. Final ID is available through git log -1 --oneline; git status --short verifies cleanliness.
+- **Validation / Limits:** Local .\mvnw.cmd -B test-compile test passed113 tests with0 failures/errors/skips, BUILD SUCCESS at2026-12-08T21:01:28+05:30. IT source compiled but not executed locally; no Docker, no CI success claimed. No further tests needed for documentation-only closeout.
+- **Important Remaining Issue:** Later direct comparisons at WebhookDeliveryIT.java:152,176,193 remain unnormalized and can fail on LongNode/IntNode differences once reached. They were explicitly left unchanged under the helper-only scope. Obtain separate approval before correcting; do not tell user this partial correction guarantees Gate5 green.
+- **Exact Next Task:** P5-T4: STOP. User handles push/GitHub Actions cd backend && ./mvnw verify and/or approval of the three remaining comparison sites. Preserve strict raw-byte HMAC and all payload checks. No Phase6 work; prior auth-login tenant_id/key-prefix questions unchanged.

@@ -335,7 +335,7 @@ class WebhookDeliveryIT {
         byte[] raw = request.rawBody();
         String rawReceivedUtf8Body = new String(raw, StandardCharsets.UTF_8);
         assertArrayEquals(raw, rawReceivedUtf8Body.getBytes(StandardCharsets.UTF_8));
-        assertEquals(expectedPayload, JSON.readTree(raw));
+        assertEquals(JSON.readTree(expectedPayload.toString()), JSON.readTree(rawReceivedUtf8Body));
 
         // Independent verifier: never call the production signer or serialize expectedPayload here.
         Mac independent = Mac.getInstance("HmacSHA256");
