@@ -1381,3 +1381,34 @@
 - **Key Technical Details:** `accounts (id, tenant_id, code, name, account_type ASSET|REVENUE|LIABILITY, created_at, UNIQUE(tenant_id,code))`; `journal_entries (id, tenant_id, entry_type, occurred_at, created_at)`; `ledger_lines (id, tenant_id, entry_id, account_id, debit_minor BIGINT, credit_minor BIGINT, CHECK one-sided positive)` + `idx_ledger_lines_entry`; `pricing_plans (id, tenant_id, name, model FLAT|TIERED|GRADUATED|OVERAGE, config_json JSONB, created_at)`; `invoices (id, tenant_id, period_start, period_end, currency_code, total_minor BIGINT CHECK >= 0, status DEFAULT 'DRAFT', snapshot_json JSONB, CHECK period_end >= period_start, UNIQUE(tenant_id,period_start,period_end))`. `reject_ledger_mutation()` BEFORE UPDATE OR DELETE on both ledger tables; `assert_balanced_journal_entry()` SECURITY DEFINER/SET search_path with deferred constraint triggers inserted after all lines exist at COMMIT, also rejects cross-tenant line attachment; `provision_system_accounts()` SECURITY DEFINER/SET search_path with `ON CONFLICT (tenant_id,code) DO NOTHING`. All five tables: ENABLE + FORCE RLS `tenant_isolation` bound to `NULLIF(current_setting('app.current_tenant_id', true), '')::uuid` and DML grants to `tenantpulse_app`. No `float`/`double` anywhere; all amounts BIGINT.
 - **Open Issues / Pending Approvals:** P4-T2 file manifest must be approved before code. Earlier unresolved items unchanged: `tenant_id` in `/admin/auth/login`, global key-prefix uniqueness, PDF library before `P4-T3`. V3 has not yet executed against PostgreSQL (no local Docker); CI will apply it in Gate 4 / next IT run.
 - **Exact Next Task:** Await user approval of the P4-T2 manifest; write only approved files; run local `./mvnw -B test-compile test`; do not begin P4-T3.
+
+---
+
+## Entry #039 — `P4-T2` DONE (ledger posting + account endpoint)
+- **Timestamp:** 2026-12-08T17:38:16+05:30
+- **Task ID:** `P4-T2`
+- **Status:** `DONE`
+- **Scope / Summary:** Implemented pure-`long` balanced ledger posting with `Math.addExact` overflow protection, Java-side validation of all line/tenant rules, a `postInCurrentTx` variant for P4-T3 atomicity, `AccountRepository` with a referenced-account delete guard, and `POST /admin/billing/accounts` with RBAC/400/409/201. Local tests reached 55/55 green. No new dependency.
+- **Exact Files Created:**
+  - `backend/src/main/java/com/tenantpulse/billing/AccountRepository.java`
+  - `backend/src/main/java/com/tenantpulse/billing/LedgerService.java`
+  - `backend/src/main/java/com/tenantpulse/admin/BillingAccountController.java`
+  - `backend/src/test/java/com/tenantpulse/billing/LedgerServiceUnitTest.java`
+  - `backend/src/test/java/com/tenantpulse/billing/AccountRepositoryUnitTest.java`
+- **Files Modified / Renamed:**
+  - `buildplan.md` — `P4-T2` `[ ]` → `[x]`; header advanced to `P4-T3` awaiting approval/dependency.
+  - `taskLedger.md` — this appended entry.
+- **Commands / Results (verbatim tail):**
+  ```
+  $env:JAVA_HOME='C:\Program Files\Eclipse Adoptium\jdk-21.0.7.6-hotspot'; .\mvnw.cmd -B test-compile test 2>&1 | Select-Object -Last 18; Write-Output "EXIT=$LASTEXITCODE"
+
+  [INFO] Tests run: 55, Failures: 0, Errors: 0, Skipped: 0
+  [INFO] BUILD SUCCESS
+  [INFO] Total time:  15.990 s
+  [INFO] Finished at: 2026-12-08T17:37:41+05:30
+  EXIT=0
+  ```
+  Intermediate run: 55 tests, 2 failures + 2 errors, all in the two new test harnesses (`List.of(null, …)` NPE; Mockito nested stubbing; a "MAX + 0" case that did not actually overflow; a param index off-by-five). All were test-harness fixes only; no production change.
+- **Key Technical Details:** `LedgerService.Line(UUID accountId, long debitMinor, long creditMinor)`; `post(...)` opens `TenantTx.inTenantTx`, `postInCurrentTx(...)` uses the injected `JdbcClient` and joins the caller's active transaction (TransactionTemplate default PROPAGATION_REQUIRED); validation rejects null/blank tenant/entryType, <2 lines, null line/accountId, negative amounts, two-sided or zero/zero lines, `Math.addExact` overflow, unbalanced/zero totals, and account IDs absent from or outside the tenant (one tenant-scoped SELECT in Java before any INSERT). Inserts are one journal row plus one multi-row `INSERT` for all lines with 5 params each. `AccountRepository` provides `create`, `findByIds`, `findByCode`, and `delete` (throws nested `ConflictException` when `ledger_lines` references the account). `BillingAccountController` enforces OWNER/ADMIN, validates code/name/type, maps `DuplicateKeyException` to 409 `ACCOUNT_EXISTS`, and returns 201 with `AccountResponse`.
+- **Open Issues / Pending Approval:** P4-T3 manifest and PDF library dependency must be approved before code. Earlier unresolved items unchanged: `tenant_id` in `/admin/auth/login`, global key-prefix uniqueness.
+- **Exact Next Task:** Await user approval of the P4-T3 manifest and dependency; write only approved files; run local `./mvnw -B test-compile test`; do not begin P4-T4.

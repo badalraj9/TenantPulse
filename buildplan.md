@@ -3,10 +3,10 @@
 ## Current State (Update After Every Task)
 - **Active Phase:** Phase 4 — Double-Entry Ledger & Billing Engine
 - **Commit Task:** none — P4-T1 implementation uncommitted until the handoff commit is created.
-- **Last Completed Task:** `P4-T1` — V3 billing ledger schema with deferred balance invariants, immutability triggers, system-account provisioning, invoice period guard, and RLS on all five tables; local `./mvnw -B test-compile test` green (44 tests).
-- **Current Task:** `P4-T2` (NOT_STARTED — exact file manifest awaiting user approval)
-- **Blockers:** None. Earlier unresolved spec questions remain: `tenant_id` in `/admin/auth/login`, global key-prefix uniqueness, and PDF library choice before `P4-T3`.
-- **Next Action for Incoming Agent:** Await approval of the `P4-T2` manifest below; write only approved Java/test files, then run `./mvnw -B test-compile test` and log the result. Do not start `P4-T3`.
+- **Last Completed Task:** `P4-T2` — `LedgerService` with overflow-safe pure-long balanced postings and transaction-composable `postInCurrentTx`, `AccountRepository`, RBAC account endpoint; local `./mvnw -B test-compile test` green (55 tests).
+- **Current Task:** `P4-T3` (NOT_STARTED — exact file manifest and PDF dependency awaiting user approval)
+- **Blockers:** None. PDF library choice (OpenPDF 3.0.7 proposed) must be approved before `P4-T3`. Earlier unresolved spec questions remain: `tenant_id` in `/admin/auth/login`, global key-prefix uniqueness.
+- **Next Action for Incoming Agent:** Await approval of the `P4-T3` manifest and dependency; write only approved files, then run `./mvnw -B test-compile test` and log the result. Do not start `P4-T4`.
 
 ---
 
@@ -33,7 +33,7 @@
 
 ## Phase 4: Double-Entry Ledger & Billing Engine
 - [x] `P4-T1` Write `V3__billing_ledger.sql` (`accounts`, `journal_entries`, `ledger_lines` with tenant_id + one-sided CHECK, `pricing_plans`, `invoices` with period/total guards, immutability triggers, deferred SECURITY DEFINER balance check on both tables, SECURITY DEFINER system-account trigger + backfill, ENABLE + FORCE RLS + grants).
-- [ ] `P4-T2` Implement auto-provisioned 3 accounts + custom `POST /admin/billing/accounts` + pure `long` `LedgerService` (`SUM(debits) == SUM(credits)`).
+- [x] `P4-T2` Implement `AccountRepository` (system-account lookup, custom create, referenced-account delete guard), pure-`long` `LedgerService` (`Math.addExact`, Java-side balance/line/tenant validation, `post` + `postInCurrentTx`), `POST /admin/billing/accounts` with RBAC/400/409/201, and unit tests.
 - [ ] `P4-T3` Implement `PricingCalculator` (Flat, Tiered/Graduated, Overage), atomic `InvoiceService`, and PDF renderer (request library approval before adding).
 - [ ] `P4-T4` **GATE 4:** Unit + parallel concurrency tests proving zero ledger drift and bit-identical JSON/PDF invoice outputs.
 
