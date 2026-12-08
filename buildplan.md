@@ -1,12 +1,12 @@
 # Build Plan & Live Status — `tenantpulse` (Backend & Ops)
 
 ## Current State (Update After Every Task)
-- **Active Phase:** Phase 3 — Idempotent Usage Ingestion & Rollups (PAUSED on Gate 2 regression)
-- **Commit Task:** none — no commits after `6d915d6`.
-- **Last Completed Task:** `P3-T3` — `V2_1` definer-rights tenant discovery, virtual-thread `RollupWorker` with one-statement UTC claim/aggregate/stamp, and `/admin/usage/events|rollups`; local `./mvnw -B test-compile test` green (44 tests).
-- **Current Task:** `P2-T4` (`[!]` RE-OPENED — Gate 2 latency regressed in GitHub Actions on `6d915d6`; user decision required)
-- **Blockers:** GitHub Actions `cd backend && ./mvnw verify` on `6d915d6` FAILED: 15 tests run, 1 failure — `RateLimiterIT.p95LatencyUnderConcurrentLoadIsBelowTwoMilliseconds`: p95 = 2.305693 ms vs the unchanged `< 2.0 ms` gate. Prior green on `b3af0e6` used identical test code (8 warmup workers × 50 + 8 measurement workers × 250 = 2000 samples, p95 index 1899) and no rate-limit production code changed afterward. No local Docker, so the failure cannot be reproduced locally. Per AGENTS.md §6.2, no test change, threshold change, or workaround attempted.
-- **Next Action for Incoming Agent:** User decided (2026-12-08) to RE-RUN CI UNCHANGED on the same commit. Await the pasted `./mvnw verify` result. No code changes authorized. If green, clear the blocker, restore `P2-T4` `[x]`, un-pause `P3-T4`, and await approval of its manifest. If red again, stop and ask — still no threshold change without explicit approval.
+- **Active Phase:** Phase 3 — Idempotent Usage Ingestion & Rollups
+- **Commit Task:** none — no commits after `7962030` (documentation only).
+- **Last Completed Task:** `P2-T4` / Gate 2 GREEN on CI re-run unchanged at `6d915d6`; `P3-T3` also complete and covered by that green CI (44 local unit tests).
+- **Current Task:** `P3-T4` (NOT_STARTED — exact file manifest awaiting user approval)
+- **Blockers:** None. The 2026-12-07 p95 failure (2.305693 ms) was a one-off on shared CI; the unchanged re-run passed, so the `< 2.0 ms` assertion was never modified. Earlier unresolved spec questions remain: `tenant_id` in `/admin/auth/login`, global key-prefix uniqueness, PDF library before `P4-T3`.
+- **Next Action for Incoming Agent:** Await user approval of the `P3-T4` manifest below. The user's latest message re-sent the earlier `P3-T3` approval verbatim; `P3-T3` is already DONE at `6d915d6` with those exact guardrails and must not be redone. Do not start `P3-T4` before approval.
 
 ---
 
@@ -23,13 +23,13 @@
 - [x] `P2-T1` Implement atomic Redis Lua script (burst token bucket + monthly quota) and `RedisLuaRateLimiter`.
 - [x] `P2-T2` Implement `RedisCircuitBreaker` (3 failures -> 15s open) and `LocalFallbackRateLimiter` (`ConcurrentHashMap` + `X-RateLimit-Mode: degraded-local`).
 - [x] `P2-T3` Wire `RateLimitFilter` with standard headers + `429` + `Retry-After` and `/admin/settings/limits`.
-- [!] `P2-T4` **GATE 2:** RE-OPENED. CI on `6d915d6` ran 15 tests with 1 failure: `RateLimiterIT.p95LatencyUnderConcurrentLoadIsBelowTwoMilliseconds` p95 = 2.305693 ms (gate < 2.0 ms). Previously GREEN on `b3af0e6` with identical latency-test code. Awaiting user decision; no test weakened.
+- [x] `P2-T4` **GATE 2:** GREEN on CI re-run unchanged at `6d915d6` (user-reported). Prior 2.305693 ms p95 was a one-off shared-runner flake; the `< 2.0 ms` assertion and all rate-limit code remain unchanged.
 
 ## Phase 3: Idempotent Usage Ingestion & Rollups
 - [x] `P3-T1` Write `V2__usage_events.sql` (`usage_events` with `UNIQUE (tenant_id, idempotency_key)`, partial unrolled index, `rolled_up_at`, quantity checks, `usage_rollups_hourly`/`daily` composite PKs, RLS + grants).
 - [x] `P3-T2` Implement `POST /v1/events` (max 500 batch, single multi-row `INSERT ... ON CONFLICT DO NOTHING RETURNING id`) and `GET /v1/usage/summary` (UTC period, `COALESCE`, clamped remaining quota).
 - [x] `P3-T3` Implement virtual-thread `RollupWorker` (`V2_1` definer tenant discovery, one-statement `FOR UPDATE SKIP LOCKED LIMIT 5000` + UTC rollups + `rolled_up_at` stamping, `runOnce()`, `ROLLUP_INTERVAL_MS`/`ROLLUP_ENABLED`) + `/admin/usage/events|rollups` with RBAC and 400 validation envelope.
-- [ ] `P3-T4` **GATE 3:** PAUSED — manifest awaits approval and a green CI. Integration test must confirm duplicate batches return exact counts and never double-count rollups.
+- [ ] `P3-T4` **GATE 3:** NOT_STARTED — manifest awaits approval; CI is green. Integration test must confirm duplicate batches return exact counts and never double-count rollups.
 
 ## Phase 4: Double-Entry Ledger & Billing Engine
 - [ ] `P4-T1` Write `V3__billing_ledger.sql` (`accounts`, `journal_entries`, `ledger_lines`, `pricing_plans`, `invoices`, immutability triggers + RLS).

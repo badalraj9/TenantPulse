@@ -1296,3 +1296,19 @@
 - **Key Technical Details:** No changes to `RateLimiterIT`, `RedisLuaRateLimiter`, or any other production file. The `< 2.0 ms` assertion at `RateLimiterIT.java:157` remains verbatim.
 - **Open Issues / Pending Approval:** Await re-run result. Green → restore `P2-T4` `[x]`, un-pause `P3-T4`, then await its manifest approval. Red → stop and ask again; any measurement or threshold change still requires explicit user approval.
 - **Exact Next Task:** Wait for the user to paste the CI re-run result; take the branch recorded above; do not start `P3-T4` until CI is green.
+
+---
+
+## Entry #035 — Gate 2 re-run GREEN; P2-T4 restored; P3-T3 confirmed already done
+- **Timestamp:** 2026-12-08T17:09:58+05:30
+- **Task ID:** `P2-T4` closeout + `P3-T4` manifest re-presentation
+- **Status:** `DONE` for Gate 2 closeout; `P3-T4` awaiting approval
+- **Scope / Summary:** User reported the unchanged GitHub Actions re-run is GREEN. Restored `P2-T4` to `[x]` with the flake noted, cleared the blocker, un-paused `P3-T4`, and re-presented its manifest for approval. The user's message also re-sent the earlier `P3-T3` approval verbatim; `P3-T3` was already fully implemented at commit `6d915d6` with exactly those guardrails and covered by the green CI, so no files were created, changed, or redone.
+- **Files Created:** None.
+- **Files Modified / Renamed:**
+  - `buildplan.md` — `P2-T4` `[!]` → `[x]`; `P3-T4` PAUSED → NOT_STARTED; header blocker cleared; next action now awaits `P3-T4` approval and explicitly records that `P3-T3` must not be redone.
+  - `taskLedger.md` — this appended entry.
+- **Commands / Results:** User-supplied result: "ok green". No local command run. No code changed since `6d915d6`; documentation-only commits `aad7fa3` and `7962030` recorded the regression and decision.
+- **Key Technical Details:** `RateLimiterIT.java:157` assertion remains verbatim `p95Nanos < 2_000_000L`; no Lua, filter, or measurement change was made. `P3-T3` deliverables already committed at `6d915d6`: `V2_1__rollup_helpers.sql`, `RollupRepository.java`, `RollupWorker.java`, `UsageController.java`, `RollupWorkerUnitTest.java`, `UsageControllerUnitTest.java`; 44 local unit tests green and all CI ITs green on the re-run.
+- **Open Issues / Pending Approval:** `P3-T4` manifest must be approved before code. Earlier unresolved items unchanged: `tenant_id` in `/admin/auth/login`, global key-prefix uniqueness, PDF library before `P4-T3`.
+- **Exact Next Task:** Await approval of the `P3-T4` manifest; write only approved Gate 3 Testcontainers files; run local `./mvnw -B test-compile test`; do not begin Phase 4.
