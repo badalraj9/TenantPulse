@@ -3,10 +3,10 @@
 ## Current State (Update After Every Task)
 - **Active Phase:** Phase 4 — Double-Entry Ledger & Billing Engine
 - **Commit Task:** none — P4-T1 implementation uncommitted until the handoff commit is created.
-- **Last Completed Task:** `P4-T4` implementation — Gate 4 Testcontainers suite written and compiled locally; 74 unit tests green. CI verification pending.
-- **Current Task:** `P4-T4` (`[~]` IN_PROGRESS — awaiting CI green; no Phase 5 work)
-- **Blockers:** None locally. No local Docker, so `BillingIT` cannot execute here; Gate 4 must run in GitHub Actions. Earlier unresolved spec questions remain: `tenant_id` in `/admin/auth/login`, global key-prefix uniqueness.
-- **Next Action for Incoming Agent:** User pushes the local commit; on GitHub Actions `cd backend && ./mvnw verify` green, mark `P4-T4` `[x]` and list the Phase 5 `P5-T1` manifest. If red, paste the exact log and stop — do not weaken any assertion.
+- **Last Completed Task:** `P4-T4` implementation compiled locally (74 unit tests green), but Gate 4 CI is RED.
+- **Current Task:** `P4-T4` (`[!]` BLOCKED — Gate 4 CI red; user decision required)
+- **Blockers:** GitHub Actions `cd backend && ./mvnw verify` on `2764055`: 29 ITs run, 1 failure + 7 errors. (a) `BillingIT.seed:139` — `duplicate key value violates unique constraint "usage_rollups_daily_pkey"` for `(tenant A, api.calls, 2026-12-01 00:00:00+00)`, 7 tests errored in `@BeforeEach`; the TRUNCATE list omits `usage_rollups_daily`. (b) `BillingIT.missingPlanReturnsNotFound:250` — `Status expected:<404> but was:<401>`; cause not yet determined. No local Docker. Per AGENTS.md §6.2, no test or production file has been changed in response.
+- **Next Action for Incoming Agent:** Await user decision/approval on the two fixes. Do not start Phase 5 and do not weaken any assertion. Earlier unresolved spec questions remain: `tenant_id` in `/admin/auth/login`, global key-prefix uniqueness.
 
 ---
 
@@ -35,7 +35,7 @@
 - [x] `P4-T1` Write `V3__billing_ledger.sql` (`accounts`, `journal_entries`, `ledger_lines` with tenant_id + one-sided CHECK, `pricing_plans`, `invoices` with period/total guards, immutability triggers, deferred SECURITY DEFINER balance check on both tables, SECURITY DEFINER system-account trigger + backfill, ENABLE + FORCE RLS + grants).
 - [x] `P4-T2` Implement `AccountRepository` (system-account lookup, custom create, referenced-account delete guard), pure-`long` `LedgerService` (`Math.addExact`, Java-side balance/line/tenant validation, `post` + `postInCurrentTx`), `POST /admin/billing/accounts` with RBAC/400/409/201, and unit tests.
 - [x] `P4-T3` Implement `PricingCalculator` (overflow-safe FLAT/TIERED/GRADUATED/OVERAGE), atomic `InvoiceService` (zero-total ledger skip, 409/404 mapping), deterministic `InvoicePdfRenderer` (OpenPDF 3.0.7, pinned dates + trailer ID), and `/admin/billing` ledger/invoices/generate/pdf endpoints with RBAC.
-- [~] `P4-T4` **GATE 4:** `[~]` awaiting CI green. `BillingIT` (9 ITs) covers non-superuser + V3 RLS audit, system/custom accounts, balanced invoice posting + duplicate 409, zero-total skip, 404 missing plan, immutability + deferred invariant at COMMIT, deterministic PDF, cross-tenant billing isolation, and parallel posting with zero drift. Local `./mvnw -B test-compile test`: 74 unit tests green, zero Docker.
+- [!] `P4-T4` **GATE 4:** BLOCKED — CI red on `2764055`: 7 `@BeforeEach` errors from `usage_rollups_daily_pkey` duplicates, plus `missingPlanReturnsNotFound` 401-vs-404. No assertion weakened; awaiting user decision.
 
 ## Phase 5: Transactional Outbox, Webhooks & DLQ
 - [ ] `P5-T1` Write `V4__webhooks_outbox.sql` (`webhook_endpoints`, `outbox_events`, `webhook_dlq` + RLS).

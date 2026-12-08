@@ -1474,3 +1474,29 @@
 - **Key Technical Details:** Profile `billing-integration` sets runtime `tenantpulse_app`, Flyway superuser, `rollup.enabled: false`, and no Redis overrides (context boots with a lazily-created `RedisClient`, no connection). `@DynamicPropertySource` overrides datasource/Flyway URLs. Single `PostgresTestcontainer`. `@BeforeEach` applies `gate1-seed.sql`, truncates `ledger_lines/journal_entries/invoices/pricing_plans`, removes non-system accounts, and seeds system accounts, a GRADUATED pricing plan, and daily rollups (A=150, B=20) as superuser. Tenant JWTs come from `JwtService.issue`. Deferred-invariant checks use a separate superuser connection with `setAutoCommit(false)` and assert `commit()` throws for unbalanced, empty, and cross-tenant entries. Parallel test uses `Executors.newVirtualThreadPerTaskExecutor()` with 8×10 balanced posts and checks 80 entries / 160 lines / zero unbalanced groups. Local harness fixes only: explicit generic type witness for `assertEquals`, simplified commit-failure helper, and removal of an accidental double invoice generate for the same period.
 - **Open Issues / Pending Approval:** Gate 4 must be verified in GitHub Actions. If red, paste the exact log; no assertion will be weakened. Earlier unresolved items unchanged: `tenant_id` in `/admin/auth/login`, global key-prefix uniqueness.
 - **Exact Next Task:** User pushes the local commit; green CI → mark `P4-T4` `[x]` and list the Phase 5 `P5-T1` manifest; red CI → diagnose from the pasted log. Do not start Phase 5 before green.
+
+---
+
+## Entry #042 — `[!]` BLOCKED: Gate 4 CI red (seed duplicates + 401)
+- **Timestamp:** 2026-12-08T18:03:11+05:30
+- **Task ID:** `P4-T4`
+- **Status:** `[!]` BLOCKED — user decision required
+- **Scope / Summary:** User pasted GitHub Actions output for `cd backend && ./mvnw verify` on `2764055`. BUILD FAILURE: 29 ITs run, 1 failure + 7 errors. Seven `BillingIT.seed` errors share one cause: `duplicate key value violates unique constraint "usage_rollups_daily_pkey"` on `(tenant A, api.calls, 2026-12-01 00:00:00+00)`. One test failed: `BillingIT.missingPlanReturnsNotFound:250` expected 404 but got 401. Flyway applied all four migrations (V1, V2, V2.1, V3) successfully; `UsageIngestionIT` 6/6 passed; the rollup scheduler logged `event=rollup_scheduler_disabled`; a Lettuce reconnect warning from a *previous* container's RedisClient appears but is not a test failure. Per AGENTS.md §6.2, no file was changed in response.
+- **Files Created:** None.
+- **Files Modified / Renamed:**
+  - `buildplan.md` — `P4-T4` `[~]` → `[!]` with exact failures; header updated to blocked state.
+  - `taskLedger.md` — this appended entry.
+- **Commands / Results (verbatim failure excerpt from user-provided CI log):**
+  ```
+  [ERROR] Failures:
+  [ERROR]   BillingIT.missingPlanReturnsNotFound:250 Status expected:<404> but was:<401>
+  [ERROR] Errors:
+  [ERROR]   BillingIT.seed:139 » PSQL ERROR: duplicate key value violates unique constraint "usage_rollups_daily_pkey"
+  [ERROR]   Detail: Key (tenant_id, metric_name, bucket_day)=(11111111-1111-1111-1111-111111111111, api.calls, 2026-12-01 00:00:00+00) already exists.
+  ... (7 identical seed errors)
+  [ERROR] Tests run: 29, Failures: 1, Errors: 7, Skipped: 0
+  [INFO] BUILD FAILURE
+  ```
+- **Key Technical Details:** `BillingIT.@BeforeEach seed()` truncates `ledger_lines, journal_entries, invoices, pricing_plans` but not `usage_rollups_daily`; its rollup INSERT (line ~139) is not idempotent, so only the first test's seed can succeed and every later test errors before its body runs. This fully explains the 7 seed errors. The 401 in `missingPlanReturnsNotFound` is not yet explained by that cause — it is a MockMvc status from `POST /admin/billing/invoices/generate` with an `OWNER` JWT issued via `JwtService.issue`, where the intended path is `JwtAuthFilter` → `BillingController.generate` → `InvoiceService` `NotFoundException` → 404. No local Docker or failsafe XML report is available locally to see the underlying 401 body/stack.
+- **Open Issues / Pending Approval:** Need user decision. Proposed (not yet applied) fix for the 7 errors: add `usage_rollups_daily` to the `@BeforeEach` TRUNCATE list (test-fixture correction only, no assertion weakened). The 401 requires the exact `target/failsafe-reports/com.tenantpulse.billing.BillingIT.txt` excerpt or a focused re-run before any change. No production code, assertion, or threshold will be altered without explicit approval.
+- **Exact Next Task:** Await user decision; do not start Phase 5.
