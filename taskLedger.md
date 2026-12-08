@@ -1339,3 +1339,19 @@
 - **Key Technical Details:** Profile `rollup-integration` sets `spring.datasource.username=tenantpulse_app`, `spring.flyway.user=tenantpulse`, `app.redis.timeout-ms=50`, `rollup.enabled=false`. `@DynamicPropertySource` overrides datasource/Flyway/Redis URLs and `rollup.enabled=false`. Both `PostgresTestcontainer` and `RedisTestcontainer` start statically; `@BeforeEach` runs `gate1-seed.sql` as superuser, truncates all three V2 tables, sets both tenants to `burst_capacity=100000, refill_per_sec=100000, monthly_quota=1000`, inserts a distinct Tenant B API key (`tp_live_TENANTB1_<secret>`, prefix `TENANTB1`, SHA-256 hash from `ApiKeyAuthFilter.hash`), evicts both limits-cache entries, and deletes both tenants' Redis burst/quota keys for the current UTC `YearMonth`. Tenant A key remains `tp_live_ABCD1234_abcdefghijklmnopqrstuvwxyz012345`. `runOnce()` is the deterministic rollup trigger. RLS audit reads `pg_class.relrowsecurity`/`relforcerowsecurity` via the runtime non-superuser pool. Rollups are read through `TenantTx` so RLS enforces isolation. No local Docker: the new CTE SQL in `RollupRepository.ROLLUP_SQL` executes against PostgreSQL 16 for the first time in CI.
 - **Open Issues / Pending Approval:** Gate 3 must be verified in GitHub Actions. If red, paste the exact log; no assertion will be weakened. Earlier unresolved items unchanged: `tenant_id` in `/admin/auth/login`, global key-prefix uniqueness, PDF library before `P4-T3`.
 - **Exact Next Task:** User pushes the local commit; green CI → mark `P3-T4` `[x]` and list the Phase 4 `P4-T1` manifest; red CI → diagnose from the pasted log. Do not start Phase 4 before green.
+
+---
+
+## Entry #037 — GATE 3 GREEN in CI; Phase 3 closed; P4-T1 manifest requested
+- **Timestamp:** 2026-12-08T17:24:09+05:30
+- **Task ID:** `P3-T4` closeout + `P4-T1` manifest request
+- **Status:** `DONE` (Gate 3 closeout); `P4-T1` awaiting user approval
+- **Scope / Summary:** User reported GitHub Actions `cd backend && ./mvnw verify` GREEN on `0d70a56`. Marked `P3-T4` `[x]` and Phase 3 closed in `buildplan.md`; presented the exact `P4-T1` file manifest below and stopped before writing SQL. No code changes in this step.
+- **Files Created:** None.
+- **Files Modified / Renamed:**
+  - `buildplan.md` — `P3-T4` `[~]` → `[x]` with the green-CI result; header Active/Last/Current/Next advanced to `P4-T1` awaiting approval.
+  - `taskLedger.md` — this appended entry.
+- **Commands / Results:** User-supplied result: "ok green it is". No local Maven command run in this step.
+- **Key Technical Details:** Gate 3 validated by Failsafe `UsageIngestionIT` on `ubuntu-latest` with Docker; the V2 `pending_rollup_tenants()` SECURITY DEFINER helper and the one-statement UTC rollup CTE both executed successfully against PostgreSQL 16 in CI. Phase 3 deliverables all committed: `50c6c8a` (V2 schema), `97e1065` (ingestion), `6d915d6` (worker + explorer), `0d70a56` (Gate 3 suite).
+- **Open Issues / Pending Approval:** `P4-T1` manifest must be approved before code. Earlier unresolved items unchanged: `tenant_id` in `/admin/auth/login`, global key-prefix uniqueness, PDF library before `P4-T3`.
+- **Exact Next Task:** Await approval of the `P4-T1` manifest; write only the listed SQL migration; run local `./mvnw -B test-compile test`; log result; do not begin `P4-T2`.

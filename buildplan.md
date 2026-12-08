@@ -1,12 +1,12 @@
 # Build Plan & Live Status — `tenantpulse` (Backend & Ops)
 
 ## Current State (Update After Every Task)
-- **Active Phase:** Phase 3 — Idempotent Usage Ingestion & Rollups
-- **Commit Task:** none — no commits after `7962030` (documentation only).
-- **Last Completed Task:** `P3-T4` implementation — Gate 3 Testcontainers suite written and compiled locally; 44 unit tests green. CI verification pending.
-- **Current Task:** `P3-T4` (`[~]` IN_PROGRESS — awaiting CI green; no Phase 4 work)
-- **Blockers:** None locally. No local Docker, so `UsageIngestionIT` cannot execute here; Gate 3 must run in GitHub Actions. Earlier unresolved spec questions remain: `tenant_id` in `/admin/auth/login`, global key-prefix uniqueness, PDF library before `P4-T3`.
-- **Next Action for Incoming Agent:** User pushes the local commit; on GitHub Actions `cd backend && ./mvnw verify` green, mark `P3-T4` `[x]` and list the Phase 4 `P4-T1` manifest. If red, paste the exact log and stop — do not weaken any assertion.
+- **Active Phase:** Phase 4 — Double-Entry Ledger & Billing Engine
+- **Commit Task:** none — no commits after `0d70a56`.
+- **Last Completed Task:** `P3-T4` / GATE 3 GREEN in GitHub Actions (user-reported on `0d70a56`); Phase 3 closed.
+- **Current Task:** `P4-T1` (NOT_STARTED — exact file manifest awaiting user approval)
+- **Blockers:** None. Earlier unresolved spec questions remain: `tenant_id` in `/admin/auth/login`, global key-prefix uniqueness, and PDF library choice before `P4-T3`.
+- **Next Action for Incoming Agent:** Await approval of the `P4-T1` manifest below; write only the approved V3 SQL migration, then run `./mvnw -B test-compile test` and log the result. Do not start `P4-T2`.
 
 ---
 
@@ -29,7 +29,7 @@
 - [x] `P3-T1` Write `V2__usage_events.sql` (`usage_events` with `UNIQUE (tenant_id, idempotency_key)`, partial unrolled index, `rolled_up_at`, quantity checks, `usage_rollups_hourly`/`daily` composite PKs, RLS + grants).
 - [x] `P3-T2` Implement `POST /v1/events` (max 500 batch, single multi-row `INSERT ... ON CONFLICT DO NOTHING RETURNING id`) and `GET /v1/usage/summary` (UTC period, `COALESCE`, clamped remaining quota).
 - [x] `P3-T3` Implement virtual-thread `RollupWorker` (`V2_1` definer tenant discovery, one-statement `FOR UPDATE SKIP LOCKED LIMIT 5000` + UTC rollups + `rolled_up_at` stamping, `runOnce()`, `ROLLUP_INTERVAL_MS`/`ROLLUP_ENABLED`) + `/admin/usage/events|rollups` with RBAC and 400 validation envelope.
-- [~] `P3-T4` **GATE 3:** `[~]` awaiting CI green. `UsageIngestionIT` (6 ITs) covers non-superuser + V2 RLS audit, exact duplicate counts within/across batches, no double-count on repeat `runOnce()`, late-event UTC absorption, per-tenant idempotency scope, tenant-isolated rollups + summary, and admin usage endpoints. Local `./mvnw -B test-compile test`: 44 unit tests green, zero Docker.
+- [x] `P3-T4` **GATE 3:** GREEN in GitHub Actions on `0d70a56` (user-reported). 6 `UsageIngestionIT` tests passed: non-superuser + V2 RLS audit, exact duplicate counts within/across batches, no double-count on repeat `runOnce()`, late-event UTC absorption, per-tenant idempotency scope, tenant-isolated rollups + summary, and admin usage endpoints. Local `./mvnw -B test-compile test`: 44 unit tests green, zero Docker.
 
 ## Phase 4: Double-Entry Ledger & Billing Engine
 - [ ] `P4-T1` Write `V3__billing_ledger.sql` (`accounts`, `journal_entries`, `ledger_lines`, `pricing_plans`, `invoices`, immutability triggers + RLS).
