@@ -1620,3 +1620,19 @@
 - **Key Technical Details:** Read-only local verification: plain `ObjectMapper` threw `UnrecognizedPropertyException` on `account_type`; `Jackson2ObjectMapperBuilder.build()` reported `FAIL_ON_UNKNOWN_PROPERTIES=false` and bound the body with `accountType=null`; `List.of("ASSET","REVENUE","LIABILITY").contains(null)` threw `java.lang.NullPointerException`. These three facts fully explain the 500. `@JsonAlias` accepts both the spec-named `account_type` and camelCase; the explicit null guard preserves the approved `400 INVALID_ACCOUNT` ErrorEnvelope. SQL column/enum cast, `TenantTx` context, `RETURNING id` mapping, and RLS were ruled out because other passing ITs exercise those paths.
 - **Open Issues / Pending Approval:** Gate 4 must be verified in GitHub Actions. If red, paste the exact log; no assertion will be weakened. Earlier unresolved items unchanged: `tenant_id` in `/admin/auth/login`, global key-prefix uniqueness.
 - **Exact Next Task:** User pushes and re-runs `cd backend && ./mvnw verify`; green â†’ mark `P4-T4` `[x]` and list the Phase 5 `P5-T1` manifest; red â†’ diagnose from exact log and stop.
+
+---
+
+## Entry #048 — GATE 4 GREEN; Phase 4 closed; Phase 5 not started
+- **Timestamp:** 2026-12-08T19:41:30+05:30
+- **Task ID:** `P4-T4` closeout
+- **Status:** `DONE` (Gate 4 closeout); no Phase 5 work
+- **Scope / Summary:** User reported GitHub Actions `cd backend && ./mvnw verify` GREEN on `5c6c23f` (29/29 ITs). Marked `P4-T4` `[x]` and Phase 4 complete in `buildplan.md`. Per the user's explicit instruction, no Phase 5 manifest was presented and no Phase 5 code was written.
+- **Files Created:** None.
+- **Files Modified / Renamed:**
+  - `buildplan.md` — `P4-T4` `[~]` -> `[x]` with green-CI result; header Active/Current/Blockers/Next updated to await the user's instruction before any Phase 5 work.
+  - `taskLedger.md` — this appended entry.
+- **Commands / Results:** User-supplied result: "just know thats its alll green". No local Maven command run in this step.
+- **Key Technical Details:** Phase 4 deliverables all committed: `5f57495` (V3 schema), `5631d28` (ledger service/accounts), `5b57bbe` (pricing/invoices/PDF), `2764055` (Gate 4 suite), `53731f7` (rollup truncation fixture), `ef1b61f` (Bearer prefix), `5c6c23f` (account_type alias + null guard). No assertion weakened at any point.
+- **Open Issues / Pending Approval:** None blocking. Earlier unresolved items unchanged: `tenant_id` in `/admin/auth/login`, global key-prefix uniqueness.
+- **Exact Next Task:** Wait for the user to explicitly ask for Phase 5. Only then list the `P5-T1` manifest and stop for approval.
