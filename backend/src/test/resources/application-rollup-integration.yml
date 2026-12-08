@@ -1,0 +1,19 @@
+spring:
+  datasource:
+    username: tenantpulse_app
+    password: tenantpulse
+  flyway:
+    enabled: true
+    user: tenantpulse
+    password: tenantpulse
+    locations: classpath:db/migration
+
+app:
+  redis:
+    url: redis://redis:6379
+    timeout-ms: 50
+
+# Gate 3 drives rollups deterministically via RollupWorker.runOnce().
+rollup:
+  enabled: false
+  interval-ms: 60000

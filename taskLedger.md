@@ -1312,3 +1312,30 @@
 - **Key Technical Details:** `RateLimiterIT.java:157` assertion remains verbatim `p95Nanos < 2_000_000L`; no Lua, filter, or measurement change was made. `P3-T3` deliverables already committed at `6d915d6`: `V2_1__rollup_helpers.sql`, `RollupRepository.java`, `RollupWorker.java`, `UsageController.java`, `RollupWorkerUnitTest.java`, `UsageControllerUnitTest.java`; 44 local unit tests green and all CI ITs green on the re-run.
 - **Open Issues / Pending Approval:** `P3-T4` manifest must be approved before code. Earlier unresolved items unchanged: `tenant_id` in `/admin/auth/login`, global key-prefix uniqueness, PDF library before `P4-T3`.
 - **Exact Next Task:** Await approval of the `P3-T4` manifest; write only approved Gate 3 Testcontainers files; run local `./mvnw -B test-compile test`; do not begin Phase 4.
+
+---
+
+## Entry #036 — `P3-T4` implementation DONE (Gate 3 suite written, `[~]` awaiting CI)
+- **Timestamp:** 2026-12-08T17:14:57+05:30
+- **Task ID:** `P3-T4`
+- **Status:** `[~]` IN_PROGRESS — implementation complete; CI gate pending
+- **Scope / Summary:** Approved Gate 3 Testcontainers suite written with both requested extra assertions: non-superuser/V2 RLS audit and cross-tenant reuse of the same `idempotency_key`. Added 6 ITs covering exact duplicate counts, no double-count on repeat `runOnce()`, late-event UTC absorption, tenant-isolated rollups + summary, and admin usage endpoints for a VIEWER JWT. Local `./mvnw.cmd -B test-compile test` passed 44 unit tests with zero Docker and compiled `UsageIngestionIT`. No dependency, production code, or schema change.
+- **Exact Files Created:**
+  - `backend/src/test/resources/application-rollup-integration.yml`
+  - `backend/src/test/java/com/tenantpulse/ingestion/UsageIngestionIT.java`
+- **Files Modified / Renamed:**
+  - `buildplan.md` — `P3-T4` `[ ]` → `[~]`; header Current Task/Next Action updated to await CI.
+  - `taskLedger.md` — this appended entry.
+- **Commands / Results (verbatim tail):**
+  ```
+  $env:JAVA_HOME='C:\Program Files\Eclipse Adoptium\jdk-21.0.7.6-hotspot'; .\mvnw.cmd -B test-compile test 2>&1 | Select-Object -Last 25; Write-Output "EXIT=$LASTEXITCODE"
+
+  [INFO] Tests run: 44, Failures: 0, Errors: 0, Skipped: 0
+  [INFO] BUILD SUCCESS
+  [INFO] Total time:  18.446 s
+  [INFO] Finished at: 2026-12-08T17:14:33+05:30
+  EXIT=0
+  ```
+- **Key Technical Details:** Profile `rollup-integration` sets `spring.datasource.username=tenantpulse_app`, `spring.flyway.user=tenantpulse`, `app.redis.timeout-ms=50`, `rollup.enabled=false`. `@DynamicPropertySource` overrides datasource/Flyway/Redis URLs and `rollup.enabled=false`. Both `PostgresTestcontainer` and `RedisTestcontainer` start statically; `@BeforeEach` runs `gate1-seed.sql` as superuser, truncates all three V2 tables, sets both tenants to `burst_capacity=100000, refill_per_sec=100000, monthly_quota=1000`, inserts a distinct Tenant B API key (`tp_live_TENANTB1_<secret>`, prefix `TENANTB1`, SHA-256 hash from `ApiKeyAuthFilter.hash`), evicts both limits-cache entries, and deletes both tenants' Redis burst/quota keys for the current UTC `YearMonth`. Tenant A key remains `tp_live_ABCD1234_abcdefghijklmnopqrstuvwxyz012345`. `runOnce()` is the deterministic rollup trigger. RLS audit reads `pg_class.relrowsecurity`/`relforcerowsecurity` via the runtime non-superuser pool. Rollups are read through `TenantTx` so RLS enforces isolation. No local Docker: the new CTE SQL in `RollupRepository.ROLLUP_SQL` executes against PostgreSQL 16 for the first time in CI.
+- **Open Issues / Pending Approval:** Gate 3 must be verified in GitHub Actions. If red, paste the exact log; no assertion will be weakened. Earlier unresolved items unchanged: `tenant_id` in `/admin/auth/login`, global key-prefix uniqueness, PDF library before `P4-T3`.
+- **Exact Next Task:** User pushes the local commit; green CI → mark `P3-T4` `[x]` and list the Phase 4 `P4-T1` manifest; red CI → diagnose from the pasted log. Do not start Phase 4 before green.
