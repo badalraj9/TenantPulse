@@ -1636,3 +1636,33 @@
 - **Key Technical Details:** Phase 4 deliverables all committed: `5f57495` (V3 schema), `5631d28` (ledger service/accounts), `5b57bbe` (pricing/invoices/PDF), `2764055` (Gate 4 suite), `53731f7` (rollup truncation fixture), `ef1b61f` (Bearer prefix), `5c6c23f` (account_type alias + null guard). No assertion weakened at any point.
 - **Open Issues / Pending Approval:** None blocking. Earlier unresolved items unchanged: `tenant_id` in `/admin/auth/login`, global key-prefix uniqueness.
 - **Exact Next Task:** Wait for the user to explicitly ask for Phase 5. Only then list the `P5-T1` manifest and stop for approval.
+
+---
+
+## Entry #049 — `P5-T1` V4 webhooks/outbox/DLQ schema + RLS verification
+- **Timestamp:** 2026-12-08T19:52:51+05:30
+- **Task ID:** `P5-T1`
+- **Status:** `[x]` DONE (schema + local verification; CI gate is `P5-T4`)
+- **Scope / Summary:** Approved manifest implemented: `V4__webhooks_outbox.sql` creating the three Phase 5 tables with all four user-specified Postgres guardrails, a Postgres-only Testcontainers RLS audit IT, and a dedicated test profile. No new dependencies (AES-256-GCM, HMAC-SHA256, `java.net.http.HttpClient` are all JDK 21). No assertion weakened.
+- **Files Created:**
+  - `backend/src/main/resources/db/migration/V4__webhooks_outbox.sql`
+  - `backend/src/test/java/com/tenantpulse/webhook/WebhooksOutboxRlsIT.java`
+  - `backend/src/test/resources/application-webhook-integration.yml`
+- **Files Modified / Renamed:**
+  - `buildplan.md` — header Active Phase -> Phase 5, `P5-T1` `[ ]` -> `[x]`, Current Task -> `P5-T2` (manifest pending approval).
+  - `taskLedger.md` — this appended entry.
+- **Commands / Results (verbatim tail):**
+  ```
+  $env:JAVA_HOME='C:\Program Files\Eclipse Adoptium\jdk-21.0.7.6-hotspot'; .\mvnw.cmd -B test-compile test 2>&1 | Select-Object -Last 16; Write-Output "EXIT=$LASTEXITCODE"
+
+  [INFO] Results:
+  [INFO] Tests run: 74, Failures: 0, Errors: 0, Skipped: 0
+  [INFO] BUILD SUCCESS
+  [INFO] Total time:  16.163 s
+  [INFO] Finished at: 2026-12-08T19:52:46+05:30
+  EXIT=0
+  ```
+  `Get-Item backend/target/test-classes/com/tenantpulse/webhook/WebhooksOutboxRlsIT.class` -> exists (12911 bytes), confirming the IT compiled.
+- **Key Technical Details:** Migration V4: `webhook_endpoints (id, tenant_id, url, signing_secret_enc TEXT NOT NULL, active, created_at)` with `UNIQUE (tenant_id, url)` and partial index `(tenant_id) WHERE active = true`; `outbox_events (id, tenant_id, event_type, payload_json JSONB NOT NULL, status, attempt_count, next_attempt_at, created_at, delivered_at)` with `CHECK (status IN ('PENDING','DELIVERED','DEAD_LETTERED'))`, `CHECK (attempt_count >= 0)`, partial indexes `(tenant_id, next_attempt_at)` and `(next_attempt_at)` where `status = 'PENDING'`; `webhook_dlq (id, tenant_id, outbox_event_id, endpoint_id, payload_json JSONB NOT NULL, last_http_status, response_snippet, last_error, status, failed_at)` with `CHECK (status IN ('PENDING','REPLAYED'))`, FKs to outbox_events/webhook_endpoints, index `(tenant_id, status, failed_at DESC)`. All three: FK `tenant_id -> tenants(id)`, ENABLE + FORCE RLS with fail-closed `NULLIF(current_setting('app.current_tenant_id', true), '')::uuid` policy, GRANT SELECT/INSERT/UPDATE/DELETE to `tenantpulse_app`. `WebhooksOutboxRlsIT` uses `@ActiveProfiles("webhook-integration")`, `@Testcontainers`, static `PostgresTestcontainer.create()` started in a static block, `gate1-seed.sql` via superuser, deterministic UUIDs from `nameUUIDFromBytes`, and 3 tests: non-superuser + pg_class RLS audit (3 tables), cross-tenant unfiltered `SELECT id` returns only the current tenant's row for all three tables, and fail-closed (0 rows) without tenant context. Test profile mirrors `application-billing-integration.yml` with `rollup.enabled: false`, no Redis container. `V4_1__outbox_helpers.sql` (SECURITY DEFINER `pending_outbox_tenants()` returning only `TABLE(tenant_id UUID)`) is explicitly deferred to `P5-T2`.
+- **Open Issues / Pending Approval:** `P5-T2` manifest listed and awaiting approval. Gate 5 (full failing-receiver -> retries -> DLQ -> edit -> replay -> 200) is `P5-T4` and must run in GitHub Actions. Earlier unresolved items unchanged: `tenant_id` in `/admin/auth/login`, global key-prefix uniqueness.
+- **Exact Next Task:** On approval, implement `P5-T2`: `V4_1__outbox_helpers.sql`, `SecretCipher` (AES-256-GCM), `HmacSigner` (HMAC-SHA256), and virtual-thread `WebhookDispatcher` with 5 jittered retries; run local `./mvnw -B test-compile test`; append handoff; commit; then list the `P5-T3` manifest and stop.

@@ -1,12 +1,12 @@
 # Build Plan & Live Status — `tenantpulse` (Backend & Ops)
 
 ## Current State (Update After Every Task)
-- **Active Phase:** Phase 4 — Double-Entry Ledger & Billing Engine (COMPLETE — Gate 4 green; Phase 5 not started)
-- **Commit Task:** none — no commits after `5c6c23f`.
-- **Last Completed Task:** `P4-T4` / GATE 4 GREEN in GitHub Actions on `5c6c23f` (user-reported); Phase 4 closed.
-- **Current Task:** none — awaiting the user's instruction to start Phase 5. Do not list a Phase 5 manifest or write code until asked.
+- **Active Phase:** Phase 5 — Transactional Outbox, Webhooks & DLQ
+- **Commit Task:** none — `P5-T1` committed locally with the handoff; awaiting push/CI with the rest of Phase 5.
+- **Last Completed Task:** `P5-T1` — `V4__webhooks_outbox.sql` (3 tables, constraints, indexes, ENABLE+FORCE RLS, grants) + `WebhooksOutboxRlsIT` + test profile; local `./mvnw -B test-compile test` green (74 unit tests, IT compiled).
+- **Current Task:** `P5-T1` (`[x]` DONE); next is `P5-T2` (manifest listed, awaiting approval).
 - **Blockers:** None. Earlier unresolved spec questions remain: `tenant_id` in `/admin/auth/login`, global key-prefix uniqueness.
-- **Next Action for Incoming Agent:** Wait for the user. When asked, list the Phase 5 `P5-T1` manifest and stop for approval; do not start Phase 5 unprompted.
+- **Next Action for Incoming Agent:** User approves the `P5-T2` manifest; then implement `V4_1__outbox_helpers.sql` + `SecretCipher` + `HmacSigner` + virtual-thread `WebhookDispatcher` with 5 jittered retries. Do not start `P5-T2` before approval.
 
 ---
 
@@ -38,7 +38,7 @@
 - [x] `P4-T4` **GATE 4:** GREEN in GitHub Actions on `5c6c23f` (user-reported; 29/29 ITs passed). Three targeted fixes along the way: truncate `usage_rollups_daily` between tests, send `Bearer ` prefix in `BillingIT.bearer()`, and bind `account_type` via `@JsonAlias` with a null guard. No assertion weakened.
 
 ## Phase 5: Transactional Outbox, Webhooks & DLQ
-- [ ] `P5-T1` Write `V4__webhooks_outbox.sql` (`webhook_endpoints`, `outbox_events`, `webhook_dlq` + RLS).
+- [x] `P5-T1` Write `V4__webhooks_outbox.sql` (`webhook_endpoints`, `outbox_events`, `webhook_dlq` + RLS). Constraints: `UNIQUE (tenant_id, url)`, status CHECKs, `attempt_count >= 0`, JSONB payloads, TEXT encrypted secret, FKs, partial claim/DLQ indexes, ENABLE+FORCE RLS + grants. Added `WebhooksOutboxRlsIT` (non-superuser, pg_class RLS audit, cross-tenant isolation, fail-closed) and `application-webhook-integration.yml`. Local `./mvnw -B test-compile test`: 74 unit tests green, IT compiled.
 - [ ] `P5-T2` Implement `SecretCipher` (AES-256-GCM), `HmacSigner` (`HMAC-SHA256`), and virtual-thread `WebhookDispatcher` (`SKIP LOCKED`, 5 jittered retries).
 - [ ] `P5-T3` Implement `/admin/webhooks/endpoints` and `/admin/webhooks/dlq` inspect, edit, and manual replay APIs.
 - [ ] `P5-T4` **GATE 5:** Testcontainers test simulating failing receiver -> 5 retries -> DLQ -> edit -> replay -> `200 OK` with verified signature.
