@@ -1,5 +1,6 @@
 package com.tenantpulse.admin;
 
+import com.fasterxml.jackson.annotation.JsonAlias;
 import com.tenantpulse.billing.AccountRepository;
 import com.tenantpulse.tenancy.RbacGuard;
 import com.tenantpulse.tenancy.RbacGuard.Role;
@@ -34,7 +35,7 @@ public class BillingAccountController {
     public ResponseEntity<?> create(HttpServletRequest request, @RequestBody AccountRequest body) {
         rbacGuard.requireRole(request, Role.OWNER, Role.ADMIN);
         if (body == null || isBlank(body.code()) || isBlank(body.name())
-                || !ACCOUNT_TYPES.contains(body.accountType())) {
+                || body.accountType() == null || !ACCOUNT_TYPES.contains(body.accountType())) {
             return ResponseEntity.badRequest().body(ErrorEnvelope.of(
                     "INVALID_ACCOUNT", "code, name and a valid account_type are required"));
         }
@@ -56,7 +57,8 @@ public class BillingAccountController {
         return value == null || value.isBlank();
     }
 
-    public record AccountRequest(String code, String name, String accountType) {
+    public record AccountRequest(String code, String name,
+                                 @JsonAlias("account_type") String accountType) {
     }
 
     public record AccountResponse(UUID id, String code, String name, String accountType) {

@@ -1594,3 +1594,29 @@
 - **Key Technical Details:** Root cause explains all six CI failures (every failing test used `bearer(...)`; the two passing tests used no JWT) and why `UsageIngestionIT` passed in the same run (it used `"Bearer " + jwt`). `JwtAuthFilter` requires `authorization.startsWith("Bearer ")`; `JwtService.issue`/`verify` were never at fault. Local `JwtServiceUnitTest` 4/4 was consistent with this.
 - **Open Issues / Pending Approval:** Gate 4 must be verified in GitHub Actions. If red, paste the exact log; no assertion will be weakened. Earlier unresolved items unchanged: `tenant_id` in `/admin/auth/login`, global key-prefix uniqueness.
 - **Exact Next Task:** User pushes and re-runs `cd backend && ./mvnw verify`; green → mark `P4-T4` `[x]` and list the Phase 5 `P5-T1` manifest; red → diagnose from exact log and stop.
+
+---
+
+## Entry #047 — `P4-T4` second root cause: `account_type` binding NPE → 500
+- **Timestamp:** 2026-12-08T19:29:38+05:30
+- **Task ID:** `P4-T4` 500 diagnosis
+- **Status:** `[~]` — approved fix applied; CI re-run pending
+- **Scope / Summary:** CI on `ef1b61f` ran 29 ITs with 28 passing; only `BillingIT.systemAccountsAndCustomAccountContract:179` failed (expected 201, got 500). Root cause verified locally with read-only experiments: the test sends `account_type`, but `AccountRequest` exposes `accountType`; Spring's ObjectMapper has `FAIL_ON_UNKNOWN_PROPERTIES=false`, so the field was ignored and `accountType` was null; `List.of(...).contains(null)` threw NPE; `GlobalExceptionHandler`'s catch-all mapped it to 500. User approved a one-file fix. No test, assertion, schema, or auth change.
+- **Files Created:** None.
+- **Files Modified / Renamed:**
+  - `backend/src/main/java/com/tenantpulse/admin/BillingAccountController.java` — import `com.fasterxml.jackson.annotation.JsonAlias`; add `body.accountType() == null` guard before `ACCOUNT_TYPES.contains(...)`; annotate `AccountRequest.accountType` with `@JsonAlias("account_type")`.
+  - `buildplan.md` — `P4-T4` blocker/fix summary updated; next action awaits CI re-run.
+  - `taskLedger.md` — this appended entry.
+- **Commands / Results (verbatim tail):**
+  ```
+  $env:JAVA_HOME='C:\Program Files\Eclipse Adoptium\jdk-21.0.7.6-hotspot'; .\mvnw.cmd -B test-compile test 2>&1 | Select-Object -Last 12; Write-Output "EXIT=$LASTEXITCODE"
+
+  [INFO] Tests run: 74, Failures: 0, Errors: 0, Skipped: 0
+  [INFO] BUILD SUCCESS
+  [INFO] Total time:  20.311 s
+  [INFO] Finished at: 2026-12-08T19:29:29+05:30
+  EXIT=0
+  ```
+- **Key Technical Details:** Read-only local verification: plain `ObjectMapper` threw `UnrecognizedPropertyException` on `account_type`; `Jackson2ObjectMapperBuilder.build()` reported `FAIL_ON_UNKNOWN_PROPERTIES=false` and bound the body with `accountType=null`; `List.of("ASSET","REVENUE","LIABILITY").contains(null)` threw `java.lang.NullPointerException`. These three facts fully explain the 500. `@JsonAlias` accepts both the spec-named `account_type` and camelCase; the explicit null guard preserves the approved `400 INVALID_ACCOUNT` ErrorEnvelope. SQL column/enum cast, `TenantTx` context, `RETURNING id` mapping, and RLS were ruled out because other passing ITs exercise those paths.
+- **Open Issues / Pending Approval:** Gate 4 must be verified in GitHub Actions. If red, paste the exact log; no assertion will be weakened. Earlier unresolved items unchanged: `tenant_id` in `/admin/auth/login`, global key-prefix uniqueness.
+- **Exact Next Task:** User pushes and re-runs `cd backend && ./mvnw verify`; green → mark `P4-T4` `[x]` and list the Phase 5 `P5-T1` manifest; red → diagnose from exact log and stop.

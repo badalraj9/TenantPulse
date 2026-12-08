@@ -3,9 +3,9 @@
 ## Current State (Update After Every Task)
 - **Active Phase:** Phase 4 — Double-Entry Ledger & Billing Engine
 - **Commit Task:** none — P4-T1 implementation uncommitted until the handoff commit is created.
-- **Last Completed Task:** `P4-T4` root cause found and fixed — `BillingIT.bearer()` now returns `"Bearer " + jwtService.issue(...)`; local `./mvnw -B test-compile test` green (74 tests).
+- **Last Completed Task:** `P4-T4` second root cause fixed — `BillingAccountController.AccountRequest.accountType` now accepts `account_type` via `@JsonAlias`, with an explicit null guard returning 400; local `./mvnw -B test-compile test` green (74 tests).
 - **Current Task:** `P4-T4` (`[~]` IN_PROGRESS — awaiting Gate 4 CI re-run)
-- **Blockers:** No local Docker. Prior 401s were caused by the test helper omitting the `Bearer ` prefix required by `JwtAuthFilter`; no production, auth, or assertion change was made. The failsafe report is no longer needed.
+- **Blockers:** No local Docker. Prior CI: 28/29 ITs passed; only `systemAccountsAndCustomAccountContract:179` failed (500 from NPE on `List.of(...).contains(null)` after `account_type` was ignored). No test, assertion, schema, or auth change made for this fix.
 - **Next Action for Incoming Agent:** User pushes and re-runs CI; green → mark `P4-T4` `[x]` and list the Phase 5 `P5-T1` manifest; red → diagnose from the exact log and stop. Earlier unresolved spec questions remain: `tenant_id` in `/admin/auth/login`, global key-prefix uniqueness.
 
 ---
@@ -35,7 +35,7 @@
 - [x] `P4-T1` Write `V3__billing_ledger.sql` (`accounts`, `journal_entries`, `ledger_lines` with tenant_id + one-sided CHECK, `pricing_plans`, `invoices` with period/total guards, immutability triggers, deferred SECURITY DEFINER balance check on both tables, SECURITY DEFINER system-account trigger + backfill, ENABLE + FORCE RLS + grants).
 - [x] `P4-T2` Implement `AccountRepository` (system-account lookup, custom create, referenced-account delete guard), pure-`long` `LedgerService` (`Math.addExact`, Java-side balance/line/tenant validation, `post` + `postInCurrentTx`), `POST /admin/billing/accounts` with RBAC/400/409/201, and unit tests.
 - [x] `P4-T3` Implement `PricingCalculator` (overflow-safe FLAT/TIERED/GRADUATED/OVERAGE), atomic `InvoiceService` (zero-total ledger skip, 409/404 mapping), deterministic `InvoicePdfRenderer` (OpenPDF 3.0.7, pinned dates + trailer ID), and `/admin/billing` ledger/invoices/generate/pdf endpoints with RBAC.
-- [~] `P4-T4` **GATE 4:** `[~]` awaiting CI re-run after two test-only fixes: TRUNCATE `usage_rollups_daily` between tests and add the missing `Bearer ` prefix in `BillingIT.bearer()`. No assertion weakened.
+- [~] `P4-T4` **GATE 4:** `[~]` awaiting CI re-run after three targeted fixes: TRUNCATE `usage_rollups_daily` between tests, `Bearer ` prefix in `BillingIT.bearer()`, and `@JsonAlias("account_type")` + null guard in `BillingAccountController`. No assertion weakened.
 
 ## Phase 5: Transactional Outbox, Webhooks & DLQ
 - [ ] `P5-T1` Write `V4__webhooks_outbox.sql` (`webhook_endpoints`, `outbox_events`, `webhook_dlq` + RLS).
