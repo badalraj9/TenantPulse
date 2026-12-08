@@ -1249,3 +1249,34 @@
 - **Key Technical Details:** `V2_1` defines `pending_rollup_tenants()` as `SECURITY DEFINER`, `SET search_path = public, pg_temp`, returning only `TABLE(tenant_id uuid)`, with `REVOKE ALL ... FROM PUBLIC` and `GRANT EXECUTE ... TO tenantpulse_app`. `RollupRepository.ROLLUP_SQL` is a single statement: `claimed AS MATERIALIZED (SELECT id, tenant_id, metric_name, quantity, date_trunc('hour', occurred_at AT TIME ZONE 'UTC') AT TIME ZONE 'UTC' AS bucket_hour, ... WHERE rolled_up_at IS NULL ORDER BY occurred_at, id LIMIT 5000 FOR UPDATE SKIP LOCKED)`, two `INSERT ... ON CONFLICT DO UPDATE SET total_quantity = table.total_quantity + EXCLUDED.total_quantity` CTEs with `SUM(quantity)::bigint`, then `UPDATE usage_events SET rolled_up_at = now() WHERE id IN (SELECT id FROM claimed) RETURNING id`. All buckets are UTC-independent of session timezone. `RollupWorker` uses `Thread.ofVirtual().name("tenantpulse-rollup")`, `ROLLUP_INTERVAL_MS` (default 60000), `ROLLUP_ENABLED` (default true); `runOnce()` catches per-tenant exceptions. `UsageController` exposes `GET /admin/usage/events` and `/admin/usage/rollups`; filters `metric_name`, `from`, `to` (half-open), `limit` 1–500 default 100, `granularity=hour|day` required for rollups; errors use `INVALID_USAGE_FILTER` via `ErrorEnvelope`; all queries run in `TenantTx`.
 - **Open Issues / Pending Approvals:** P3-T4 Gate 3 manifest must be approved before code. Earlier unresolved items unchanged: `tenant_id` in `/admin/auth/login`, global key-prefix uniqueness, PDF library before `P4-T3`. Gate 3 ITs must set `ROLLUP_ENABLED=false` and call `RollupWorker.runOnce()` deterministically; the new CTE SQL has only been validated locally (no Docker), so CI must confirm it executes on PostgreSQL 16.
 - **Exact Next Task:** Await approval of the P3-T4 manifest; write only approved Gate 3 Testcontainers files; run local `./mvnw -B test-compile test`; do not begin Phase 4.
+
+---
+
+## Entry #033 — `[!]` BLOCKED: Gate 2 latency regression in CI on `6d915d6`
+- **Timestamp:** 2026-12-08T17:06:42+05:30
+- **Task ID:** `P2-T4` (re-opened) / `P3-T4` paused
+- **Status:** `[!]` BLOCKED — user decision required
+- **Scope / Summary:** User pasted GitHub Actions output for `cd backend && ./mvnw verify` on local head `6d915d6`. Build FAILED: 15 tests run, 1 failure. The sole failure is the unchanged Gate 2 latency assertion `RateLimiterIT.p95LatencyUnderConcurrentLoadIsBelowTwoMilliseconds`: `p95 Redis Lua evaluation must stay below 2.0 ms under concurrent load, was 2.305693 ms`. `RateLimitFilterIT` still passed 3/3, including the paused-Redis `degraded-local` fallback. All Flyway migrations (V1, V2, V2.1) applied successfully. Per AGENTS.md §6.2, implementation stopped; no test, threshold, Lua script, or production code was changed in response.
+- **Files Created:** None.
+- **Files Modified / Renamed:**
+  - `buildplan.md` — `P2-T4` `[x]` → `[!]` RE-OPENED with the exact p95 failure; header Active/Current/Blockers/Next updated to the regression; `P3-T4` marked PAUSED.
+  - `taskLedger.md` — this appended entry.
+- **Commands / Results (verbatim failure excerpt from user-provided CI log):**
+  ```
+  Gate 2 limiter latency: p50=0.965 ms, p95=2.306 ms
+  [ERROR] Tests run: 5, Failures: 1, Errors: 0, Skipped: 0 -- in com.tenantpulse.ratelimit.RateLimiterIT
+  [ERROR] com.tenantpulse.ratelimit.RateLimiterIT.p95LatencyUnderConcurrentLoadIsBelowTwoMilliseconds -- Time elapsed: 0.560 s <<< FAILURE!
+  org.opentest4j.AssertionFailedError: p95 Redis Lua evaluation must stay below 2.0 ms under concurrent load, was 2.305693 ms ==> expected: <true> but was: <false>
+      at com.tenantpulse.ratelimit.RateLimiterIT.p95LatencyUnderConcurrentLoadIsBelowTwoMilliseconds(RateLimiterIT.java:157)
+  [INFO] Results:
+  [ERROR] Failures:
+  [ERROR]   RateLimiterIT.p95LatencyUnderConcurrentLoadIsBelowTwoMilliseconds:157 p95 Redis Lua evaluation must stay below 2.0 ms under concurrent load, was 2.305693 ms
+  [ERROR] Tests run: 15, Failures: 1, Errors: 0, Skipped: 0
+  [INFO] BUILD FAILURE
+  [INFO] Total time:  34.710 s
+  Error: Process completed with exit code 1.
+  ```
+  Also observed in the same log (context, not the failure): Flyway applied `1 - init tenancy rls`, `2 - usage events`, `2.1 - rollup helpers` successfully; `RateLimitFilterIT` 3/3 passed with expected `rate_limit_degraded` warnings from the paused-Redis test; a fresh `redis:7-alpine` container started at `15:36:54.795Z`, immediately before the measured latency block.
+- **Key Technical Details:** Current `RateLimiterIT.p95LatencyUnderConcurrentLoadIsBelowTwoMilliseconds` (lines 133–160) uses 500 sequential warmups, `runConcurrently(8, 50, ...)`, then measures `runConcurrently(8, 250, ...)` = 2000 samples, p50 index 999, p95 index 1899, assertion `p95Nanos < 2_000_000L`. This is byte-identical to the code that passed on `b3af0e6` (user-authored commit `84ce095` added EVALSHA hot path + NOSCRIPT recovery); no rate-limit production or test file changed in `50c6c8a`, `97e1065`, or `6d915d6`. Measured p95 across CI runs: 1.211 ms, 1.781 ms, 2.289 ms, and now 2.306 ms — suggesting shared-runner/Redis-container-startup variance rather than a deterministic regression. No local Docker daemon exists, so this cannot be reproduced locally.
+- **Open Issues / Pending Approval:** User must decide how to proceed with the flaky `< 2.0 ms` Gate 2 gate. Options requiring explicit approval before any change: (a) re-run CI unchanged to confirm flakiness; (b) approve a revised measurement protocol that still enforces the SRS < 2.0 ms budget (e.g., isolate measurement from container startup, pin runner affinity, or change warmup/sample strategy); (c) seek an SRS interpretation/decision on the latency gate. No assertion weakening is permitted without approval. Earlier unresolved items unchanged: `tenant_id` in `/admin/auth/login`, global key-prefix uniqueness, PDF library before `P4-T3`.
+- **Exact Next Task:** Await user decision. Do not start `P3-T4`; do not alter `RateLimiterIT` or rate-limit production code until the decision is recorded here and in `buildplan.md`.

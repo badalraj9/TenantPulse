@@ -1,12 +1,12 @@
 # Build Plan & Live Status — `tenantpulse` (Backend & Ops)
 
 ## Current State (Update After Every Task)
-- **Active Phase:** Phase 3 — Idempotent Usage Ingestion & Rollups
-- **Commit Task:** none — P3-T1 implementation is uncommitted until the handoff commit is created.
+- **Active Phase:** Phase 3 — Idempotent Usage Ingestion & Rollups (PAUSED on Gate 2 regression)
+- **Commit Task:** none — no commits after `6d915d6`.
 - **Last Completed Task:** `P3-T3` — `V2_1` definer-rights tenant discovery, virtual-thread `RollupWorker` with one-statement UTC claim/aggregate/stamp, and `/admin/usage/events|rollups`; local `./mvnw -B test-compile test` green (44 tests).
-- **Current Task:** `P3-T4` (NOT_STARTED — exact file manifest awaiting user approval)
-- **Blockers:** None. Earlier unresolved spec questions remain: `tenant_id` in `/admin/auth/login`, global key-prefix uniqueness, PDF library before `P4-T3`.
-- **Next Action for Incoming Agent:** Await user approval of the `P3-T4` manifest below; write only approved Gate 3 Testcontainers files, then run local `./mvnw -B test-compile test`. Do not start Phase 4.
+- **Current Task:** `P2-T4` (`[!]` RE-OPENED — Gate 2 latency regressed in GitHub Actions on `6d915d6`; user decision required)
+- **Blockers:** GitHub Actions `cd backend && ./mvnw verify` on `6d915d6` FAILED: 15 tests run, 1 failure — `RateLimiterIT.p95LatencyUnderConcurrentLoadIsBelowTwoMilliseconds`: p95 = 2.305693 ms vs the unchanged `< 2.0 ms` gate. Prior green on `b3af0e6` used identical test code (8 warmup workers × 50 + 8 measurement workers × 250 = 2000 samples, p95 index 1899) and no rate-limit production code changed afterward. No local Docker, so the failure cannot be reproduced locally. Per AGENTS.md §6.2, no test change, threshold change, or workaround attempted.
+- **Next Action for Incoming Agent:** Await the user's decision on the Gate 2 latency regression. Do not start `P3-T4`; do not weaken or replace the `< 2.0 ms` assertion without explicit approval.
 
 ---
 
@@ -23,13 +23,13 @@
 - [x] `P2-T1` Implement atomic Redis Lua script (burst token bucket + monthly quota) and `RedisLuaRateLimiter`.
 - [x] `P2-T2` Implement `RedisCircuitBreaker` (3 failures -> 15s open) and `LocalFallbackRateLimiter` (`ConcurrentHashMap` + `X-RateLimit-Mode: degraded-local`).
 - [x] `P2-T3` Wire `RateLimitFilter` with standard headers + `429` + `Retry-After` and `/admin/settings/limits`.
-- [x] `P2-T4` **GATE 2:** GREEN in GitHub Actions on `b3af0e6`. 14 ITs passed (user-reported): atomic burst/quota, deterministic Lua fields, p95 < 2.0 ms, headers/429/`Retry-After`, concurrent HTTP quota accuracy, and paused-Redis `degraded-local` fallback with breaker + warning log.
+- [!] `P2-T4` **GATE 2:** RE-OPENED. CI on `6d915d6` ran 15 tests with 1 failure: `RateLimiterIT.p95LatencyUnderConcurrentLoadIsBelowTwoMilliseconds` p95 = 2.305693 ms (gate < 2.0 ms). Previously GREEN on `b3af0e6` with identical latency-test code. Awaiting user decision; no test weakened.
 
 ## Phase 3: Idempotent Usage Ingestion & Rollups
 - [x] `P3-T1` Write `V2__usage_events.sql` (`usage_events` with `UNIQUE (tenant_id, idempotency_key)`, partial unrolled index, `rolled_up_at`, quantity checks, `usage_rollups_hourly`/`daily` composite PKs, RLS + grants).
 - [x] `P3-T2` Implement `POST /v1/events` (max 500 batch, single multi-row `INSERT ... ON CONFLICT DO NOTHING RETURNING id`) and `GET /v1/usage/summary` (UTC period, `COALESCE`, clamped remaining quota).
 - [x] `P3-T3` Implement virtual-thread `RollupWorker` (`V2_1` definer tenant discovery, one-statement `FOR UPDATE SKIP LOCKED LIMIT 5000` + UTC rollups + `rolled_up_at` stamping, `runOnce()`, `ROLLUP_INTERVAL_MS`/`ROLLUP_ENABLED`) + `/admin/usage/events|rollups` with RBAC and 400 validation envelope.
-- [ ] `P3-T4` **GATE 3:** Integration test confirming duplicate batches return exact counts and never double-count rollups.
+- [ ] `P3-T4` **GATE 3:** PAUSED — manifest awaits approval and a green CI. Integration test must confirm duplicate batches return exact counts and never double-count rollups.
 
 ## Phase 4: Double-Entry Ledger & Billing Engine
 - [ ] `P4-T1` Write `V3__billing_ledger.sql` (`accounts`, `journal_entries`, `ledger_lines`, `pricing_plans`, `invoices`, immutability triggers + RLS).
