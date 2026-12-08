@@ -1868,3 +1868,119 @@
 - **Validation / Limits:** 92 tests, 0 failures, 0 errors, 0 skipped, BUILD SUCCESS at 2026-12-08T20:20:07+05:30. No test rerun needed for documentation-only closeout. OutboxRepositoryIT compiled; no Docker/ITs executed locally; GitHub Actions verification pending.
 - **Key Technical Details / Open Issues:** Runtime/config/lease/crypto details unchanged from Entries #052/#054. No new dependencies or edits to V4 or specs. Next manifest uses current schema; replay fans out to all active tenant endpoints unless the user approves additional schema/dispatcher work for endpoint-specific routing.
 - **Exact Next Task:** P5-T3: STOP for user approval of the nine-file manifest in Entry #054 and final chat reply, including proposed endpoint PUT update route and replay-targeting semantics. User handles push; GitHub Actions command cd backend && ./mvnw verify. Do not implement P5-T3 before approval.
+
+---
+
+## Entry #056 — P5-T3 implementation written; missing test helper blocks compilation
+- **Timestamp:** 2026-12-08T20:36:59+05:30
+- **Task ID:** P5-T3
+- **Status:** [!] BLOCKED per AGENTS.md section 6.2. Production compiled; test compilation failed; no unit run/pass or completed integration compilation claimed. No commit or push.
+- **Scope / Authorization:** User approved all nine P5-T3 files, zero dependencies/schema changes, endpoint POST/GET/list/detail/PUT/DELETE, DLQ GET/list/detail/PUT payload edit/POST replay, all-active-endpoint fan-out, encrypted secret storage with optional preserve/rotate on PUT, snake/camel aliases, safe ErrorEnvelope mappings, strict read/write RBAC and atomic conditional replay.
+- **Exact Files Created:**
+  - backend/src/main/java/com/tenantpulse/webhook/WebhookEndpointRepository.java
+  - backend/src/main/java/com/tenantpulse/webhook/WebhookEndpointController.java
+  - backend/src/main/java/com/tenantpulse/webhook/DlqRepository.java
+  - backend/src/main/java/com/tenantpulse/webhook/DlqController.java
+  - backend/src/test/java/com/tenantpulse/webhook/WebhookEndpointControllerUnitTest.java
+  - backend/src/test/java/com/tenantpulse/webhook/DlqControllerUnitTest.java
+  - backend/src/test/java/com/tenantpulse/webhook/WebhookAdminIT.java
+- **Exact Files Modified:** buildplan.md; taskLedger.md (this append, preserving prior bytes). No other paths edited. No files deleted. No migration, dependency, dispatcher, existing test, frontend or locked-spec changes.
+- **Implementation Details:** Endpoint repository uses TenantTx and explicit JdbcClient SQL; response mapping selects only id/url/active/created_at. SecretCipher.encrypt runs before secret storage; omitted/null update secret preserves existing ciphertext through COALESCE. Active defaults true on create and is preserved if omitted on update. URL accepts http/https URI with host; malformed requests/IDs return safe 400; duplicate tenant URL 409; missing or cross-tenant IDs 404; referenced endpoint DELETE 409 preserves existing DLQ foreign-key history, successful deletion 204. DTO input signing_secret aliases signingSecret. No secret fields in endpoint response DTOs; database/parser messages are not returned.
+- **DLQ Details:** Tenant-scoped list/detail response includes current payload and failure metadata. PUT accepts native JSON under payload_json or payloadJson; absent payload/invalid request JSON ->400. Repository validates JSON including empty input/trailing-token rejection before transaction. JSON string values remain valid native JSON values, not raw encoded-document input. Edit uses WHERE id=? AND status='PENDING'. Replay atomically UPDATEs pending DLQ to REPLAYED RETURNING original outbox ID/current payload, reads original event_type within TenantTx, and inserts fresh PENDING outbox row with attempts=0,next_attempt_at=NOW(). Zero updated rows distinguish tenant-visible missing 404 vs replayed 409; rollback covers transition and insert. Existing dispatcher fan-out unchanged.
+- **RBAC:** GET list/detail routes allow OWNER/ADMIN/VIEWER. POST/PUT/DELETE/replay require OWNER/ADMIN. Controller unit tests use real RbacGuard with role request attributes; WebhookAdminIT uses actual JwtService-issued Bearer tokens and auth filters.
+- **Planned Verification Sources:** 12 endpoint controller unit tests and 9 DLQ/controller/JSON-validation unit tests; 9 real PostgreSQL WebhookAdminIT cases for storage/preserve/rotation, duplicate/missing/referenced deletes, role matrix, cross-tenant isolation, payload/event-type replay copying and repeat guards, 8 concurrent replay requests exactly one enqueue, transaction rollback, invalid requests and required auth. Test sources are not yet successfully compiled.
+- **Commands / Results:**
+  1. Initial git status --short and repository/instruction/schema/controller/test/config reads — exit 0; initial clean tree at ad29bb5.
+  2. git diff --check; git status --short — exit 0, no whitespace errors, only approved paths changed/new; line-ending warnings only.
+  3. Elevated approved command from backend:
+     $env:JAVA_HOME='C:\Program Files\Eclipse Adoptium\jdk-21.0.7.6-hotspot'; .\mvnw.cmd -B test-compile test
+     Exit 1. Verbatim:
+     [INFO] Compiling 41 source files with javac [debug parameters release 21] to target\classes
+     [INFO] Compiling 33 source files with javac [debug parameters release 21] to target\test-classes
+     [ERROR] COMPILATION ERROR :
+     [ERROR] /D:/Vacation/tenantpulse/backend/src/test/java/com/tenantpulse/webhook/DlqControllerUnitTest.java:[63,25] cannot find symbol
+       symbol:   method as(org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder,com.tenantpulse.tenancy.RbacGuard.Role)
+       location: class com.tenantpulse.webhook.DlqControllerUnitTest
+     Same exact missing-symbol error at [65,25], [78,29], [92,25], [101,21], [104,21], [111,25], [133,21], [136,21], [145,21], [146,21], [149,21], [154,21], [156,35].
+     [INFO] 14 errors
+     [INFO] BUILD FAILURE
+     [INFO] Total time:  6.757 s
+     [INFO] Finished at: 2026-12-08T20:35:52+05:30
+     Failed goal: org.apache.maven.plugins:maven-compiler-plugin:3.14.0:testCompile (default-testCompile).
+- **Exact Diagnosis / Proposed Correction (NOT APPLIED):** Agent omitted private helper as(MockHttpServletRequestBuilder request, Role role) from DlqControllerUnitTest.java, although 14 request constructions call it. Both types/imports already exist. Add only:
+  private static MockHttpServletRequestBuilder as(MockHttpServletRequestBuilder request, Role role) {
+      return request.requestAttr(RbacGuard.ROLE_ATTRIBUTE, role);
+  }
+  This is the same helper already present in WebhookEndpointControllerUnitTest; it supplies each test's chosen role, including VIEWER, to the real RbacGuard. No role hardcoding/bypass, assertions, expected values or production changes proposed.
+- **Key Environment / Limits:** Java 21.0.7.6; no port/env/role/migration changes from P5-T2. Existing webhook-integration profile disables automatic workers and supplies a test encryption key. No local Docker or Testcontainers execution. GitHub Actions cd backend && ./mvnw verify remains authoritative for ITs.
+- **Open Issues / Exact Next Task:** P5-T3: ask user approval for adding only the missing helper to DlqControllerUnitTest.java. Then apply and rerun the same elevated Maven command. After green only: update P5-T3 [x], Current Task P5-T4, append pass/commit notes, commit all nine approved paths, present P5-T4 Gate 5 manifest and STOP. Prior unresolved login tenant_id/global key-prefix questions remain unchanged. Do not advance or weaken tests.
+
+---
+
+## Entry #057 — P5-T3 PASS: helper corrected; 113/113 local unit tests
+- **Timestamp:** 2026-12-08T20:40:39+05:30
+- **Task ID:** P5-T3
+- **Status:** [x] DONE for implementation/local verification. Current Task P5-T4 [ ] awaiting manifest approval. No full Testcontainers Gate 5 pass claimed.
+- **Scope / Authorization:** User approved adding only missing as(MockHttpServletRequestBuilder, Role) in DlqControllerUnitTest.java, no assertion/expected-value/production edits. User requested local compile/unit pass, complete handoff, commit all approved P5-T3 work, exact P5-T4 manifest and STOP.
+- **Correction:** Added the private helper returning request.requestAttr(RbacGuard.ROLE_ATTRIBUTE, role), identical to the endpoint controller test helper. Role values are supplied by each test, including VIEWER; real RbacGuard still executes. No assertions, expected values, production or schema changes during this correction.
+- **Exact Files Edited During Correction/Closeout:** backend/src/test/java/com/tenantpulse/webhook/DlqControllerUnitTest.java; buildplan.md; taskLedger.md (append only).
+- **Full Approved P5-T3 Commit Manifest — Created:**
+  - backend/src/main/java/com/tenantpulse/webhook/WebhookEndpointRepository.java
+  - backend/src/main/java/com/tenantpulse/webhook/WebhookEndpointController.java
+  - backend/src/main/java/com/tenantpulse/webhook/DlqRepository.java
+  - backend/src/main/java/com/tenantpulse/webhook/DlqController.java
+  - backend/src/test/java/com/tenantpulse/webhook/WebhookEndpointControllerUnitTest.java
+  - backend/src/test/java/com/tenantpulse/webhook/DlqControllerUnitTest.java
+  - backend/src/test/java/com/tenantpulse/webhook/WebhookAdminIT.java
+- **Full Approved P5-T3 Commit Manifest — Modified:** buildplan.md; taskLedger.md.
+- **Deleted / Unapproved Changes:** None. Zero dependencies/schema changes; no existing runtime classes, dispatcher, migrations, locked specs, frontend or other tests changed.
+- **Implemented API Contract:**
+  - POST /admin/webhooks/endpoints ->201; GET collection ->200 endpoints wrapper; GET /{id} ->200; PUT /{id} ->200; DELETE /{id} ->204. Referenced endpoint delete ->409 (existing DLQ FK retained), missing/cross-tenant ID ->404, duplicate (tenant_id,url) ->409, invalid URI/body/ID ->400 ErrorEnvelope.
+  - Request signing_secret/signingSecret alias; create requires nonblank signing secret, default active=true. PUT null/omitted secret preserves ciphertext, provided nonblank secret is re-encrypted; omitted active preserves existing value. URL is required http/https with a host. Responses contain metadata only (id,url,active,createdAt), never plaintext/encrypted signing secret.
+  - GET /admin/webhooks/dlq ->200 entries wrapper; GET /{id} ->200; PUT /{id} payload edit ->200; POST /{id}/replay ->201 with new outboxEventId and PENDING status.
+  - payload_json/payloadJson alias accepts a native JSON value. Missing payload/invalid JSON ->400; repository also rejects empty or trailing-token raw JSON. Replayed rows reject edit/replay ->409. Missing/cross-tenant entries ->404.
+  - Replay uses one TenantTx: UPDATE webhook_dlq WHERE id=? AND status='PENDING' SET status='REPLAYED' RETURNING current payload/original outbox reference, then lookup original event_type and INSERT fresh PENDING outbox (attempt_count=0,next_attempt_at=NOW()). Conditional update prevents concurrent double enqueue. All-active-tenant-endpoint fan-out is unchanged and explicitly approved.
+  - GET routes allow OWNER/ADMIN/VIEWER. All mutations require OWNER/ADMIN; VIEWER ->403. Existing JWT auth remains unchanged.
+- **Commands / Verbatim Results:**
+  1. Initial git status, helper test tail and buildplan reads — exit 0; only existing approved P5-T3 paths changed/new.
+  2. Before/after SHA-256 command: Get-FileHash -Algorithm SHA256 -Path backend/src/main/java/com/tenantpulse/webhook/*.java,backend/src/main/resources/db/migration/*.sql | Select-Object Path,Hash | ConvertTo-Json -Compress — exit 0 both times; exact outputs equal. productionAndMigrationHashesUnchanged: true.
+  3. Elevated approved command from backend:
+     $env:JAVA_HOME='C:\Program Files\Eclipse Adoptium\jdk-21.0.7.6-hotspot'; .\mvnw.cmd -B test-compile test
+     Exit 0. Verbatim:
+     [INFO] Compiling 33 source files with javac [debug parameters release 21] to target\test-classes
+     [INFO] Tests run: 9, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.900 s -- in com.tenantpulse.webhook.DlqControllerUnitTest
+     [INFO] Tests run: 12, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.196 s -- in com.tenantpulse.webhook.WebhookEndpointControllerUnitTest
+     [INFO] Tests run: 113, Failures: 0, Errors: 0, Skipped: 0
+     [INFO] BUILD SUCCESS
+     [INFO] Total time:  11.594 s
+     [INFO] Finished at: 2026-12-08T20:38:30+05:30
+  4. Test-Path -LiteralPath backend/target/test-classes/com/tenantpulse/webhook/WebhookAdminIT.class -PathType Leaf -> True; compiled class confirmed. New unit Surefire report reads exit 0 and confirm 9+12 tests green.
+  5. Read .github/workflows/ci.yml, WebhookDispatcher.java and application-webhook-integration.yml — exit 0; confirms automatic Failsafe discovery via existing GitHub Actions ./mvnw verify, public dispatchOnce() and existing disabled scheduler/1ms test backoff.
+- **Verification Limits:** 113 unit tests passed with no skips. WebhookAdminIT (9 real PostgreSQL tests) compiled but not run locally. Testcontainers/real HTTP integration execution remains GitHub Actions only. No local Docker command run; no assertion weakened. Existing negative-path log warnings/errors are expected passing-test output.
+- **Key Technical Details:** Java 21.0.7.6. Runtime role tenantpulse_app and TenantTx/RLS enforcement reused. No port/env/migration changes. P5-T2 encryption/startup key/lease/timing controls unchanged. Existing webhook-integration profile disables automatic dispatch/rollup and sets base-backoff-ms=1.
+- **P5-T4 Proposed Exact Manifest — Create (NOT AUTHORIZED YET):**
+  - backend/src/test/java/com/tenantpulse/webhook/WebhookDeliveryIT.java — Gate 5 real PostgreSQL Testcontainers + actual HTTP delivery. Exercise exactly five failed sends -> DEAD_LETTERED/PENDING DLQ, inspect/edit via authenticated admin APIs, replay -> fresh outbox row -> HTTP 200/DELIVERED. Independently verify HMAC against the exact received UTF-8 body and event-ID header. Assert bounded failure metadata, no sixth exhausted-event send, edited-payload delivery, repeat replay/edit 409, and approved fan-out/tenant isolation.
+  - backend/src/test/java/com/tenantpulse/support/WebhookTestReceiver.java — JDK HttpServer fixture on ephemeral loopback ports, configurable success/failure responses and thread-safe capture of raw bodies/headers/counts; clean shutdown.
+- **P5-T4 Proposed Exact Manifest — Modify (NOT AUTHORIZED YET):** buildplan.md; taskLedger.md.
+- **P5-T4 Scope / Verification:** Zero new dependencies (no WireMock), schema changes or runtime edits. Reuse existing webhook-integration profile and PostgresTestcontainer. Drive dispatchOnce() deterministically with test backoff and controlled due timestamps; no sleeps or relaxed assertions. Existing GitHub Actions cd backend && ./mvnw verify discovers *IT automatically; no workflow change needed. Local ./mvnw -B test-compile test compiles gate sources and runs unit tests only. Do not mark Gate 5 green until GitHub Actions actually passes.
+- **Open Issues / Exact Next Task:** Create user-requested local P5-T3 commit containing exactly the nine paths above, then STOP on P5-T4 manifest approval. User handles push; CI authoritative verification pending. Prior unresolved login tenant_id and global key-prefix questions unchanged. No P5-T4 code or Phase 6 work.
+
+---
+
+## Entry #058 — P5-T3 commit closeout; STOP for P5-T4 manifest approval
+- **Timestamp:** 2026-12-08T20:42:00+05:30
+- **Task ID:** P5-T3 commit closeout
+- **Status:** [x] DONE; P5-T4 [ ] NOT_STARTED.
+- **Scope / Summary:** Created the user-requested local commit with exactly the approved nine P5-T3 paths after 113/113 passing unit tests and successful WebhookAdminIT compilation. No push or Gate 5 implementation.
+- **Exact Files Modified During Commit Closeout:** buildplan.md (commit status completed); taskLedger.md (this append). No created/deleted files during this closeout. Full implementation manifest is in Entry #057.
+- **Commands / Verbatim Results:**
+  1. git diff --check — exit 0 (line-ending warnings only).
+  2. git add -- backend/src/main/java/com/tenantpulse/webhook/WebhookEndpointRepository.java backend/src/main/java/com/tenantpulse/webhook/WebhookEndpointController.java backend/src/main/java/com/tenantpulse/webhook/DlqRepository.java backend/src/main/java/com/tenantpulse/webhook/DlqController.java backend/src/test/java/com/tenantpulse/webhook/WebhookEndpointControllerUnitTest.java backend/src/test/java/com/tenantpulse/webhook/DlqControllerUnitTest.java backend/src/test/java/com/tenantpulse/webhook/WebhookAdminIT.java buildplan.md taskLedger.md — exit 0.
+  3. git diff --cached --name-only — exit 0; stagedManifestMatches: true (exactly the nine approved paths).
+  4. git commit -m "feat(webhook): add endpoint and DLQ admin APIs" — exit 0:
+     [master b324e3f] feat(webhook): add endpoint and DLQ admin APIs
+      9 files changed, 1299 insertions(+), 7 deletions(-)
+  5. Initial b324e3f is being amended with these completion notes only: git add -- buildplan.md taskLedger.md; git commit --amend --no-edit. Use git log -1 --oneline for final ID and git status --short for clean-tree verification.
+- **Verification / Limits:** Local .\mvnw.cmd -B test-compile test passed 113 tests, 0 failures/errors/skips, BUILD SUCCESS at 2026-12-08T20:38:30+05:30. WebhookAdminIT.class exists. No additional tests needed for documentation-only closeout. No Docker/IT execution locally; GitHub Actions verification pending.
+- **Key Technical Details / Open Issues:** No port/env/role/migration/dependency changes; runtime and API details in Entry #057. Existing ledger bytes preserved without encoding repair. Prior login tenant_id/key-prefix questions remain unchanged.
+- **Exact Next Task:** P5-T4: WAIT for user approval of the four-file Gate 5 manifest: create backend/src/test/java/com/tenantpulse/webhook/WebhookDeliveryIT.java and backend/src/test/java/com/tenantpulse/support/WebhookTestReceiver.java; modify buildplan.md and taskLedger.md. Real PostgreSQL Testcontainers plus JDK loopback HTTP; independent raw-body HMAC verification; exactly five failed sends -> DLQ -> authenticated inspect/edit/replay -> HTTP 200; fan-out/tenant isolation and repeat replay protection. Zero new dependencies/schema/runtime/workflow changes proposed. Existing test profile and CI discovery suffice. After approval, local compile/unit command stays .\mvnw.cmd -B test-compile test; authoritative integration command in GitHub Actions is cd backend && ./mvnw verify. Do not start Phase 6 before Gate 5 green.
