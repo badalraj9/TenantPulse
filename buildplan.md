@@ -3,10 +3,10 @@
 ## Current State (Update After Every Task)
 - **Active Phase:** Phase 4 — Double-Entry Ledger & Billing Engine
 - **Commit Task:** none — P4-T1 implementation uncommitted until the handoff commit is created.
-- **Last Completed Task:** `P4-T4` implementation compiled locally (74 unit tests green), but Gate 4 CI is RED.
-- **Current Task:** `P4-T4` (`[!]` BLOCKED — Gate 4 CI red; user decision required)
-- **Blockers:** GitHub Actions `cd backend && ./mvnw verify` on `2764055`: 29 ITs run, 1 failure + 7 errors. (a) `BillingIT.seed:139` — `duplicate key value violates unique constraint "usage_rollups_daily_pkey"` for `(tenant A, api.calls, 2026-12-01 00:00:00+00)`, 7 tests errored in `@BeforeEach`; the TRUNCATE list omits `usage_rollups_daily`. (b) `BillingIT.missingPlanReturnsNotFound:250` — `Status expected:<404> but was:<401>`; cause not yet determined. No local Docker. Per AGENTS.md §6.2, no test or production file has been changed in response.
-- **Next Action for Incoming Agent:** Await user decision/approval on the two fixes. Do not start Phase 5 and do not weaken any assertion. Earlier unresolved spec questions remain: `tenant_id` in `/admin/auth/login`, global key-prefix uniqueness.
+- **Last Completed Task:** `P4-T4` fixture correction — `usage_rollups_daily` added to `@BeforeEach` TRUNCATE; local `./mvnw -B test-compile test` green (74 tests).
+- **Current Task:** `P4-T4` (`[~]` IN_PROGRESS — fixture fix applied; awaiting CI re-run)
+- **Blockers:** No local Docker. Prior CI on `2764055` had 7 seed errors (fixed) and one unresolved `missingPlanReturnsNotFound` 401-vs-404. If the 401 persists after the re-run, the exact `target/failsafe-reports/com.tenantpulse.billing.BillingIT.txt` excerpt is required before any further change. No assertion weakened.
+- **Next Action for Incoming Agent:** User pushes and re-runs CI; green → mark `P4-T4` `[x]` and list the Phase 5 `P5-T1` manifest; red → diagnose the exact log and stop. Earlier unresolved spec questions remain: `tenant_id` in `/admin/auth/login`, global key-prefix uniqueness.
 
 ---
 
@@ -35,7 +35,7 @@
 - [x] `P4-T1` Write `V3__billing_ledger.sql` (`accounts`, `journal_entries`, `ledger_lines` with tenant_id + one-sided CHECK, `pricing_plans`, `invoices` with period/total guards, immutability triggers, deferred SECURITY DEFINER balance check on both tables, SECURITY DEFINER system-account trigger + backfill, ENABLE + FORCE RLS + grants).
 - [x] `P4-T2` Implement `AccountRepository` (system-account lookup, custom create, referenced-account delete guard), pure-`long` `LedgerService` (`Math.addExact`, Java-side balance/line/tenant validation, `post` + `postInCurrentTx`), `POST /admin/billing/accounts` with RBAC/400/409/201, and unit tests.
 - [x] `P4-T3` Implement `PricingCalculator` (overflow-safe FLAT/TIERED/GRADUATED/OVERAGE), atomic `InvoiceService` (zero-total ledger skip, 409/404 mapping), deterministic `InvoicePdfRenderer` (OpenPDF 3.0.7, pinned dates + trailer ID), and `/admin/billing` ledger/invoices/generate/pdf endpoints with RBAC.
-- [!] `P4-T4` **GATE 4:** BLOCKED — CI red on `2764055`: 7 `@BeforeEach` errors from `usage_rollups_daily_pkey` duplicates, plus `missingPlanReturnsNotFound` 401-vs-404. No assertion weakened; awaiting user decision.
+- [~] `P4-T4` **GATE 4:** `[~]` awaiting CI re-run after fixture fix (added `usage_rollups_daily` to `@BeforeEach` TRUNCATE). Prior failure also included `missingPlanReturnsNotFound` 401-vs-404, still unresolved.
 
 ## Phase 5: Transactional Outbox, Webhooks & DLQ
 - [ ] `P5-T1` Write `V4__webhooks_outbox.sql` (`webhook_endpoints`, `outbox_events`, `webhook_dlq` + RLS).

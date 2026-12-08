@@ -100,7 +100,8 @@ class BillingIT {
         try (Connection connection = superuser()) {
             ScriptUtils.executeSqlScript(connection, new ClassPathResource("gate1-seed.sql"));
             try (Statement statement = connection.createStatement()) {
-                statement.executeUpdate("TRUNCATE ledger_lines, journal_entries, invoices, pricing_plans");
+                statement.executeUpdate("TRUNCATE ledger_lines, journal_entries, invoices, "
+                        + "pricing_plans, usage_rollups_daily");
                 statement.executeUpdate("DELETE FROM accounts "
                         + "WHERE code NOT IN ('ACCOUNTS_RECEIVABLE', 'USAGE_REVENUE', 'CREDITS_LIABILITY')");
             }

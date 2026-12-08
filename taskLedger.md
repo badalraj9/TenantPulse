@@ -1500,3 +1500,29 @@
 - **Key Technical Details:** `BillingIT.@BeforeEach seed()` truncates `ledger_lines, journal_entries, invoices, pricing_plans` but not `usage_rollups_daily`; its rollup INSERT (line ~139) is not idempotent, so only the first test's seed can succeed and every later test errors before its body runs. This fully explains the 7 seed errors. The 401 in `missingPlanReturnsNotFound` is not yet explained by that cause — it is a MockMvc status from `POST /admin/billing/invoices/generate` with an `OWNER` JWT issued via `JwtService.issue`, where the intended path is `JwtAuthFilter` → `BillingController.generate` → `InvoiceService` `NotFoundException` → 404. No local Docker or failsafe XML report is available locally to see the underlying 401 body/stack.
 - **Open Issues / Pending Approval:** Need user decision. Proposed (not yet applied) fix for the 7 errors: add `usage_rollups_daily` to the `@BeforeEach` TRUNCATE list (test-fixture correction only, no assertion weakened). The 401 requires the exact `target/failsafe-reports/com.tenantpulse.billing.BillingIT.txt` excerpt or a focused re-run before any change. No production code, assertion, or threshold will be altered without explicit approval.
 - **Exact Next Task:** Await user decision; do not start Phase 5.
+
+---
+
+## Entry #043 — Gate 4 fixture fix applied (`usage_rollups_daily` TRUNCATE)
+- **Timestamp:** 2026-12-08T18:06:27+05:30
+- **Task ID:** `P4-T4` regression triage
+- **Status:** `[~]` — fix applied, CI re-run pending
+- **Scope / Summary:** User selected "Fix fixture + re-run" for the Gate 4 failures. Added `usage_rollups_daily` to `BillingIT.@BeforeEach` TRUNCATE so each test starts with an empty rollup table, eliminating the 7 deterministic `usage_rollups_daily_pkey` seed errors. No assertion, production code, schema, or dependency changed. The separate `missingPlanReturnsNotFound` 401-vs-404 failure remains unresolved and is not masked.
+- **Files Created:** None.
+- **Files Modified / Renamed:**
+  - `backend/src/test/java/com/tenantpulse/billing/BillingIT.java` — TRUNCATE list now `ledger_lines, journal_entries, invoices, pricing_plans, usage_rollups_daily`.
+  - `buildplan.md` — `P4-T4` `[!]` → `[~]`; header Next Action now awaits CI re-run and requires the failsafe excerpt if the 401 persists.
+  - `taskLedger.md` — this appended entry.
+- **Commands / Results (verbatim tail):**
+  ```
+  $env:JAVA_HOME='C:\Program Files\Eclipse Adoptium\jdk-21.0.7.6-hotspot'; .\mvnw.cmd -B test-compile test 2>&1 | Select-Object -Last 10; Write-Output "EXIT=$LASTEXITCODE"
+
+  [INFO] Tests run: 74, Failures: 0, Errors: 0, Skipped: 0
+  [INFO] BUILD SUCCESS
+  [INFO] Total time:  18.932 s
+  [INFO] Finished at: 2026-12-08T18:06:11+05:30
+  EXIT=0
+  ```
+- **Key Technical Details:** Only the test fixture DDL changed; all 9 `BillingIT` assertions and all 74 unit tests are unchanged. `BillingIT` still uses a single Postgres Testcontainer, `rollup.enabled: false`, no Redis container, and superuser seeding.
+- **Open Issues / Pending Approval:** `missingPlanReturnsNotFound:250` returned 401 instead of 404 in the prior CI run; cause undetermined. If it recurs, the exact failsafe report must be supplied before changing authentication or controller code. Earlier unresolved items unchanged: `tenant_id` in `/admin/auth/login`, global key-prefix uniqueness.
+- **Exact Next Task:** User pushes and re-runs `cd backend && ./mvnw verify`; green → mark `P4-T4` `[x]` and list the Phase 5 `P5-T1` manifest; red → diagnose from the pasted log/report, stop, no weakening.
