@@ -1568,3 +1568,29 @@
 - **Commands / Results:** No local command run. Awaiting `target/failsafe-reports/com.tenantpulse.billing.BillingIT.txt` from the user.
 - **Key Technical Details:** No auth, production, or assertion change authorized. Relevant local evidence already checked: `JwtServiceUnitTest` proves issue→verify round trip with the default secret; `UsageIngestionIT` proves the same JWT path works under `rollup-integration` in the same CI run.
 - **Exact Next Task:** Read the pasted failsafe report, identify whether the 401 is `Missing bearer token` or `Invalid bearer token` (and the underlying cause), then request approval for a specific fix. Do not start Phase 5.
+
+---
+
+## Entry #046 — `P4-T4` root cause found: missing `Bearer ` prefix in test helper
+- **Timestamp:** 2026-12-08T18:16:00+05:30
+- **Task ID:** `P4-T4` 401 diagnosis
+- **Status:** `[~]` — approved one-line test fix applied; CI re-run pending
+- **Scope / Summary:** Without needing the failsafe report, the six 401 failures were traced by comparing `BillingIT` with the passing `UsageIngestionIT`: `BillingIT.bearer()` passed the raw JWT to the `Authorization` header, while `JwtAuthFilter` rejects any header not starting with `"Bearer "` with 401 `Missing bearer token`. User approved the one-line helper fix. No production code, auth logic, assertion, dependency, or schema change.
+- **Files Created:** None.
+- **Files Modified / Renamed:**
+  - `backend/src/test/java/com/tenantpulse/billing/BillingIT.java` — `bearer(...)` now returns `"Bearer " + jwtService.issue(tenantId, "user@test", role)`.
+  - `buildplan.md` — `P4-T4` `[!]` → `[~]`; blocker recorded as resolved by a test-only fix; next action awaits CI re-run.
+  - `taskLedger.md` — this appended entry.
+- **Commands / Results (verbatim tail):**
+  ```
+  $env:JAVA_HOME='C:\Program Files\Eclipse Adoptium\jdk-21.0.7.6-hotspot'; .\mvnw.cmd -B test-compile test 2>&1 | Select-Object -Last 12; Write-Output "EXIT=$LASTEXITCODE"
+
+  [INFO] Tests run: 74, Failures: 0, Errors: 0, Skipped: 0
+  [INFO] BUILD SUCCESS
+  [INFO] Total time:  19.476 s
+  [INFO] Finished at: 2026-12-08T18:15:48+05:30
+  EXIT=0
+  ```
+- **Key Technical Details:** Root cause explains all six CI failures (every failing test used `bearer(...)`; the two passing tests used no JWT) and why `UsageIngestionIT` passed in the same run (it used `"Bearer " + jwt`). `JwtAuthFilter` requires `authorization.startsWith("Bearer ")`; `JwtService.issue`/`verify` were never at fault. Local `JwtServiceUnitTest` 4/4 was consistent with this.
+- **Open Issues / Pending Approval:** Gate 4 must be verified in GitHub Actions. If red, paste the exact log; no assertion will be weakened. Earlier unresolved items unchanged: `tenant_id` in `/admin/auth/login`, global key-prefix uniqueness.
+- **Exact Next Task:** User pushes and re-runs `cd backend && ./mvnw verify`; green → mark `P4-T4` `[x]` and list the Phase 5 `P5-T1` manifest; red → diagnose from exact log and stop.

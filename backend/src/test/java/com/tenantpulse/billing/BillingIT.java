@@ -378,7 +378,7 @@ class BillingIT {
     }
 
     private String bearer(UUID tenantId, Role role) {
-        return jwtService.issue(tenantId, "user@test", role);
+        return "Bearer " + jwtService.issue(tenantId, "user@test", role);
     }
 
     private MvcResult generate(UUID tenantId, Role role) throws Exception {
