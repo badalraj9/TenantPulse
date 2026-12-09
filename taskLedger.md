@@ -2282,3 +2282,48 @@
 - **Key Technical Details:** frontendAgent.md enforces: read-only specs (SRS, DESIGN, AGENTS, GOAL_AND_FEASIBILITY, README, itself); strict IN SCOPE (frontend/, frontend-only buildplan sections, append-only F-prefixed ledger entries, frontend-only CI job, tenantpulse-ui compose service) and OUT OF SCOPE (backend/**, Dockerfile, .dockerignore, scripts/**, BENCHMARKS.md, prior ledger entries, backend Current State/task lines); dependency lock to React/ReactDOM/TypeScript/Vite/Tailwind plus approved test tooling; integer minor-unit display math with no parseFloat/number arithmetic; JWT login and Bearer admin calls with VIEWER gating and one-time secret modal; the five FR-6 views verbatim; API contract discipline requiring the agent to read SRS section 4 and controllers and STOP if a required endpoint is missing; tasks F1-T1 through F1-T5 with one-at-a-time execution and gates; manifest-first approval; STOP on failure/ambiguity with [!] BLOCKED in the frontend section; no weakened tests; mandatory per-task buildplan/taskLedger handoff with re-read-before-edit to avoid clobbering the backend agent; local commits only, user pushes.
 - **Open Issues / Pending Approval:** None blocking. No frontend task has been approved yet; F1-T1 requires its own manifest before any code is written. Earlier unresolved backend spec questions unchanged: tenant_id in /admin/auth/login, global key-prefix uniqueness.
 - **Exact Next Task:** Wait for the user. If frontend work is requested, the frontend agent must list the F1-T1 manifest and stop for approval before creating frontend/.
+
+---
+
+## Entry #073 - F1-T1: Scaffold frontend/, API client, JWT auth, RBAC, shell, and 5-view navigation
+- **Timestamp:** 2026-12-09T17:29:16+05:30
+- **Task ID:** F1-T1
+- **Status:** DONE. Verified locally by `@verifier` (#12); zero backend/spec/compose/CI edits.
+- **Scope / Summary:** Scaffolded the `frontend/` operator console (Vite 6 + React 18 + TypeScript + Tailwind CSS v4) with strictly approved dependencies (`react`, `react-dom` runtime + approved Vite/TS/Tailwind/Vitest/jsdom/Testing Library devDependencies). Implemented `frontend/src/api/types.ts` and `ApiClient`/`ApiError` (`ErrorEnvelope` parsing, Bearer injection, 401 `onUnauthorized` excluding `login()`), base64url JWT claim decoder and expiry check, `AuthProvider` holding raw JWT strictly in `useRef<string | null>(null)` (never `localStorage`, `sessionStorage`, cookies, DOM, or logs), RBAC helpers and `RbacGate`, airy porcelain `#EEF1F5` micro-dot + liquid-glass `.tp-glass-nav`/`.tp-island` styling with `@media (prefers-reduced-motion: reduce)`, `GlassOrb`, `TopNav` (live UTC clock + `<sub\> · <role>`), `LoginView` (`autoComplete` attributes + inline `ErrorEnvelope` `code` and monospace `request_id`), `ConsoleShell` (5 views, scope drawers, `--` placeholders with zero fabricated metrics, RBAC-gated nested Settings tabs), `App` hash routing (`#/overview`..`#/settings`), and unit/component test suites (`auth-rbac.test.ts`, `shell-navigation.test.tsx`).
+- **Files Created (20 tracked/config/source/lock files under `frontend/`, plus `frontend/node_modules/` and `frontend/dist/`):**
+  - `frontend/index.html`
+  - `frontend/package.json`
+  - `frontend/package-lock.json`
+  - `frontend/tsconfig.json`
+  - `frontend/vite.config.ts`
+  - `frontend/src/App.tsx`
+  - `frontend/src/index.css`
+  - `frontend/src/main.tsx`
+  - `frontend/src/api/client.ts`
+  - `frontend/src/api/types.ts`
+  - `frontend/src/auth/AuthContext.tsx`
+  - `frontend/src/auth/jwt.ts`
+  - `frontend/src/auth/rbac.ts`
+  - `frontend/src/components/ConsoleShell.tsx`
+  - `frontend/src/components/GlassOrb.tsx`
+  - `frontend/src/components/LoginView.tsx`
+  - `frontend/src/components/TopNav.tsx`
+  - `frontend/src/test/setup.ts`
+  - `frontend/src/__tests__/auth-rbac.test.ts`
+  - `frontend/src/__tests__/shell-navigation.test.tsx`
+- **Files Modified (2):** `buildplan.md` (added `## Frontend State` and `## Phase F: Operator Console` sections; backend sections untouched), `taskLedger.md` (this entry appended). No files deleted.
+- **Commands / Verbatim Results (inside `d:\Vacation\tenantpulse\frontend`):**
+  - `npm install` -> exit 0: `added 269 packages, and audited 276 packages in 1m`
+  - `npm ls --depth=0` -> exit 0: `react@18.3.1`, `react-dom@18.3.1`, `@tailwindcss/vite@4.3.5`, `tailwindcss@4.3.5`, `@vitejs/plugin-react@4.7.0`, `vite@6.4.6`, `typescript@5.9.3`, `@types/react@18.3.32`, `@types/react-dom@18.3.7`, `vitest@3.2.7`, `jsdom@25.0.1`, `@testing-library/react@16.3.3`, `@testing-library/jest-dom@6.9.1`.
+  - `npm run typecheck` (`tsc --noEmit`) -> exit 0.
+  - `npm run build` (`tsc --noEmit && vite build`) -> exit 0:
+    `vite v6.4.6 building for production...` / `✓ 35 modules transformed.` / `dist/index.html                   0.42 kB │ gzip:  0.29 kB` / `dist/assets/index-D2x1QM0M.css   22.98 kB │ gzip:  5.26 kB` / `dist/assets/index-CK9IH3mU.js   172.99 kB │ gzip: 54.05 kB` / `✓ built in 980ms`.
+  - `npm test` (`vitest run`) -> exit 0:
+    `✓ src/__tests__/auth-rbac.test.ts (15 tests) 258ms` / `✓ src/__tests__/shell-navigation.test.tsx (5 tests) 1849ms` / `Test Files  2 passed (2)` / `Tests  20 passed (20)` / `Duration  6.54s`.
+- **Key Technical Details:**
+  - Dev proxy in `frontend/vite.config.ts`: forwards `/admin` and `/healthz` to `process.env.VITE_API_ORIGIN ?? 'http://localhost:8080'` (`changeOrigin: true`).
+  - API paths wired in `frontend/src/api/client.ts`: `POST /admin/auth/login` (`ApiClient.login`), `GET /healthz` (`ApiClient.getHealth`), `GET /admin/telemetry/overview` (`ApiClient.getTelemetryOverview`), and `ApiClient.request<T>()` with `Authorization: Bearer <token>`.
+  - Components & exports: `App`, `AuthProvider`, `useAuth`, `RbacGate`, `LoginView`, `ConsoleShell`, `TopNav`, `GlassOrb`, `decodeJwtClaims`, `isTokenExpired`, `createApiClient`, `ApiClient`, `ApiError`.
+  - Routes & RBAC: hash views `#/overview`, `#/usage`, `#/billing`, `#/webhooks`, `#/settings`; inside Settings, `Secrets & API Keys` and `Rate Limits & Quotas` are wrapped in `<RbacGate role={claims.role} allow={['OWNER', 'ADMIN']}>` and `VIEWER` defaults to `Workspace & Team`.
+- **Open Issues / Pending Approvals:** Root `.gitignore` does not currently ignore `frontend/node_modules/` or `frontend/dist/`; handle via an approved manifest or explicit staging before any `git add`/`git commit`. `F1-T2` requires controller/SRS §4 audit and manifest approval before editing code.
+- **Exact Next Task:** Task `F1-T2` — Read `SRS.md` §4 and backend telemetry/usage controllers, present the `F1-T2` file manifest, and stop for user approval.

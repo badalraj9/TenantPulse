@@ -13,6 +13,16 @@
 
 ---
 
+## Frontend State (Update After Every Frontend Task)
+- **Active Phase:** Phase F: Operator Console (`F1-T1` complete)
+- **Commit Task:** none — local files ready; no push by agent.
+- **Last Completed Task:** `F1-T1` — Scaffolded `frontend/` (Vite 6.4.6 + React 18.3.1 + TypeScript 5.9.3 + Tailwind v4.3.5), API client (`ApiClient`, `ApiError`, `ErrorEnvelope`), in-memory `useRef` JWT auth + RBAC helpers/`RbacGate`, airy porcelain micro-dot + liquid-glass shell, and 5-view hash navigation (`#/overview`..`#/settings`). Verified: `npm run typecheck`, `npm run build` (35 modules), `npm test` (2 files, 20/20 passed).
+- **Frontend Current Task:** `F1-T2 (awaiting manifest approval)`
+- **Blockers:** None. Note: root `.gitignore` does not ignore `frontend/node_modules/` or `frontend/dist/` yet.
+- **Next Action for Incoming Frontend Agent:** Present `F1-T2` manifest (Overview & Telemetry and Usage & Events views) after reading `SRS.md` §4 and backend controllers, and stop for approval.
+
+---
+
 ## Status Legend
 - `[ ]` NOT_STARTED | `[~]` IN_PROGRESS | `[x]` DONE | `[!]` BLOCKED
 
@@ -50,6 +60,13 @@
 - [x] `P6-T1` Implement structured JSON logging, `GET /admin/telemetry/overview`, and graceful `SIGINT`/`SIGTERM` shutdown hooks. Added `JsonLogLayout` (strict NDJSON), `RequestLoggingFilter` (sanitized request id + MDC + access log), `TelemetryMetrics` (tenant-scoped, bounded integer-only), `TelemetryController`, `GracefulShutdownHook`, `logback-spring.xml` and 4 unit tests; made `RollupWorker.stop()` and `WebhookDispatcher.close()` idempotent. Local `./mvnw -B test-compile test`: 126 tests green.
 - [x] `P6-T2` Write `scripts/quickstart.sh` (under 10s end-to-end verification) and `scripts/benchmark.sh`. Added root `Dockerfile` (exec-form entrypoint, non-root, cached Maven layers) and `.dockerignore`; wired compose `app` service with DATABASE/FLYWAY/REDIS/JWT/WEBHOOK env and health-gated `depends_on`; added `scripts/seed-demo.sql`, benchmark harness and `BENCHMARKS.md` skeleton. Scripts LF-only and `100755`; `bash -n` clean; local 126 tests green.
 - [x] `P6-T3` **GATE 6:** GREEN in GitHub Actions (user-reported "all green"). CI `gate6` job (`needs: verify`) built the image, started the stack, ran quickstart (3835 ms) and benchmark, verified graceful shutdown via `docker compose stop -t 20 app` + `event=shutdown_complete`, and uploaded artifacts. Real measurements recorded in `BENCHMARKS.md`: 174.00 req/s, 0 429s, client p50/p95/p99 0.008753/0.017415/0.023449 s, server rate-limit p50/p95 0/3 ms, AMD EPYC 9V45 (4 vCPU), 15Gi, Docker 29.4.2, Compose v5.1.3, Java 21.0.13.1. All gates 1–6 green; backend/ops v0.1.0 ready.
+
+## Phase F: Operator Console
+- [x] `F1-T1` Scaffold `frontend/` (Vite 6 + React 18 + TypeScript + Tailwind v4), `ApiClient`, in-memory JWT `AuthProvider`, `RbacGate`, airy porcelain + liquid-glass shell, `LoginView`, `TopNav`, and 5-view navigation. Verified locally in `frontend/`: `npm run typecheck` (exit 0), `npm run build` (exit 0, 35 modules), `npm test` (exit 0, 2 files / 20 tests passed).
+- [ ] `F1-T2` Overview & Telemetry and Usage & Events views (component tests asserting exact payload rendering and integer formatting).
+- [ ] `F1-T3` Billing & Ledger and Webhooks & DLQ views (create/edit/replay flows verified against real backend contracts).
+- [ ] `F1-T4` Settings & Secrets, nested and RBAC-gated; one-time secret modal (`VIEWER` cannot see or invoke protected actions; `OWNER`/`ADMIN` flows pass).
+- [ ] `F1-T5` **GATE F:** frontend CI job, `tenantpulse-ui` compose service, and full five-view functional verification.
 
 ## Test Execution Environment (CI Rule)
 - Local host has NO Docker daemon. Locally, verify with `./mvnw test-compile` and pure unit tests only (`*UnitTest` / non-Docker tests).
