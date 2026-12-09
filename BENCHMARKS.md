@@ -1,7 +1,7 @@
 # Benchmarks — `tenantpulse`
 
-> Results table is intentionally **pending**. Numbers are recorded only from real
-> `P6-T3` / Gate 6 runs; no estimated, placeholder, or invented values are published.
+> Results below are from the real `P6-T3` Gate 6 run in GitHub Actions
+> (`ubuntu-latest`). No estimated, placeholder, or invented values are published.
 
 ## Methodology
 
@@ -32,13 +32,13 @@ Recorded in `P6-T3` from the GitHub Actions `ubuntu-latest` runner: CPU model,
 vCPU count, RAM, Docker/Compose versions, Java version, and image tags. Also note
 whether the run was warm (images cached) or cold.
 
-## Results (PENDING — real `P6-T3` measurements)
+## Results (Gate 6 — GitHub Actions `ubuntu-latest`)
 
 | Metric | Value | Source |
 | --- | --- | --- |
-| Requests / second | PENDING | `scripts/benchmark.sh` |
-| 429 count | PENDING | `scripts/benchmark.sh` |
-| Client p50 / p95 / p99 (s) | PENDING | `scripts/benchmark.sh` |
-| Server rate-limit p50 / p95 (ms) | PENDING | `/admin/telemetry/overview` |
-| Quickstart duration (ms) | PENDING | `scripts/quickstart.sh` |
-| CPU / RAM / Docker / Java | PENDING | CI runner context |
+| Requests / second | 174.00 | scripts/benchmark.sh |
+| 429 count | 0 | scripts/benchmark.sh |
+| Client p50 / p95 / p99 (s) | 0.008753 / 0.017415 / 0.023449 | scripts/benchmark.sh |
+| Server rate-limit p50 / p95 (ms) | 0 / 3 | /admin/telemetry/overview |
+| Quickstart duration (ms) | 3835 | scripts/quickstart.sh |
+| CPU / RAM / Docker / Java | AMD EPYC 9V45 96-Core Processor ( 4 vCPU) / 15Gi / 29.4.2 / v5.1.3 / openjdk version "21.0.13.1" 2026-11-17 LTS | CI runner context |

@@ -1,14 +1,14 @@
 # Build Plan & Live Status — `tenantpulse` (Backend & Ops)
 
 ## Current State (Update After Every Task)
-- **Active Phase:** Phase 6 — Ops Packaging, Telemetry & Benchmarks (Backend/Misc Only)
-- **Commit Task:** none — `P6-T3` Step 1 committed locally with handoff; no push by agent. Gate 6 CI result pending.
-- **Last Completed Task:** `P6-T3` Step 1 — Gate 6 `gate6` job added to CI (`needs: verify`), plus `scripts/record-benchmarks.sh` for reproducible parsing/summary and results-table updates. Local `./mvnw.cmd -B test-compile test`: 126 tests, 0 failures/errors/skips, BUILD SUCCESS; recorder tested against synthetic output on a copy; real `BENCHMARKS.md` remains PENDING.
-- **Current Task:** `P6-T3` (`[~]` AWAITING GATE 6 CI GREEN + REAL `BENCHMARKS.md` POPULATION). Do NOT mark `[x]` or v0.1.0 complete yet.
-- **Latest Review:** `gate6` job uses `docker compose stop -t 20 app`, asserts `event=shutdown_complete`, rejects a Spring banner, captures host + container JVM context, writes `$GITHUB_STEP_SUMMARY`, uploads raw artifacts, prints logs on failure and tears down with `if: always()`. Recorder is LF-only, `set -euo pipefail`, parses quickstart/benchmark/context output and rewrites only the results table. No numbers were fabricated or committed to `BENCHMARKS.md`.
+- **Active Phase:** Phase 6 — COMPLETE (Gate 6 green; all phases 1–6 green). Backend/ops v0.1.0 ready; frontend console is out of scope for this agent.
+- **Commit Task:** none — `P6-T3` closeout committed locally; no push by agent.
+- **Last Completed Task:** `P6-T3` / GATE 6 GREEN in GitHub Actions (user-reported) with real measurements pasted; `BENCHMARKS.md` populated via `scripts/record-benchmarks.sh --update` and prose updated. Phase 6 closed.
+- **Current Task:** none — awaiting user direction. No further backend/ops phase is planned.
+- **Latest Review:** Measured: 174.00 req/s, 0 429s, client p50/p95/p99 0.008753/0.017415/0.023449 s, server rate-limit p50/p95 0/3 ms, quickstart 3835 ms, runner AMD EPYC 9V45 (4 vCPU), 15Gi RAM, Docker 29.4.2, Compose v5.1.3, Java 21.0.13.1. Gate 2's `< 2.0 ms` p95 remains the authoritative rate-limit overhead assertion. No fabricated numbers; Gate 6 green confirmed by user.
 - **Handoff Note:** `taskLedger.md` contains pre-existing invalid UTF-8 (apply_patch read failed at byte 154334). Append with PowerShell without converting prior content; encoding repair is out of scope.
-- **Blockers:** Gate 6 CI run required. Earlier unresolved questions remain: `tenant_id` in `/admin/auth/login`, global key-prefix uniqueness.
-- **Next Action for Incoming Agent:** STOP. User pushes and runs GitHub Actions. On green, paste the Gate 6 measurements; then populate `BENCHMARKS.md` with real numbers via `scripts/record-benchmarks.sh --update`, mark `P6-T3` `[x]` and close Phase 6 / v0.1.0. Do not fabricate results or mark green early.
+- **Blockers:** None. Earlier unresolved questions remain: `tenant_id` in `/admin/auth/login`, global key-prefix uniqueness.
+- **Next Action for Incoming Agent:** Wait for the user. Frontend console (5 views) is handled by a separate agent; no further backend/ops work is defined after v0.1.0.
 
 ---
 
@@ -48,7 +48,7 @@
 ## Phase 6: Ops Packaging, Telemetry & Benchmarks (Backend/Misc Only)
 - [x] `P6-T1` Implement structured JSON logging, `GET /admin/telemetry/overview`, and graceful `SIGINT`/`SIGTERM` shutdown hooks. Added `JsonLogLayout` (strict NDJSON), `RequestLoggingFilter` (sanitized request id + MDC + access log), `TelemetryMetrics` (tenant-scoped, bounded integer-only), `TelemetryController`, `GracefulShutdownHook`, `logback-spring.xml` and 4 unit tests; made `RollupWorker.stop()` and `WebhookDispatcher.close()` idempotent. Local `./mvnw -B test-compile test`: 126 tests green.
 - [x] `P6-T2` Write `scripts/quickstart.sh` (under 10s end-to-end verification) and `scripts/benchmark.sh`. Added root `Dockerfile` (exec-form entrypoint, non-root, cached Maven layers) and `.dockerignore`; wired compose `app` service with DATABASE/FLYWAY/REDIS/JWT/WEBHOOK env and health-gated `depends_on`; added `scripts/seed-demo.sql`, benchmark harness and `BENCHMARKS.md` skeleton. Scripts LF-only and `100755`; `bash -n` clean; local 126 tests green.
-- [~] `P6-T3` **GATE 6 — AWAITING CI:** Step 1 delivered: CI `gate6` job (`needs: verify`) builds the image, starts the stack, runs quickstart and benchmark, verifies graceful shutdown with `docker compose stop -t 20 app`, writes `$GITHUB_STEP_SUMMARY`, uploads artifacts and always tears down; `scripts/record-benchmarks.sh` added. Local 126 tests green. `BENCHMARKS.md` remains PENDING; no gate completion or v0.1.0 claim until real CI measurements are reported.
+- [x] `P6-T3` **GATE 6:** GREEN in GitHub Actions (user-reported "all green"). CI `gate6` job (`needs: verify`) built the image, started the stack, ran quickstart (3835 ms) and benchmark, verified graceful shutdown via `docker compose stop -t 20 app` + `event=shutdown_complete`, and uploaded artifacts. Real measurements recorded in `BENCHMARKS.md`: 174.00 req/s, 0 429s, client p50/p95/p99 0.008753/0.017415/0.023449 s, server rate-limit p50/p95 0/3 ms, AMD EPYC 9V45 (4 vCPU), 15Gi, Docker 29.4.2, Compose v5.1.3, Java 21.0.13.1. All gates 1–6 green; backend/ops v0.1.0 ready.
 
 ## Test Execution Environment (CI Rule)
 - Local host has NO Docker daemon. Locally, verify with `./mvnw test-compile` and pure unit tests only (`*UnitTest` / non-Docker tests).
