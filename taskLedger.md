@@ -2253,3 +2253,18 @@
 - **Key Technical Details:** The interpretation note states that server p50 = 0 ms reflects sub-millisecond decisions rounded down because telemetry records integer milliseconds; p95 = 3 ms was measured on a shared 4-vCPU GitHub Actions runner over Docker bridge networking; throughput is bounded by the curl-per-request bash harness rather than the application. P6-T3 remains [x] in buildplan.md and Phase 6 / all gates remain complete. Entry #069 already records the initial population and the internal-only request count used by the recorder; no published number was altered in this refinement.
 - **Open Issues / Pending Approval:** None blocking. Earlier unresolved items unchanged: tenant_id in /admin/auth/login, global key-prefix uniqueness. Root README.md is still only a proposed manifest, paused by the user, and would be a scope exception requiring explicit approval. Frontend console is out of scope.
 - **Exact Next Task:** STOP. User pushes locally committed history and tags v0.1.0. If the user later asks for the README, present the manifest again and stop for approval before writing.
+
+---
+
+## Entry #071 - Root README.md added (approved scope exception)
+- **Timestamp:** 2026-12-09T16:49:07+05:30
+- **Task ID:** README documentation
+- **Status:** DONE; docs-only, committed locally for the user to push with the rest.
+- **Scope / Authorization:** User first said "we dont have a readme"; agent listed a manifest and paused because root README.md is not in the explicit AGENTS.md IN SCOPE list. User then said "ok propose that too i will push them together", granting the scope exception. No frontend files touched. No code, schema, config, dependency or workflow changes.
+- **Files Created (1):** README.md (root).
+- **Files Modified (2):** buildplan.md (Last Completed Task and Next Action updated); taskLedger.md (this entry).
+- **Commands / Verbatim Results:**
+  - $env:JAVA_HOME='C:\Program Files\Eclipse Adoptium\jdk-21.0.7.6-hotspot'; .\mvnw.cmd -B test-compile test -> exit0: "[INFO] Tests run: 126, Failures: 0, Errors: 0, Skipped: 0"; "[INFO] BUILD SUCCESS"; "Total time: 8.632 s"; "Finished at: 2026-12-09T16:49:01+05:30"; "EXIT=0".
+- **Key Technical Details:** README documents: project summary and backend/ops v0.1.0 status; quickstart `docker compose up -d && ./scripts/quickstart.sh` with measured 3835 ms; demo tenant A 11111111-..., owner@a.test/password123 and tp_live_ABCD1234_... key; local and CI verification commands; architecture (RLS + SET LOCAL, API-key salted SHA-256, JWT RBAC, Redis Lua with breaker/fallback, idempotent ingestion and rollups, integer double-entry ledger, outbox/HMAC/retries/DLQ, NDJSON logging and tenant-scoped telemetry); migration map V1/V2/V2_1/V3/V4/V4_1; API surface and error envelope; env var table including the app vs Flyway DB credential split; repo layout; Gate 6 benchmark headline numbers; and the two long-standing open spec questions. Statements were cross-checked against application.yml, docker-compose.yml, gate1-seed.sql/seed-demo.sql, controllers and BENCHMARKS.md.
+- **Open Issues / Pending Approval:** None blocking. Earlier unresolved items unchanged: tenant_id in /admin/auth/login, global key-prefix uniqueness. Frontend console remains a separate workstream.
+- **Exact Next Task:** STOP. User pushes all commits and tags v0.1.0. No further backend/ops work is defined.

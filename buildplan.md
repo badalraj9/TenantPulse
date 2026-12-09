@@ -3,12 +3,12 @@
 ## Current State (Update After Every Task)
 - **Active Phase:** Phase 6 — COMPLETE (Gate 6 green; all phases 1–6 green). Backend/ops v0.1.0 ready; frontend console is out of scope for this agent.
 - **Commit Task:** none — `P6-T3` closeout committed locally; no push by agent.
-- **Last Completed Task:** `P6-T3` / GATE 6 GREEN in GitHub Actions (user-reported) with real measurements pasted; `BENCHMARKS.md` populated via `scripts/record-benchmarks.sh --update`, then refined per the user's final closeout: `( 4 vCPU)` normalized to `(4 vCPU)` and a factual interpretation note added (sub-ms p50 rounding, p95 on shared 4-vCPU Docker-bridge runner, throughput bounded by the curl harness). Phase 6 closed.
+- **Last Completed Task:** Root `README.md` added with approved scope exception (user approval at 2026-12-09): quickstart, demo credentials, verification commands, architecture, API surface, env vars, repo layout, benchmark summary and known open questions. No code/schema/dependency changes; local 126 tests green. Prior task: `P6-T3` / GATE 6 GREEN with `BENCHMARKS.md` populated and refined. Phase 6 closed.
 - **Current Task:** none — awaiting user direction. No further backend/ops phase is planned.
 - **Latest Review:** Measured: 174.00 req/s, 0 429s, client p50/p95/p99 0.008753/0.017415/0.023449 s, server rate-limit p50/p95 0/3 ms, quickstart 3835 ms, runner AMD EPYC 9V45 (4 vCPU), 15Gi RAM, Docker 29.4.2, Compose v5.1.3, Java 21.0.13.1. Gate 2's `< 2.0 ms` p95 remains the authoritative rate-limit overhead assertion. No fabricated numbers; Gate 6 green confirmed by user.
 - **Handoff Note:** `taskLedger.md` contains pre-existing invalid UTF-8 (apply_patch read failed at byte 154334). Append with PowerShell without converting prior content; encoding repair is out of scope.
 - **Blockers:** None. Earlier unresolved questions remain: `tenant_id` in `/admin/auth/login`, global key-prefix uniqueness.
-- **Next Action for Incoming Agent:** Wait for the user. Frontend console (5 views) is handled by a separate agent; no further backend/ops work is defined after v0.1.0.
+- **Next Action for Incoming Agent:** Wait for the user, who will push all local commits and tag `v0.1.0`. Frontend console (5 views) is handled by a separate agent; no further backend/ops work is defined after v0.1.0.
 
 ---
 
