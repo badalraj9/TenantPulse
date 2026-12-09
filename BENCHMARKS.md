@@ -41,4 +41,10 @@ whether the run was warm (images cached) or cold.
 | Client p50 / p95 / p99 (s) | 0.008753 / 0.017415 / 0.023449 | scripts/benchmark.sh |
 | Server rate-limit p50 / p95 (ms) | 0 / 3 | /admin/telemetry/overview |
 | Quickstart duration (ms) | 3835 | scripts/quickstart.sh |
-| CPU / RAM / Docker / Java | AMD EPYC 9V45 96-Core Processor ( 4 vCPU) / 15Gi / 29.4.2 / v5.1.3 / openjdk version "21.0.13.1" 2026-11-17 LTS | CI runner context |
+| CPU / RAM / Docker / Java | AMD EPYC 9V45 96-Core Processor (4 vCPU) / 15Gi / 29.4.2 / v5.1.3 / openjdk version "21.0.13.1" 2026-11-17 LTS | CI runner context |
+
+Interpretation: server `p50 = 0 ms` means the rate-limit decision completed in
+under one millisecond — telemetry records latency as integer milliseconds, so
+sub-millisecond decisions round to 0. `p95 = 3 ms` was measured on a shared
+4-vCPU GitHub Actions runner over Docker bridge networking. Throughput is bounded
+by the `curl`-per-request bash harness, not by the application itself.
