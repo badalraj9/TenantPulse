@@ -1,14 +1,14 @@
 # Build Plan & Live Status — `tenantpulse` (Backend & Ops)
 
 ## Current State (Update After Every Task)
-- **Active Phase:** Phase 5 — Transactional Outbox, Webhooks & DLQ
-- **Commit Task:** none — three approved normalization edits are committed locally with handoff; awaiting push/CI. No push by agent. Gate 5 remains awaiting CI rerun.
-- **Last Completed Task:** `P5-T4` follow-up: normalized the three remaining long-valued payload comparisons in `WebhookDeliveryIT.java` (lines 152, 176, 193) to parse both sides through the same `JSON` mapper. Local `./mvnw.cmd -B test-compile test`: 113 tests, 0 failures/errors/skips, BUILD SUCCESS.
-- **Current Task:** `P5-T4` (`[~]` AWAITING CI RERUN — all four JSON-node comparisons now normalized; IT execution is CI-only, no local Docker).
-- **Latest Review:** CI rerun on `24ee99b` reduced failures from 2 to 1; the `verifyHmac` fix passed, so all five failed attempts and the independent raw-byte HMAC verification are green. Remaining failure was `WebhookDeliveryIT...:152`, the first of the three predicted LongNode/IntNode comparisons. User approved fixing all three; diff is exactly three one-line changes. No values, assertions, HMAC logic, production code, schema or dependencies changed.
+- **Active Phase:** Phase 5 — Transactional Outbox, Webhooks & DLQ (COMPLETE — Gate 5 green; Phase 6 not started)
+- **Commit Task:** none — no commits after `a23808a`.
+- **Last Completed Task:** `P5-T4` / GATE 5 GREEN in GitHub Actions on `a23808a` (user-reported "all green"); Phase 5 closed.
+- **Current Task:** none — awaiting the user's instruction to start Phase 6. Do not list a Phase 6 manifest or write code until asked.
+- **Latest Review:** Four JSON-node comparisons in `WebhookDeliveryIT` were normalized through the shared `JSON` mapper across two approved fixes (verifyHmac at 338; lines 152/176/193). No values, assertions, HMAC logic, production code, schema or dependencies changed. Local `./mvnw.cmd -B test-compile test`: 113 tests green; CI: all ITs green.
 - **Handoff Note:** `taskLedger.md` contains pre-existing invalid UTF-8 (apply_patch read failed at byte 154334). Append with PowerShell without converting prior content; encoding repair is out of scope.
-- **Blockers:** Gate 5 CI rerun required. No known unfixed local issue; do not claim CI green until it is observed. Earlier unresolved questions remain: `tenant_id` in `/admin/auth/login`, global key-prefix uniqueness.
-- **Next Action for Incoming Agent:** STOP. User pushes and runs GitHub Actions `cd backend && ./mvnw verify`. Green -> mark `P5-T4` `[x]` and list the Phase 6 `P6-T1` manifest only when asked. Red -> paste exact failsafe evidence, diagnose, and stop for approval. No local Docker or Phase 6 work unprompted.
+- **Blockers:** None. Earlier unresolved questions remain: `tenant_id` in `/admin/auth/login`, global key-prefix uniqueness.
+- **Next Action for Incoming Agent:** Wait for the user. When asked, list the Phase 6 `P6-T1` manifest and stop for approval; do not start Phase 6 unprompted.
 
 ---
 
@@ -43,7 +43,7 @@
 - [x] `P5-T1` Write `V4__webhooks_outbox.sql` (`webhook_endpoints`, `outbox_events`, `webhook_dlq` + RLS). Constraints: `UNIQUE (tenant_id, url)`, status CHECKs, `attempt_count >= 0`, JSONB payloads, TEXT encrypted secret, FKs, partial claim/DLQ indexes, ENABLE+FORCE RLS + grants. Added `WebhooksOutboxRlsIT` (non-superuser, pg_class RLS audit, cross-tenant isolation, fail-closed) and `application-webhook-integration.yml`. Local `./mvnw -B test-compile test`: 74 unit tests green, IT compiled.
 - [x] `P5-T2` Implement `SecretCipher` (AES-256-GCM), `HmacSigner` (`HMAC-SHA256`), and virtual-thread `WebhookDispatcher` (`SKIP LOCKED`, 30-second claim leases, five total attempts, bounded jitter, atomic DLQ transition). Local `./mvnw -B test-compile test`: 92 tests, 0 failures, 0 errors, 0 skipped, BUILD SUCCESS; OutboxRepositoryIT compiled. Testcontainers execution remains in GitHub Actions.
 - [x] `P5-T3` Implement `/admin/webhooks/endpoints` CRUD and `/admin/webhooks/dlq` inspect, payload edit, and atomic/idempotent manual replay APIs. Local `./mvnw -B test-compile test`: 113 tests, 0 failures, 0 errors, 0 skipped, BUILD SUCCESS; WebhookAdminIT compiled. No schema/dependency changes; IT execution remains pending GitHub Actions.
-- [~] `P5-T4` **GATE 5 — AWAITING CI RERUN:** CI on `24ee99b`: 51 ITs, 1 failure, 0 errors (down from 2); only `WebhookDeliveryIT...:152` failed on LongNode/IntNode comparison. User approved normalizing that site plus lines 176 and 193 through the same `JSON` mapper; local 113/113 unit tests green, diff exactly three one-line changes. Raw-byte HMAC and all expected values/assertions unchanged. No CI green or gate completion claimed.
+- [x] `P5-T4` **GATE 5:** GREEN in GitHub Actions on `a23808a` (user-reported "all green"). Full failing-receiver -> 5 retries -> DLQ -> payload edit -> replay -> 200 path passed with independent HMAC verification. CI progression: 2 failures on `bb7b3ba`, 1 failure on `24ee99b`, green on `a23808a`. Four JsonNode comparisons normalized through the shared mapper; raw-byte HMAC, expected values and assertions unchanged. No assertion weakened.
 
 ## Phase 6: Ops Packaging, Telemetry & Benchmarks (Backend/Misc Only)
 - [ ] `P6-T1` Implement structured JSON logging, `GET /admin/telemetry/overview`, and graceful `SIGINT`/`SIGTERM` shutdown hooks.

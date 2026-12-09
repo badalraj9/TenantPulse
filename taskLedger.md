@@ -2143,3 +2143,16 @@
 - **Key Technical Details:** Same normalization pattern already approved for verifyHmac at line 338: parse both expected serialization and received JSON through the shared static ObjectMapper JSON so numeric node widths match structurally. Expected semantic values and Unicode content unchanged; no raw string comparison or containment-only check. WebhookDeliveryIT runs with webhook.dispatcher.enabled=false and base-backoff-ms=1, so the dispatcher itself is not auto-started in this IT.
 - **Open Issues / Pending Approval:** Gate 5 must be verified in GitHub Actions; no green claimed locally. If red again, paste exact failsafe evidence and stop for a decision. Earlier unresolved items unchanged: tenant_id in /admin/auth/login, global key-prefix uniqueness. taskLedger.md has pre-existing invalid UTF-8 near byte 154334; append-only was preserved.
 - **Exact Next Task:** STOP. User pushes and runs GitHub Actions cd backend && ./mvnw verify. Green -> mark P5-T4 [x] and await a user request before Phase 6. Red -> diagnose from exact log, no weakened assertions. No Phase 6 work unprompted.
+
+---
+
+## Entry #065 - GATE 5 GREEN; Phase 5 closed; Phase 6 not started
+- **Timestamp:** 2026-12-09T15:53:37+05:30
+- **Task ID:** P5-T4 closeout
+- **Status:** DONE (Gate 5 closeout); no Phase 6 work.
+- **Scope / Summary:** User reported GitHub Actions result as "all green" after pushing a23808a. Marked P5-T4 [x] and Phase 5 complete in buildplan.md. Per the standing instruction, no Phase 6 manifest was presented and no Phase 6 code was written.
+- **Files Modified:** buildplan.md (header Active/Current/Blockers/Next updated to Phase 5 complete and awaiting user before Phase 6; P5-T4 [~] -> [x] with green CI note); taskLedger.md (this appended entry). No files created or deleted, no source/test/schema/config changes.
+- **Commands / Results:** User-supplied result: "all green". No local Maven command run in this step. Latest local verification remains 113 tests, 0 failures/errors/skips from the prior task.
+- **Key Technical Details:** Gate 5 progression: bb7b3ba 51 ITs/2 failures (verifyHmac:338), 24ee99b 51 ITs/1 failure (line 152), a23808a green. All four Jackson LongNode/IntNode comparisons in WebhookDeliveryIT were normalized through the shared JSON mapper across two approved fixes. Raw-byte HMAC verification, expected values and assertions unchanged; no assertion weakened. Phase 5 deliverables all committed: 67d66c0 (V4 schema), ad29bb5 (dispatcher + crypto), 390243a (admin APIs), bb7b3ba (Gate 5 suite), 24ee99b and a23808a (two approved test-only normalizations).
+- **Open Issues / Pending Approval:** None blocking. Earlier unresolved items unchanged: tenant_id in /admin/auth/login, global key-prefix uniqueness. taskLedger.md has pre-existing invalid UTF-8 near byte 154334; append-only preserved.
+- **Exact Next Task:** Wait for the user to explicitly ask for Phase 6. Only then list the P6-T1 manifest and stop for approval. Do not start Phase 6 unprompted.
