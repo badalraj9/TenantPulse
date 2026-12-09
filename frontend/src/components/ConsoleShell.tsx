@@ -1,8 +1,12 @@
 import { useEffect, useState, type ReactElement } from 'react';
 import type { JwtClaims, NavView } from '../api/types';
 import { RbacGate, isViewer } from '../auth/rbac';
-import { GlassOrb, type GlassOrbTone } from './GlassOrb';
+import { BillingView } from './BillingView';
+import { GlassOrb } from './GlassOrb';
+import { OverviewView } from './OverviewView';
 import { TopNav } from './TopNav';
+import { UsageView } from './UsageView';
+import { WebhooksView } from './WebhooksView';
 
 export interface ConsoleShellProps {
   activeView: NavView;
@@ -12,88 +16,6 @@ export interface ConsoleShellProps {
 }
 
 type SettingsSubTab = 'secrets' | 'limits' | 'team';
-
-interface ViewDescriptor {
-  title: string;
-  subtitle: string;
-  phaseLabel: string;
-  orbTone: GlassOrbTone;
-  slots: readonly { label: string; endpoint: string }[];
-  scopeSummary: string;
-  endpoints: readonly string[];
-}
-
-const VIEW_DESCRIPTORS: Record<Exclude<NavView, 'settings'>, ViewDescriptor> = {
-  overview: {
-    title: 'Overview & Telemetry',
-    subtitle: 'Live control-plane telemetry, rate-limit latency, and Redis mode status.',
-    phaseLabel: 'Scheduled F1-T2',
-    orbTone: 'emerald',
-    slots: [
-      { label: 'Request Throughput', endpoint: 'GET /admin/telemetry/overview' },
-      { label: 'Rate-Limit Latency (p50 / p95)', endpoint: 'GET /admin/telemetry/overview' },
-      { label: 'Quota Burn & 429 Hit Rate', endpoint: 'GET /admin/telemetry/overview' },
-      { label: 'Redis Health & Mode', endpoint: 'GET /healthz' },
-    ],
-    scopeSummary:
-      'Streams tenant-scoped throughput, percentile rate-limit latency, monthly quota utilization, HTTP 429 rejection rates, and Redis circuit-breaker health without fabricated defaults.',
-    endpoints: ['GET /admin/telemetry/overview', 'GET /healthz'],
-  },
-  usage: {
-    title: 'Usage & Events',
-    subtitle: 'Idempotent usage event stream, deduplication telemetry, and UTC rollups.',
-    phaseLabel: 'Scheduled F1-T2',
-    orbTone: 'slate',
-    slots: [
-      { label: 'Filterable Event Feed', endpoint: 'GET /admin/usage/events' },
-      { label: 'Deduplication Ratio', endpoint: 'GET /admin/usage/events' },
-      { label: 'Hourly & Daily Rollups', endpoint: 'GET /admin/usage/rollups' },
-    ],
-    scopeSummary:
-      'Displays filterable usage events keyed by idempotency guarantees alongside immutable hourly and daily BIGINT rollup tables.',
-    endpoints: ['GET /admin/usage/events', 'GET /admin/usage/rollups'],
-  },
-  billing: {
-    title: 'Billing & Ledger',
-    subtitle: 'Double-entry journal entries, active plan pricing, and deterministic invoices.',
-    phaseLabel: 'Scheduled F1-T3',
-    orbTone: 'amber',
-    slots: [
-      { label: 'Active Pricing Plan', endpoint: 'GET /admin/billing/invoices' },
-      { label: 'Double-Entry Journal', endpoint: 'GET /admin/billing/ledger' },
-      { label: 'Invoices & Statements', endpoint: 'POST /admin/billing/invoices/generate' },
-    ],
-    scopeSummary:
-      'Presents fixed-point minor-unit ledger postings (debits equal credits), period invoices, OWNER/ADMIN manual invoice triggers, and JSON/PDF statement exports.',
-    endpoints: [
-      'GET /admin/billing/ledger',
-      'GET /admin/billing/invoices',
-      'POST /admin/billing/invoices/generate',
-      'GET /admin/billing/invoices/{id}/pdf',
-    ],
-  },
-  webhooks: {
-    title: 'Webhooks & DLQ',
-    subtitle: 'Signed webhook endpoints, delivery state, and dead-letter replay controls.',
-    phaseLabel: 'Scheduled F1-T3',
-    orbTone: 'rose',
-    slots: [
-      { label: 'Registered Endpoints', endpoint: 'GET /admin/webhooks/endpoints' },
-      { label: 'Delivery Attempts', endpoint: 'GET /admin/webhooks/dlq' },
-      { label: 'DLQ Payload Inspector & Replay', endpoint: 'POST /admin/webhooks/dlq/{id}/replay' },
-    ],
-    scopeSummary:
-      'Provides endpoint registration, delivery inspection, inline dead-letter payload editing, and one-click replay gated to OWNER and ADMIN operators.',
-    endpoints: [
-      'GET /admin/webhooks/endpoints',
-      'POST /admin/webhooks/endpoints',
-      'DELETE /admin/webhooks/endpoints',
-      'GET /admin/webhooks/dlq',
-      'PUT /admin/webhooks/dlq/{id}',
-      'POST /admin/webhooks/dlq/{id}/replay',
-    ],
-  },
-};
 
 interface ScopeDrawerProps {
   viewKey: string;
@@ -207,9 +129,15 @@ export function ConsoleShell({
           </div>
         </section>
 
-        {activeView !== 'settings' ? (
-          <ViewPlaceholder view={activeView} />
-        ) : (
+        {activeView === 'overview' && <OverviewView claims={claims} />}
+
+        {activeView === 'usage' && <UsageView />}
+
+        {activeView === 'billing' && <BillingView claims={claims} />}
+
+        {activeView === 'webhooks' && <WebhooksView claims={claims} />}
+
+        {activeView === 'settings' && (
           <SettingsShell
             claims={claims}
             tenantPrefix={tenantPrefix}
@@ -219,57 +147,6 @@ export function ConsoleShell({
         )}
       </main>
     </div>
-  );
-}
-
-interface ViewPlaceholderProps {
-  view: Exclude<NavView, 'settings'>;
-}
-
-function ViewPlaceholder({ view }: ViewPlaceholderProps): ReactElement {
-  const descriptor = VIEW_DESCRIPTORS[view];
-
-  return (
-    <section aria-label={descriptor.title} className="tp-island rounded-2xl p-5 sm:p-6">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="flex items-start gap-3">
-          <GlassOrb tone={descriptor.orbTone} active size="md" className="mt-1" />
-          <div>
-            <h1 className="text-base font-semibold tracking-tight text-slate-900">
-              {descriptor.title}
-            </h1>
-            <p className="mt-0.5 text-xs text-slate-600">{descriptor.subtitle}</p>
-          </div>
-        </div>
-        <span className="rounded-lg border border-slate-900/[0.08] bg-slate-100/80 px-2.5 py-1 text-[11px] font-medium text-slate-600">
-          {descriptor.phaseLabel}
-        </span>
-      </div>
-
-      <hr className="tp-hairline my-5" />
-
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {descriptor.slots.map((slot) => (
-          <div
-            key={slot.label}
-            className="tp-recessed flex flex-col justify-between rounded-xl p-4"
-          >
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-              {slot.label}
-            </p>
-            <p className="mt-3 font-mono text-sm font-semibold text-slate-400">--</p>
-            <p className="mt-2 font-mono text-[10px] text-slate-500">{slot.endpoint}</p>
-          </div>
-        ))}
-      </div>
-
-      <ScopeDrawer
-        key={view}
-        viewKey={view}
-        summary={descriptor.scopeSummary}
-        endpoints={descriptor.endpoints}
-      />
-    </section>
   );
 }
 

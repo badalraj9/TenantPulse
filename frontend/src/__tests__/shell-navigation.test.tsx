@@ -36,18 +36,100 @@ function jsonResponse(body: unknown, status = 200): Response {
   });
 }
 
+function extractPathname(input: RequestInfo | URL): string {
+  const raw =
+    typeof input === 'string'
+      ? input
+      : input instanceof URL
+        ? input.pathname
+        : input.url;
+  return new URL(raw, 'http://localhost').pathname;
+}
+
+interface ConsoleFetchController {
+  fetchMock: ReturnType<typeof vi.fn>;
+  setToken: (nextToken: string) => void;
+}
+
+function createConsoleFetchMock(initialToken: string): ConsoleFetchController {
+  let currentToken = initialToken;
+
+  const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+    const pathname = extractPathname(input);
+
+    if (pathname === '/admin/auth/login') {
+      return jsonResponse({
+        token: currentToken,
+        token_type: 'Bearer',
+      });
+    }
+    if (pathname === '/admin/telemetry/overview') {
+      return jsonResponse({
+        requests_per_minute: 120,
+        requests_total: 4200,
+        rate_limit_latency_ms: { p50: 1, p95: 3 },
+        quota: { limit: 10000, remaining: 8500 },
+        rate_limit: { rejected: 2, hit_rate_bps: 48 },
+        redis: { mode: 'redis', healthy: true },
+      });
+    }
+    if (pathname === '/healthz') {
+      return jsonResponse({
+        status: 'UP',
+        postgres: 'UP',
+        redis: 'NOT_CONFIGURED',
+      });
+    }
+    if (pathname === '/admin/billing/ledger') {
+      return jsonResponse({ entries: [] });
+    }
+    if (pathname === '/admin/billing/invoices') {
+      return jsonResponse({ invoices: [] });
+    }
+    if (pathname === '/admin/webhooks/endpoints') {
+      return jsonResponse({ endpoints: [] });
+    }
+    if (pathname === '/admin/webhooks/dlq') {
+      return jsonResponse({ entries: [] });
+    }
+    if (pathname === '/admin/usage/events') {
+      return jsonResponse({ events: [] });
+    }
+    if (pathname === '/admin/usage/rollups') {
+      return jsonResponse({ rollups: [] });
+    }
+
+    return jsonResponse(
+      {
+        error: {
+          code: 'NOT_FOUND',
+          message: `Unhandled test endpoint: ${pathname}`,
+          request_id: 'req-test-404',
+        },
+      },
+      404,
+    );
+  });
+
+  return {
+    fetchMock,
+    setToken: (nextToken: string) => {
+      currentToken = nextToken;
+    },
+  };
+}
+
 async function signInViaForm(
   email: string,
   role: Role,
   tenantId = TEST_TENANT_ID,
-): Promise<{ token: string; fetchMock: ReturnType<typeof vi.fn> }> {
+): Promise<{
+  token: string;
+  fetchMock: ReturnType<typeof vi.fn>;
+  setToken: (nextToken: string) => void;
+}> {
   const token = createTestJwt({ sub: email, tenant_id: tenantId, role });
-  const fetchMock = vi.fn().mockResolvedValue(
-    jsonResponse({
-      token,
-      token_type: 'Bearer',
-    }),
-  );
+  const { fetchMock, setToken } = createConsoleFetchMock(token);
 
   render(<App fetchImpl={fetchMock as unknown as typeof fetch} />);
 
@@ -64,7 +146,7 @@ async function signInViaForm(
 
   await screen.findByText(`${email} · ${role}`);
 
-  return { token, fetchMock };
+  return { token, fetchMock, setToken };
 }
 
 describe('F1-T1 Operator Console Shell & Navigation', () => {
@@ -79,7 +161,7 @@ describe('F1-T1 Operator Console Shell & Navigation', () => {
     vi.restoreAllMocks();
   });
 
-  it('renders ergonomic login form autocomplete attributes and inline ErrorEnvelope with code and request_id', async () => {
+  it('renders ergonomic login form autocomplete attributes, sentence-case labels without uppercase, and inline ErrorEnvelope with code and request_id', async () => {
     const fetchMock = vi.fn().mockResolvedValue(
       jsonResponse(
         {
@@ -95,9 +177,19 @@ describe('F1-T1 Operator Console Shell & Navigation', () => {
 
     const { container } = render(<App fetchImpl={fetchMock as unknown as typeof fetch} />);
 
-    const tenantInput = screen.getByLabelText(/tenant id/i);
-    const emailInput = screen.getByLabelText(/email/i);
-    const passwordInput = screen.getByLabelText(/password/i);
+    const tenantLabel = screen.getByText('Tenant ID');
+    const emailLabel = screen.getByText('Email');
+    const passwordLabel = screen.getByText('Password');
+    expect(tenantLabel.tagName).toBe('LABEL');
+    expect(emailLabel.tagName).toBe('LABEL');
+    expect(passwordLabel.tagName).toBe('LABEL');
+    expect(tenantLabel).not.toHaveClass('uppercase');
+    expect(emailLabel).not.toHaveClass('uppercase');
+    expect(passwordLabel).not.toHaveClass('uppercase');
+
+    const tenantInput = screen.getByLabelText('Tenant ID');
+    const emailInput = screen.getByLabelText('Email');
+    const passwordInput = screen.getByLabelText('Password');
 
     expect(tenantInput).toHaveAttribute('autocomplete', 'organization');
     expect(emailInput).toHaveAttribute('autocomplete', 'username');
@@ -125,8 +217,11 @@ describe('F1-T1 Operator Console Shell & Navigation', () => {
     });
   });
 
-  it('navigates across all 5 views, syncs URL hash, toggles scope drawer, and never renders JWT, key prefixes, or fabricated metrics', async () => {
+  it('navigates across all 5 views, syncs URL hash, toggles Inspect Data Scope drawer on Settings, and never renders JWT or key prefixes', async () => {
     const { token } = await signInViaForm('owner@acme.io', 'OWNER');
+
+    await screen.findByText('Redis Lua live');
+    await screen.findByText('Postgres UP');
 
     expect(window.location.hash).toBe('#/overview');
     expect(screen.getByRole('heading', { name: 'Overview & Telemetry' })).toBeInTheDocument();
@@ -142,33 +237,40 @@ describe('F1-T1 Operator Console Shell & Navigation', () => {
     const utcElement = screen.getByLabelText('UTC clock');
     expect(utcElement.textContent).toMatch(/^\d{2}:\d{2}:\d{2} UTC$/);
 
-    // Progressive-disclosure drawer starts collapsed and opens on click
-    const drawerToggle = screen.getByRole('button', { name: /inspect data scope/i });
-    expect(drawerToggle).toHaveAttribute('aria-expanded', 'false');
-    expect(screen.queryByText(/authoritative control-plane endpoints/i)).toBeNull();
-    fireEvent.click(drawerToggle);
-    expect(drawerToggle).toHaveAttribute('aria-expanded', 'true');
-    expect(screen.getByText(/authoritative control-plane endpoints/i)).toBeInTheDocument();
-    expect(screen.getAllByText('GET /admin/telemetry/overview').length).toBeGreaterThanOrEqual(2);
-    fireEvent.click(screen.getByRole('button', { name: /hide data scope/i }));
-    expect(screen.queryByText(/authoritative control-plane endpoints/i)).toBeNull();
-
-    // Switch through all 5 tabs and verify URL hash updates
+    // Switch through Usage, Billing, Webhooks, Settings and verify URL hash updates + scope drawers
     fireEvent.click(screen.getByRole('button', { name: 'Usage' }));
     expect(window.location.hash).toBe('#/usage');
     expect(screen.getByRole('heading', { name: 'Usage & Events' })).toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Apply' })).not.toBeDisabled();
+    });
 
     fireEvent.click(screen.getByRole('button', { name: 'Billing' }));
     expect(window.location.hash).toBe('#/billing');
     expect(screen.getByRole('heading', { name: 'Billing & Ledger' })).toBeInTheDocument();
+    await screen.findByText(/no invoice snapshots yet/i);
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Refresh' })).not.toBeDisabled();
+    });
 
     fireEvent.click(screen.getByRole('button', { name: 'Webhooks' }));
     expect(window.location.hash).toBe('#/webhooks');
     expect(screen.getByRole('heading', { name: 'Webhooks & DLQ' })).toBeInTheDocument();
+    await screen.findByText(/outbox delivery attempt logs are not exposed by v0\.1\.0 api/i);
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Refresh' })).not.toBeDisabled();
+    });
 
     fireEvent.click(screen.getByRole('button', { name: 'Settings' }));
     expect(window.location.hash).toBe('#/settings');
     expect(screen.getByRole('heading', { name: 'Settings & Secrets' })).toBeInTheDocument();
+    const settingsDrawerToggle = screen.getByRole('button', { name: /inspect data scope/i });
+    expect(settingsDrawerToggle).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(settingsDrawerToggle);
+    expect(settingsDrawerToggle).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByText('DELETE /admin/settings/api-keys')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /hide data scope/i }));
+    expect(screen.queryByText(/authoritative control-plane endpoints/i)).toBeNull();
 
     // External hashchange updates active view
     act(() => {
@@ -176,6 +278,9 @@ describe('F1-T1 Operator Console Shell & Navigation', () => {
       window.dispatchEvent(new HashChangeEvent('hashchange'));
     });
     expect(screen.getByRole('heading', { name: 'Billing & Ledger' })).toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Refresh' })).not.toBeDisabled();
+    });
 
     // Sign out returns to login view
     fireEvent.click(screen.getByRole('button', { name: /sign out/i }));
@@ -220,6 +325,7 @@ describe('F1-T1 Operator Console Shell & Navigation', () => {
 
   it('hides Secrets & API Keys and Rate Limits & Quotas from VIEWER inside Settings and defaults to Workspace & Team', async () => {
     await signInViaForm('viewer@acme.io', 'VIEWER');
+    await screen.findByText('Redis Lua live');
 
     fireEvent.click(screen.getByRole('button', { name: 'Settings' }));
     expect(window.location.hash).toBe('#/settings');
@@ -235,6 +341,8 @@ describe('F1-T1 Operator Console Shell & Navigation', () => {
 
   it('shows Secrets & API Keys and Rate Limits & Quotas inside Settings for OWNER and ADMIN', async () => {
     const first = await signInViaForm('owner@acme.io', 'OWNER');
+    await screen.findByText('Redis Lua live');
+
     fireEvent.click(screen.getByRole('button', { name: 'Settings' }));
 
     const secretsTab = screen.getByRole('tab', { name: /secrets & api keys/i });
@@ -261,17 +369,15 @@ describe('F1-T1 Operator Console Shell & Navigation', () => {
     });
 
     const adminToken = createTestJwt({ sub: 'admin@acme.io', role: 'ADMIN' });
-    first.fetchMock.mockResolvedValueOnce(
-      jsonResponse({ token: adminToken, token_type: 'Bearer' }),
-    );
+    first.setToken(adminToken);
 
-    fireEvent.change(screen.getByLabelText(/tenant id/i), {
+    fireEvent.change(screen.getByLabelText('Tenant ID'), {
       target: { value: TEST_TENANT_ID },
     });
-    fireEvent.change(screen.getByLabelText(/email/i), {
+    fireEvent.change(screen.getByLabelText('Email'), {
       target: { value: 'admin@acme.io' },
     });
-    fireEvent.change(screen.getByLabelText(/password/i), {
+    fireEvent.change(screen.getByLabelText('Password'), {
       target: { value: 'admin-secret' },
     });
     fireEvent.click(screen.getByRole('button', { name: /sign in/i }));

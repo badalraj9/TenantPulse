@@ -1,9 +1,25 @@
 import type {
+  AccountResponse,
+  CreateAccountRequest,
+  DlqEntry,
+  DlqListResponse,
+  DlqReplayResponse,
   ErrorEnvelope,
   HealthResponse,
+  InvoiceResponse,
+  InvoicesResponse,
+  LedgerResponse,
   LoginRequest,
   LoginResponse,
+  RollupGranularity,
   TelemetryOverviewResponse,
+  UsageEventsResponse,
+  UsageQueryParams,
+  UsageRollupQueryParams,
+  UsageRollupsResponse,
+  WebhookEndpoint,
+  WebhookEndpointRequest,
+  WebhookEndpointsResponse,
 } from './types';
 
 export class ApiError extends Error {
@@ -94,6 +110,35 @@ async function parseSuccessResponse<T>(response: Response): Promise<T> {
   return undefined as T;
 }
 
+function buildUsageQueryString(
+  params?: UsageQueryParams & { granularity?: RollupGranularity },
+): string {
+  if (!params) {
+    return '';
+  }
+  const search = new URLSearchParams();
+  if (params.granularity !== undefined) {
+    search.set('granularity', params.granularity);
+  }
+  const metricName = params.metric_name?.trim();
+  if (metricName) {
+    search.set('metric_name', metricName);
+  }
+  const from = params.from?.trim();
+  if (from) {
+    search.set('from', from);
+  }
+  const to = params.to?.trim();
+  if (to) {
+    search.set('to', to);
+  }
+  if (params.limit !== undefined && Number.isFinite(params.limit)) {
+    search.set('limit', String(params.limit));
+  }
+  const qs = search.toString();
+  return qs ? `?${qs}` : '';
+}
+
 export class ApiClient {
   private readonly getToken: () => string | null;
   private readonly onUnauthorized?: () => void;
@@ -143,7 +188,7 @@ export class ApiClient {
     return parseSuccessResponse<LoginResponse>(response);
   }
 
-  async request<T>(path: string, init?: RequestInit): Promise<T> {
+  private async fetchWithAuth(path: string, init?: RequestInit): Promise<Response> {
     const headers = new Headers(init?.headers);
     if (!headers.has('Accept')) {
       headers.set('Accept', 'application/json');
@@ -169,6 +214,11 @@ export class ApiClient {
       throw await parseErrorResponse(response);
     }
 
+    return response;
+  }
+
+  async request<T>(path: string, init?: RequestInit): Promise<T> {
+    const response = await this.fetchWithAuth(path, init);
     return parseSuccessResponse<T>(response);
   }
 
@@ -180,6 +230,116 @@ export class ApiClient {
     return this.request<TelemetryOverviewResponse>('/admin/telemetry/overview', {
       method: 'GET',
     });
+  }
+
+  getLedger(): Promise<LedgerResponse> {
+    return this.request<LedgerResponse>('/admin/billing/ledger', {
+      method: 'GET',
+    });
+  }
+
+  generateInvoice(period?: string): Promise<InvoiceResponse> {
+    const trimmed = period?.trim();
+    return this.request<InvoiceResponse>('/admin/billing/invoices/generate', {
+      method: 'POST',
+      body: JSON.stringify(trimmed ? { period: trimmed } : {}),
+    });
+  }
+
+  getWebhookEndpoints(): Promise<WebhookEndpointsResponse> {
+    return this.request<WebhookEndpointsResponse>('/admin/webhooks/endpoints', {
+      method: 'GET',
+    });
+  }
+
+  getWebhookDlq(): Promise<DlqListResponse> {
+    return this.request<DlqListResponse>('/admin/webhooks/dlq', {
+      method: 'GET',
+    });
+  }
+
+  getUsageEvents(params?: UsageQueryParams): Promise<UsageEventsResponse> {
+    return this.request<UsageEventsResponse>(
+      `/admin/usage/events${buildUsageQueryString(params)}`,
+      { method: 'GET' },
+    );
+  }
+
+  getUsageRollups(params: UsageRollupQueryParams): Promise<UsageRollupsResponse> {
+    return this.request<UsageRollupsResponse>(
+      `/admin/usage/rollups${buildUsageQueryString(params)}`,
+      { method: 'GET' },
+    );
+  }
+
+  getInvoices(): Promise<InvoicesResponse> {
+    return this.request<InvoicesResponse>('/admin/billing/invoices', {
+      method: 'GET',
+    });
+  }
+
+  async downloadInvoicePdf(id: string): Promise<Blob> {
+    const response = await this.fetchWithAuth(
+      `/admin/billing/invoices/${encodeURIComponent(id)}/pdf`,
+      {
+        method: 'GET',
+        headers: { Accept: 'application/pdf' },
+      },
+    );
+    return response.blob();
+  }
+
+  createBillingAccount(payload: CreateAccountRequest): Promise<AccountResponse> {
+    return this.request<AccountResponse>('/admin/billing/accounts', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  createWebhookEndpoint(payload: WebhookEndpointRequest): Promise<WebhookEndpoint> {
+    return this.request<WebhookEndpoint>('/admin/webhooks/endpoints', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  updateWebhookEndpoint(id: string, payload: WebhookEndpointRequest): Promise<WebhookEndpoint> {
+    const bodyPayload: Record<string, unknown> = { url: payload.url };
+    if (payload.signing_secret !== undefined && payload.signing_secret.trim().length > 0) {
+      bodyPayload.signing_secret = payload.signing_secret;
+    }
+    if (payload.active !== undefined) {
+      bodyPayload.active = payload.active;
+    }
+    return this.request<WebhookEndpoint>(
+      `/admin/webhooks/endpoints/${encodeURIComponent(id)}`,
+      {
+        method: 'PUT',
+        body: JSON.stringify(bodyPayload),
+      },
+    );
+  }
+
+  deleteWebhookEndpoint(id: string): Promise<void> {
+    return this.request<void>(`/admin/webhooks/endpoints/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+    });
+  }
+
+  editDlqPayload(id: string, payloadJson: unknown): Promise<DlqEntry> {
+    return this.request<DlqEntry>(`/admin/webhooks/dlq/${encodeURIComponent(id)}`, {
+      method: 'PUT',
+      body: JSON.stringify({ payload_json: payloadJson }),
+    });
+  }
+
+  replayDlqEntry(id: string): Promise<DlqReplayResponse> {
+    return this.request<DlqReplayResponse>(
+      `/admin/webhooks/dlq/${encodeURIComponent(id)}/replay`,
+      {
+        method: 'POST',
+      },
+    );
   }
 }
 

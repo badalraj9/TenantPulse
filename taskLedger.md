@@ -2327,3 +2327,76 @@
   - Routes & RBAC: hash views `#/overview`, `#/usage`, `#/billing`, `#/webhooks`, `#/settings`; inside Settings, `Secrets & API Keys` and `Rate Limits & Quotas` are wrapped in `<RbacGate role={claims.role} allow={['OWNER', 'ADMIN']}>` and `VIEWER` defaults to `Workspace & Team`.
 - **Open Issues / Pending Approvals:** Root `.gitignore` does not currently ignore `frontend/node_modules/` or `frontend/dist/`; handle via an approved manifest or explicit staging before any `git add`/`git commit`. `F1-T2` requires controller/SRS §4 audit and manifest approval before editing code.
 - **Exact Next Task:** Task `F1-T2` — Read `SRS.md` §4 and backend telemetry/usage controllers, present the `F1-T2` file manifest, and stop for user approval.
+
+---
+
+## Entry #074 - F1-T2: Implement Overview & Telemetry, Usage & Events, BigInt formatting, and LoginView label polish
+- **Timestamp:** 2026-12-09T17:47:33+05:30
+- **Task ID:** F1-T2
+- **Status:** DONE. Verified locally by `@verifier` (#24); zero backend/spec/compose/CI/package.json edits.
+- **Scope / Summary:** Implemented `Overview & Telemetry` (`OverviewView.tsx`), `Usage & Events` (`UsageView.tsx`), pure `BigInt` formatting/verification utilities (`frontend/src/lib/format.ts`), extended `frontend/src/api/types.ts` and `ApiClient` (`frontend/src/api/client.ts`) for ledger, invoice generation, webhook endpoints/DLQ, usage events, and rollups, updated `LoginView.tsx` labels (`Tenant ID`, `Email`, `Password`) to sentence case without `uppercase`, wired `OverviewView` and `UsageView` into `ConsoleShell.tsx`, and added `format.test.ts`, `overview-usage.test.tsx`, plus updated `shell-navigation.test.tsx`.
+- **Files Created (5):**
+  - `frontend/src/lib/format.ts`
+  - `frontend/src/components/OverviewView.tsx`
+  - `frontend/src/components/UsageView.tsx`
+  - `frontend/src/__tests__/format.test.ts`
+  - `frontend/src/__tests__/overview-usage.test.tsx`
+- **Files Modified (7: 5 frontend + 2 shared handoff files):**
+  - `frontend/src/api/types.ts`
+  - `frontend/src/api/client.ts`
+  - `frontend/src/components/LoginView.tsx`
+  - `frontend/src/components/ConsoleShell.tsx`
+  - `frontend/src/__tests__/shell-navigation.test.tsx`
+  - `buildplan.md` (updated `## Frontend State` and marked `F1-T2` `[x]` under `## Phase F: Operator Console`; backend sections untouched)
+  - `taskLedger.md` (this entry appended)
+- **Files Deleted (0):** none.
+- **Commands / Verbatim Results (inside `d:\Vacation\tenantpulse\frontend`):**
+  - `npm run typecheck` (`tsc --noEmit`) -> exit 0.
+  - `npm run build` (`tsc --noEmit && vite build`) -> exit 0:
+    `vite v6.4.6 building for production...` / `✓ 38 modules transformed.` / `dist/index.html                   0.42 kB │ gzip:  0.29 kB` / `dist/assets/index-D6iKhDnC.css   27.64 kB │ gzip:  5.88 kB` / `dist/assets/index-CKarT7kp.js   201.09 kB │ gzip: 59.43 kB` / `✓ built in 880ms`.
+  - `npm test` (`vitest run`) -> exit 0:
+    `✓ src/__tests__/format.test.ts (10 tests) 22ms` / `✓ src/__tests__/auth-rbac.test.ts (15 tests) 106ms` / `✓ src/__tests__/overview-usage.test.tsx (4 tests) 910ms` / `✓ src/__tests__/shell-navigation.test.tsx (5 tests) 944ms` / `Test Files  4 passed (4)` / `Tests  34 passed (34)` / `Duration  4.47s`.
+- **Key Technical Details:**
+  - `BigInt` formatting (`frontend/src/lib/format.ts`): `toBigIntStrict`, `formatInteger`, `formatBasisPointsPercent`, `formatQuotaRatio`, `formatMinorCurrency`, `verifyLedgerBalance`, `getUtcMonthResetDays`, `toUtcIsoInstant`, `formatPrettyJson` with zero `parseFloat`, `.toFixed()`, or JS `number` billing/usage arithmetic.
+  - Backend endpoint mapping (`frontend/src/api/client.ts`): `OverviewView` runs `Promise.allSettled` across `GET /admin/telemetry/overview`, `GET /healthz`, `GET /admin/billing/ledger`, `GET /admin/webhooks/endpoints`, and `GET /admin/webhooks/dlq`, plus `RbacGate`-protected `POST /admin/billing/invoices/generate` (`OWNER`/`ADMIN` only, handling `409 INVOICE_EXISTS` inline with `request_id`). `UsageView` queries `GET /admin/usage/events` and `GET /admin/usage/rollups` (`granularity=hour|day`, `limit=100|250|500`, optional `metric_name`, `from`, `to` normalized via `toUtcIsoInstant`).
+  - Contract decisions verified against backend:
+    - Deduplication ratio: truthful status notice (`"Deduplication ratio: Not exposed by v0.1.0 API (duplicate drops are returned per POST /v1/events batch as { accepted, duplicates })"`) — never fabricated.
+    - Raw event feed progressive disclosure: displays `id`, `created_at`, and `formatPrettyJson(metadata)`, explicitly noting `idempotency_key` is omitted in v0.1.0 `EventView`.
+    - Redis & Postgres status: derives Redis health/mode strictly from `overview.redis` (`Redis Lua live` vs `Degraded local fallback`, with conditional `degraded-local` banner) and Postgres status from `/healthz.postgres` (ignoring `/healthz.redis`).
+    - Cold-start quota: when `overview.quota.limit <= 0`, renders `"0 / 0 (awaiting /v1 traffic)"` and `0.0%`; populated quota renders `percentLabel`, `"<used> / <limit> requests"`, and `getUtcMonthResetDays().countdownLabel`.
+    - Login form labels: `LoginView.tsx` `<label>` elements (`Tenant ID`, `Email`, `Password`) render in sentence case without `uppercase`.
+- **Open Issues / Pending Approvals:** Root `.gitignore` still does not ignore `frontend/node_modules/` or `frontend/dist/`; account for this before any `git add`/`git commit`. `F1-T3` requires backend contract audit and manifest approval before editing code.
+- **Exact Next Task:** Task `F1-T3` — Read `SRS.md` §4 and backend billing/webhook controllers, present the `F1-T3` file manifest, and stop for user approval.
+
+---
+
+## Entry #075 - F1-T3: Implement Billing & Ledger and Webhooks & DLQ views
+- **Timestamp:** 2026-12-09T18:32:35+05:30
+- **Task ID:** F1-T3
+- **Status:** DONE. Verified locally by `@verifier` (#36); zero backend/spec/compose/CI/package.json edits.
+- **Scope / Summary:** Implemented `Billing & Ledger` (`BillingView.tsx`) and `Webhooks & DLQ` (`WebhooksView.tsx`), extended `frontend/src/api/types.ts` and `ApiClient` (`frontend/src/api/client.ts`) for billing invoices, PDF statement download, custom account creation, webhook endpoint CRUD, and DLQ payload edit/replay, mounted live `BillingView` and `WebhooksView` in `ConsoleShell.tsx`, added `billing.test.tsx` and `webhooks.test.tsx`, and updated `shell-navigation.test.tsx`.
+- **Files Created (4):**
+  - `frontend/src/components/BillingView.tsx`
+  - `frontend/src/components/WebhooksView.tsx`
+  - `frontend/src/__tests__/billing.test.tsx`
+  - `frontend/src/__tests__/webhooks.test.tsx`
+- **Files Modified (6: 4 frontend + 2 shared handoff files):**
+  - `frontend/src/api/types.ts`
+  - `frontend/src/api/client.ts`
+  - `frontend/src/components/ConsoleShell.tsx`
+  - `frontend/src/__tests__/shell-navigation.test.tsx`
+  - `buildplan.md` (updated `## Frontend State` and marked `F1-T3` `[x]` under `## Phase F: Operator Console`; backend sections untouched)
+  - `taskLedger.md` (this entry appended)
+- **Files Deleted (0):** none.
+- **Commands / Verbatim Results (inside `d:\Vacation\tenantpulse\frontend`):**
+  - `npm run typecheck` (`tsc --noEmit`) -> exit 0.
+  - `npm run build` (`tsc --noEmit && vite build`) -> exit 0:
+    `vite v6.4.6 building for production...` / `✓ 40 modules transformed.` / `dist/index.html                   0.42 kB │ gzip:  0.29 kB` / `dist/assets/index-CCHieSD6.css   28.57 kB │ gzip:  6.01 kB` / `dist/assets/index-1gH4O5pV.js   243.10 kB │ gzip: 65.29 kB` / `✓ built in 990ms`.
+  - `npm test` (`vitest run`) -> exit 0:
+    `✓ src/__tests__/format.test.ts (10 tests) 26ms` / `✓ src/__tests__/auth-rbac.test.ts (15 tests) 105ms` / `✓ src/__tests__/overview-usage.test.tsx (4 tests) 1152ms` / `✓ src/__tests__/shell-navigation.test.tsx (5 tests) 1227ms` / `✓ src/__tests__/billing.test.tsx (3 tests) 1285ms` / `✓ src/__tests__/webhooks.test.tsx (4 tests) 1324ms` / `Test Files  6 passed (6)` / `Tests  41 passed (41)` / `Duration  5.54s`.
+- **Key Technical Details:**
+  - `BillingView` (`frontend/src/components/BillingView.tsx`): parallel `getInvoices()` + `getLedger()` (`Promise.allSettled`); active pricing snapshot (`snapshot.model` + collapsed `Inspect pricing_config` toggle, or honest empty-state notice `No invoice snapshots yet — standalone pricing_plans endpoint is not exposed in v0.1.0`); `RbacGate`-protected `OWNER`/`ADMIN` `YYYY-MM` `Generate invoice` (`201`, `409 INVOICE_EXISTS`, `400`, `404`) and collapsed `Create Account` (`POST /admin/billing/accounts`, merged with ledger `account_code` values without calling a nonexistent `GET /admin/billing/accounts` endpoint); `BigInt` minor-unit invoices table + client JSON `Blob` download + Bearer-authenticated PDF `Blob` download (`GET /admin/billing/invoices/{id}/pdf`, `Accept: application/pdf`, `401` -> `onUnauthorized`, `URL.revokeObjectURL` cleanup); grouped double-entry journal viewer checking global + per-entry `BigInt` balance (`SUM(debit_minor) === SUM(credit_minor)`) with collapsed `ledger_lines`; zero mutation controls rendered for `VIEWER`.
+  - `WebhooksView` (`frontend/src/components/WebhooksView.tsx`): parallel `getWebhookEndpoints()` + `getWebhookDlq()` (`Promise.allSettled`); `RbacGate`-protected `OWNER`/`ADMIN` collapsible `Register Endpoint` (`POST /admin/webhooks/endpoints`), per-row `Edit` (`updateWebhookEndpoint` omits undefined/blank `signing_secret` on `PUT` to keep existing encrypted secret), and `Delete` (`DELETE /admin/webhooks/endpoints/{id}`, surfacing `409 WEBHOOK_ENDPOINT_IN_USE`); truthful delivery-log status notice (`Outbox delivery attempt logs are not exposed by v0.1.0 API; exhausted 5-attempt failures appear in the DLQ below.`); DLQ list with collapsed progressive-disclosure inspector (`id`, `outboxEventId`, `lastHttpStatus`, `lastError`, `responseSnippet`, formatted `payloadJson`); `PENDING`-only + `OWNER`/`ADMIN`-only `<textarea>` validating `JSON.parse` before `PUT /admin/webhooks/dlq/{id}` (`{ payload_json }`) and one-click `POST /admin/webhooks/dlq/{id}/replay` (`409 WEBHOOK_DLQ_REPLAYED`, disabled on `REPLAYED`, hidden from `VIEWER`).
+  - `ApiClient` (`frontend/src/api/client.ts`): extracted shared `fetchWithAuth` helper and added `getInvoices`, `downloadInvoicePdf`, `createBillingAccount`, `createWebhookEndpoint`, `updateWebhookEndpoint`, `deleteWebhookEndpoint`, `editDlqPayload`, and `replayDlqEntry`.
+- **Open Issues / Pending Approvals:** `.gitignore` already ignores `frontend/node_modules/` and `frontend/dist/` (per commit `a3e7b87`). `F1-T4` (`Settings & Secrets` view) requires backend settings controller + `SRS.md` §4 contract audit and manifest approval before editing code.
+- **Exact Next Task:** Task `F1-T4` — Read `SRS.md` §4 and backend settings controllers (`SettingsController` / API key & rate-limit endpoints), present the `F1-T4` file manifest, and stop for user approval.

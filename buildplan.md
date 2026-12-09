@@ -14,12 +14,12 @@
 ---
 
 ## Frontend State (Update After Every Frontend Task)
-- **Active Phase:** Phase F: Operator Console (`F1-T1` complete)
+- **Active Phase:** Phase F: Operator Console (`F1-T3` complete)
 - **Commit Task:** none — local files ready; no push by agent.
-- **Last Completed Task:** `F1-T1` — Scaffolded `frontend/` (Vite 6.4.6 + React 18.3.1 + TypeScript 5.9.3 + Tailwind v4.3.5), API client (`ApiClient`, `ApiError`, `ErrorEnvelope`), in-memory `useRef` JWT auth + RBAC helpers/`RbacGate`, airy porcelain micro-dot + liquid-glass shell, and 5-view hash navigation (`#/overview`..`#/settings`). Verified: `npm run typecheck`, `npm run build` (35 modules), `npm test` (2 files, 20/20 passed).
-- **Frontend Current Task:** `F1-T2 (awaiting manifest approval)`
-- **Blockers:** None. Note: root `.gitignore` does not ignore `frontend/node_modules/` or `frontend/dist/` yet.
-- **Next Action for Incoming Frontend Agent:** Present `F1-T2` manifest (Overview & Telemetry and Usage & Events views) after reading `SRS.md` §4 and backend controllers, and stop for approval.
+- **Last Completed Task:** `F1-T3` — Implemented `Billing & Ledger` (`BillingView.tsx`), `Webhooks & DLQ` (`WebhooksView.tsx`), extended `ApiClient` & `types.ts`, mounted live views in `ConsoleShell.tsx`, and verified with `billing.test.tsx`, `webhooks.test.tsx`, and updated `shell-navigation.test.tsx`. Gate: `npm run typecheck` (exit 0), `npm run build` (exit 0, 40 modules), `npm test` (exit 0, 6 files / 41 tests passed).
+- **Frontend Current Task:** `F1-T4 (awaiting manifest approval)`
+- **Blockers:** None.
+- **Next Action for Incoming Frontend Agent:** Present `F1-T4` manifest (Settings & Secrets view) after reading `SRS.md` §4 and backend settings controllers, and stop for approval.
 
 ---
 
@@ -63,8 +63,8 @@
 
 ## Phase F: Operator Console
 - [x] `F1-T1` Scaffold `frontend/` (Vite 6 + React 18 + TypeScript + Tailwind v4), `ApiClient`, in-memory JWT `AuthProvider`, `RbacGate`, airy porcelain + liquid-glass shell, `LoginView`, `TopNav`, and 5-view navigation. Verified locally in `frontend/`: `npm run typecheck` (exit 0), `npm run build` (exit 0, 35 modules), `npm test` (exit 0, 2 files / 20 tests passed).
-- [ ] `F1-T2` Overview & Telemetry and Usage & Events views (component tests asserting exact payload rendering and integer formatting).
-- [ ] `F1-T3` Billing & Ledger and Webhooks & DLQ views (create/edit/replay flows verified against real backend contracts).
+- [x] `F1-T2` Overview & Telemetry and Usage & Events views (`OverviewView`, `UsageView`, `BigInt` `lib/format.ts`, extended `ApiClient`/`types.ts`, `ConsoleShell` wiring, sentence-case `LoginView` labels, and `format.test.ts` + `overview-usage.test.tsx` + `shell-navigation.test.tsx`). Verified locally in `frontend/`: `npm run typecheck` (exit 0), `npm run build` (exit 0, 38 modules), `npm test` (exit 0, 4 files / 34 tests passed).
+- [x] `F1-T3` Billing & Ledger and Webhooks & DLQ views (`BillingView`, `WebhooksView`, extended `ApiClient`/`types.ts`, `ConsoleShell` wiring, and `billing.test.tsx` + `webhooks.test.tsx` + `shell-navigation.test.tsx`). Verified locally in `frontend/`: `npm run typecheck` (exit 0), `npm run build` (exit 0, 40 modules), `npm test` (exit 0, 6 files / 41 tests passed).
 - [ ] `F1-T4` Settings & Secrets, nested and RBAC-gated; one-time secret modal (`VIEWER` cannot see or invoke protected actions; `OWNER`/`ADMIN` flows pass).
 - [ ] `F1-T5` **GATE F:** frontend CI job, `tenantpulse-ui` compose service, and full five-view functional verification.
 

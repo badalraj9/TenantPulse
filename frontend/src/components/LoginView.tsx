@@ -87,7 +87,7 @@ export function LoginView(): ReactElement {
           <div className="space-y-1.5">
             <label
               htmlFor="tp-tenant-id"
-              className="block text-[11px] font-semibold uppercase tracking-wider text-slate-600"
+              className="block text-xs font-medium text-slate-700"
             >
               Tenant ID
             </label>
@@ -107,7 +107,7 @@ export function LoginView(): ReactElement {
           <div className="space-y-1.5">
             <label
               htmlFor="tp-email"
-              className="block text-[11px] font-semibold uppercase tracking-wider text-slate-600"
+              className="block text-xs font-medium text-slate-700"
             >
               Email
             </label>
@@ -127,7 +127,7 @@ export function LoginView(): ReactElement {
           <div className="space-y-1.5">
             <label
               htmlFor="tp-password"
-              className="block text-[11px] font-semibold uppercase tracking-wider text-slate-600"
+              className="block text-xs font-medium text-slate-700"
             >
               Password
             </label>
