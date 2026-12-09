@@ -149,7 +149,7 @@ class WebhookDeliveryIT {
         assertEquals(1024, dead.get("responseSnippet").asText().length());
         assertEquals("HTTP 500", dead.get("lastError").asText());
         assertTrue(dead.get("lastError").asText().length() <= 512);
-        assertEquals(original, dead.get("payloadJson"));
+        assertEquals(JSON.readTree(original.toString()), JSON.readTree(dead.get("payloadJson").toString()));
         assertEquals("PENDING", json(mvc.perform(get(DLQ + "/" + dlqId)
                 .header("Authorization", bearer(A, Role.OWNER)))
                 .andExpect(status().isOk()).andReturn()).get("status").asText());
@@ -173,7 +173,7 @@ class WebhookDeliveryIT {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(JSON.writeValueAsString(Map.of("payload_json", edited))))
                 .andExpect(status().isOk()).andReturn());
-        assertEquals(edited, updated.get("payloadJson"));
+        assertEquals(JSON.readTree(edited.toString()), JSON.readTree(updated.get("payloadJson").toString()));
         assertEquals("PENDING", updated.get("status").asText());
 
         // Register a second active endpoint after exhaustion: replay must fan out to both.
@@ -190,7 +190,7 @@ class WebhookDeliveryIT {
         assertEquals("PENDING", fresh.status());
         assertEquals(0, fresh.attemptCount());
         assertEquals("invoice.generated", fresh.eventType());
-        assertEquals(edited, JSON.readTree(fresh.payloadJson()));
+        assertEquals(JSON.readTree(edited.toString()), JSON.readTree(fresh.payloadJson()));
         assertTrue(fresh.due());
         assertEquals("REPLAYED", json(mvc.perform(get(DLQ + "/" + dlqId)
                 .header("Authorization", bearer(A, Role.VIEWER)))
