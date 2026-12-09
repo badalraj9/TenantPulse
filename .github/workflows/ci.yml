@@ -25,3 +25,76 @@ jobs:
 
       - name: Build and run all gates
         run: cd backend && ./mvnw verify
+
+  gate6:
+    needs: verify
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Capture host context
+        run: |
+          {
+            echo "### Host context"
+            lscpu
+            free -h
+            docker version
+            docker compose version
+          } | tee "$RUNNER_TEMP/context.txt"
+
+      - name: Build app image
+        run: docker compose build app
+
+      - name: Start stack
+        run: docker compose up -d
+
+      - name: Capture container JVM version
+        run: docker compose exec -T app java -version 2>&1 | tee "$RUNNER_TEMP/java.txt"
+
+      - name: Run quickstart
+        run: ./scripts/quickstart.sh | tee "$RUNNER_TEMP/quickstart.txt"
+
+      - name: Run benchmark
+        run: DURATION_SECONDS=5 CONCURRENCY=8 ./scripts/benchmark.sh | tee "$RUNNER_TEMP/benchmark.txt"
+
+      - name: Verify graceful shutdown
+        run: |
+          docker compose stop -t 20 app
+          docker compose logs --no-log-prefix app > "$RUNNER_TEMP/app.log"
+          grep -q 'event=shutdown_complete' "$RUNNER_TEMP/app.log"
+          if grep -q ':: Spring Boot ::' "$RUNNER_TEMP/app.log"; then
+            echo 'Spring banner present; stdout is not pure NDJSON' >&2
+            exit 1
+          fi
+          awk 'NF && $0 !~ /^\{.*\}$/ {
+            print "warning: non-JSON app log line: " $0 > "/dev/stderr"
+          }' "$RUNNER_TEMP/app.log"
+
+      - name: Write results to job summary
+        run: |
+          ./scripts/record-benchmarks.sh --summary \
+            --context "$RUNNER_TEMP/context.txt" \
+            --java "$RUNNER_TEMP/java.txt" \
+            --quickstart "$RUNNER_TEMP/quickstart.txt" \
+            --benchmark "$RUNNER_TEMP/benchmark.txt" \
+            --log "$RUNNER_TEMP/app.log" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload raw measurements
+        uses: actions/upload-artifact@v4
+        with:
+          name: gate6-benchmarks
+          path: |
+            ${{ runner.temp }}/context.txt
+            ${{ runner.temp }}/java.txt
+            ${{ runner.temp }}/quickstart.txt
+            ${{ runner.temp }}/benchmark.txt
+            ${{ runner.temp }}/app.log
+
+      - name: Print logs on failure
+        if: failure()
+        run: docker compose logs
+
+      - name: Tear down stack
+        if: always()
+        run: docker compose down -v
