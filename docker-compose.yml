@@ -25,5 +25,28 @@ services:
       timeout: 2s
       retries: 15
 
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "8080:8080"
+    environment:
+      DATABASE_URL: jdbc:postgresql://postgres:5432/tenantpulse
+      DATABASE_USER: tenantpulse_app
+      DATABASE_PASSWORD: tenantpulse
+      SPRING_FLYWAY_USER: tenantpulse
+      SPRING_FLYWAY_PASSWORD: tenantpulse
+      REDIS_URL: redis://redis:6379
+      JWT_SECRET: 'MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY='
+      WEBHOOK_ENCRYPTION_KEY: 'MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY='
+      OUTBOX_ENABLED: "true"
+      ROLLUP_ENABLED: "true"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
 volumes:
   pgdata:

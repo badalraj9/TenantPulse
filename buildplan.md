@@ -2,13 +2,13 @@
 
 ## Current State (Update After Every Task)
 - **Active Phase:** Phase 6 — Ops Packaging, Telemetry & Benchmarks (Backend/Misc Only)
-- **Commit Task:** none — `P6-T1` committed locally with handoff; no push by agent. CI verification deferred to Gate 6.
-- **Last Completed Task:** `P6-T1` — strict NDJSON logging, request-id/MDC filter, tenant-scoped bounded telemetry, `/admin/telemetry/overview`, and idempotent worker shutdown. Local `./mvnw.cmd -B test-compile test`: 126 tests, 0 failures/errors/skips, BUILD SUCCESS.
-- **Current Task:** `P6-T1` (`[x]` DONE); next is `P6-T2` (manifest listed, awaiting approval).
-- **Latest Review:** Ten new files and five modified files (RateLimitFilter, RollupWorker, WebhookDispatcher, application.yml, RateLimitFilterUnitTest). Tenant id for access logs captured via MDC/request attribute in RateLimitFilter (auth filters clear TenantContext in finally); MDC always cleared in RequestLoggingFilter. Telemetry is strictly tenant-scoped with a 1024-sample latency ring and 60-bucket minute ring; all rates are integer. No new dependencies.
+- **Commit Task:** none — `P6-T2` committed locally with handoff; no push by agent. CI verification deferred to Gate 6.
+- **Last Completed Task:** `P6-T2` — multi-stage non-root Dockerfile with exec-form entrypoint, `.dockerignore`, compose `app` service with full env wiring, idempotent demo seed, quickstart and benchmark scripts, and `BENCHMARKS.md` methodology skeleton. Local `./mvnw.cmd -B test-compile test`: 126 tests, 0 failures/errors/skips, BUILD SUCCESS; both scripts pass `bash -n`.
+- **Current Task:** `P6-T2` (`[x]` DONE); next is `P6-T3` (manifest listed, awaiting approval).
+- **Latest Review:** Six new files plus `docker-compose.yml`. Scripts are LF-only and marked `100755`; they use `docker compose exec -T` for `psql`/`redis-cli` with local-CLI fallback. Quickstart is re-runnable (idempotent seed, run-scoped idempotency keys, 409 invoice accepted); it flushes Redis and asserts a 429 under burst 20. Benchmark raises limits to 100000, reports client p50/p95/p99 plus server telemetry p50/p95. No CI workflow change and no invented benchmark numbers.
 - **Handoff Note:** `taskLedger.md` contains pre-existing invalid UTF-8 (apply_patch read failed at byte 154334). Append with PowerShell without converting prior content; encoding repair is out of scope.
 - **Blockers:** None. Earlier unresolved questions remain: `tenant_id` in `/admin/auth/login`, global key-prefix uniqueness.
-- **Next Action for Incoming Agent:** User approves the `P6-T2` manifest; then implement Dockerfile/.dockerignore, ops/load-test scripts and benchmark harness. Do not start `P6-T2` before approval.
+- **Next Action for Incoming Agent:** User approves the `P6-T3` manifest; then wire the Gate 6 CI workflow, run `docker compose up`/quickstart/benchmark in CI, and populate real numbers in `BENCHMARKS.md`. Do not start `P6-T3` before approval.
 
 ---
 
@@ -47,7 +47,7 @@
 
 ## Phase 6: Ops Packaging, Telemetry & Benchmarks (Backend/Misc Only)
 - [x] `P6-T1` Implement structured JSON logging, `GET /admin/telemetry/overview`, and graceful `SIGINT`/`SIGTERM` shutdown hooks. Added `JsonLogLayout` (strict NDJSON), `RequestLoggingFilter` (sanitized request id + MDC + access log), `TelemetryMetrics` (tenant-scoped, bounded integer-only), `TelemetryController`, `GracefulShutdownHook`, `logback-spring.xml` and 4 unit tests; made `RollupWorker.stop()` and `WebhookDispatcher.close()` idempotent. Local `./mvnw -B test-compile test`: 126 tests green.
-- [ ] `P6-T2` Write `scripts/quickstart.sh` (under 10s end-to-end verification) and `scripts/benchmark.sh`.
+- [x] `P6-T2` Write `scripts/quickstart.sh` (under 10s end-to-end verification) and `scripts/benchmark.sh`. Added root `Dockerfile` (exec-form entrypoint, non-root, cached Maven layers) and `.dockerignore`; wired compose `app` service with DATABASE/FLYWAY/REDIS/JWT/WEBHOOK env and health-gated `depends_on`; added `scripts/seed-demo.sql`, benchmark harness and `BENCHMARKS.md` skeleton. Scripts LF-only and `100755`; `bash -n` clean; local 126 tests green.
 - [ ] `P6-T3` **GATE 6:** Clean `docker compose up`, full Testcontainers suite green, `BENCHMARKS.md` populated, ready for frontend integration & `v0.1.0`.
 
 ## Test Execution Environment (CI Rule)
