@@ -1,6 +1,8 @@
 package com.tenantpulse.ratelimit;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.tenantpulse.config.RequestLoggingFilter;
+import com.tenantpulse.config.TelemetryMetrics;
 import com.tenantpulse.tenancy.TenantContext;
 import com.tenantpulse.web.ErrorEnvelope;
 import jakarta.servlet.FilterChain;
@@ -10,6 +12,8 @@ import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.time.Instant;
 import java.util.UUID;
+import java.util.concurrent.TimeUnit;
+import org.slf4j.MDC;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
@@ -21,11 +25,14 @@ public class RateLimitFilter extends OncePerRequestFilter {
 
     private final RateLimitService rateLimitService;
     private final TenantLimitsRepository limitsRepository;
+    private final TelemetryMetrics metrics;
     private final ObjectMapper mapper = new ObjectMapper();
 
-    public RateLimitFilter(@Lazy RateLimitService rateLimitService, TenantLimitsRepository limitsRepository) {
+    public RateLimitFilter(@Lazy RateLimitService rateLimitService, TenantLimitsRepository limitsRepository,
+                           TelemetryMetrics metrics) {
         this.rateLimitService = rateLimitService;
         this.limitsRepository = limitsRepository;
+        this.metrics = metrics;
     }
 
     @Override
@@ -42,9 +49,16 @@ public class RateLimitFilter extends OncePerRequestFilter {
             return;
         }
 
+        MDC.put("tenant_id", tenantId.toString());
+        request.setAttribute(RequestLoggingFilter.TENANT_ID_ATTRIBUTE, tenantId);
+
         TenantLimits limits = limitsRepository.get(tenantId);
+        long started = System.nanoTime();
         RateLimitService.Decision decision = rateLimitService.check(
                 tenantId, limits.burstCapacity(), limits.refillPerSec(), limits.monthlyQuota());
+        long latencyMs = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - started);
+        metrics.recordDecision(tenantId, latencyMs, !decision.allowed(), limits.monthlyQuota(),
+                decision.remainingQuota(), decision.degradedLocal(), Instant.now().getEpochSecond());
 
         response.setHeader("X-RateLimit-Limit", String.valueOf(limits.burstCapacity()));
         response.setHeader("X-RateLimit-Remaining", String.valueOf(decision.remainingBurst()));

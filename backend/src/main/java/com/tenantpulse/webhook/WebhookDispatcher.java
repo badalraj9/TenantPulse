@@ -20,6 +20,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.LongUnaryOperator;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -47,6 +48,7 @@ public class WebhookDispatcher implements ApplicationRunner, DisposableBean, Aut
     private final LongUnaryOperator jitter;
     private final ExecutorService workers = Executors.newVirtualThreadPerTaskExecutor();
     private final CountDownLatch stopping = new CountDownLatch(1);
+    private final AtomicBoolean closed = new AtomicBoolean();
 
     @Autowired
     public WebhookDispatcher(OutboxRepository repository, SecretCipher cipher, HmacSigner signer,
@@ -206,6 +208,9 @@ public class WebhookDispatcher implements ApplicationRunner, DisposableBean, Aut
 
     @Override
     public void close() {
+        if (!closed.compareAndSet(false, true)) {
+            return;
+        }
         stopping.countDown();
         workers.shutdown();
         try {

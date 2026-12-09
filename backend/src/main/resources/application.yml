@@ -1,6 +1,8 @@
 spring:
   application:
     name: tenantpulse
+  main:
+    banner-mode: off
   threads:
     virtual:
       enabled: true

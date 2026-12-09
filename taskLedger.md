@@ -2156,3 +2156,30 @@
 - **Key Technical Details:** Gate 5 progression: bb7b3ba 51 ITs/2 failures (verifyHmac:338), 24ee99b 51 ITs/1 failure (line 152), a23808a green. All four Jackson LongNode/IntNode comparisons in WebhookDeliveryIT were normalized through the shared JSON mapper across two approved fixes. Raw-byte HMAC verification, expected values and assertions unchanged; no assertion weakened. Phase 5 deliverables all committed: 67d66c0 (V4 schema), ad29bb5 (dispatcher + crypto), 390243a (admin APIs), bb7b3ba (Gate 5 suite), 24ee99b and a23808a (two approved test-only normalizations).
 - **Open Issues / Pending Approval:** None blocking. Earlier unresolved items unchanged: tenant_id in /admin/auth/login, global key-prefix uniqueness. taskLedger.md has pre-existing invalid UTF-8 near byte 154334; append-only preserved.
 - **Exact Next Task:** Wait for the user to explicitly ask for Phase 6. Only then list the P6-T1 manifest and stop for approval. Do not start Phase 6 unprompted.
+
+---
+
+## Entry #066 - P6-T1 structured logging, telemetry and graceful shutdown
+- **Timestamp:** 2026-12-09T16:09:03+05:30
+- **Task ID:** P6-T1
+- **Status:** [x] DONE (local verification; Gate 6 remains in P6-T3).
+- **Scope / Summary:** Approved manifest implemented with guardrails: strict NDJSON log layout, outer request-logging filter with sanitized request ids and MDC, bounded tenant-scoped integer telemetry, admin telemetry endpoint, and idempotent worker shutdown coordination. No new dependencies; unit tests only locally. No assertion weakened.
+- **Files Created (10):**
+  - backend/src/main/java/com/tenantpulse/config/JsonLogLayout.java
+  - backend/src/main/java/com/tenantpulse/config/RequestLoggingFilter.java
+  - backend/src/main/java/com/tenantpulse/config/TelemetryMetrics.java
+  - backend/src/main/java/com/tenantpulse/admin/TelemetryController.java
+  - backend/src/main/java/com/tenantpulse/config/GracefulShutdownHook.java
+  - backend/src/main/resources/logback-spring.xml
+  - backend/src/test/java/com/tenantpulse/config/JsonLogLayoutUnitTest.java
+  - backend/src/test/java/com/tenantpulse/config/RequestLoggingFilterUnitTest.java
+  - backend/src/test/java/com/tenantpulse/config/TelemetryMetricsUnitTest.java
+  - backend/src/test/java/com/tenantpulse/admin/TelemetryControllerUnitTest.java
+- **Files Modified (5):** backend/src/main/java/com/tenantpulse/ratelimit/RateLimitFilter.java (inject TelemetryMetrics, time decision, record metrics, publish tenant MDC + request attribute); backend/src/main/java/com/tenantpulse/ingestion/RollupWorker.java (latch-based idempotent stop()/destroy()/close(), 15s join); backend/src/main/java/com/tenantpulse/webhook/WebhookDispatcher.java (AtomicBoolean guard making close() idempotent); backend/src/main/resources/application.yml (spring.main.banner-mode: off for pure JSON stdout); backend/src/test/java/com/tenantpulse/ratelimit/RateLimitFilterUnitTest.java (constructor call updated with a real TelemetryMetrics, MDC cleared in teardown; all original assertions unchanged).
+- **Guardrail Notes:** Tenant id for access logs is captured while TenantContext is active via MDC/request attribute in RateLimitFilter, with RequestLoggingFilter reading attribute -> MDC -> TenantContext and always calling MDC.clear() in finally. Inbound X-Request-Id is capped to 64 chars of [A-Za-z0-9._:-] and falls back to a random UUID. JsonLogLayout emits exactly one escaped JSON object per line with timestamp (ISO-8601 UTC), level, request_id, tenant_id, latency_ms (integer or null), message; stack traces are escaped into the message field. Telemetry is per-tenant (requests_per_minute, requests_total, latency p50/p95, quota, rejected/hit_rate_bps) with a 1024-sample latency ring, 60-bucket minute ring and 256-tenant cap; p50/p95 and hit_rate_bps return 0 on no samples; redis mode/healthy are process-wide. No JWT, API key or webhook secret is logged.
+- **Commands / Verbatim Results:**
+  - $env:JAVA_HOME='C:\Program Files\Eclipse Adoptium\jdk-21.0.7.6-hotspot'; .\mvnw.cmd -B test-compile test -> final exit0: "[INFO] Tests run: 126, Failures: 0, Errors: 0, Skipped: 0"; "[INFO] BUILD SUCCESS"; "Total time: 32.399 s"; "Finished at: 2026-12-09T16:08:57+05:30"; "EXIT=0".
+  - Three intermediate compile/test fixes (no assertion changes): logback 1.5.18 uses ch.qos.logback.classic.spi.StackTraceElementProxy (not IStackTraceElementProxy); LoggingEvent uses setMessage(String) rather than setFormattedMessage(String); test LoggingEvent needs a LoggerContext with an explicit LogbackMDCAdapter to avoid an MDCAdapter NPE.
+- **Key Technical Details:** server.shutdown=graceful and 30s drain were already configured; RedisClient bean already has destroyMethod=shutdown and HikariCP is closed by Spring. GracefulShutdownHook is a DisposableBean that stops rollup and webhook workers then emits event=shutdown_complete; both workers are idempotent so Spring destruction plus the hook cannot double-block. Grep confirmed RateLimitFilter had only one constructor call site (the updated unit test). The manifest heading said 11 new files but the enumerated list contained 10; 10 were created. Two files beyond the original 3-file modify list (WebhookDispatcher, RateLimitFilterUnitTest) were changed strictly under approved guardrails 3 and 4.
+- **Open Issues / Pending Approval:** P6-T2 manifest listed and awaiting approval. Gate 6 (clean docker compose up, full IT suite, BENCHMARKS.md) is P6-T3 in GitHub Actions. Because auth filters clear TenantContext in finally, /admin requests have null tenant_id in the access log unless an inner filter publishes it; this is the accepted consequence of the approved capture design. Earlier unresolved items unchanged: tenant_id in /admin/auth/login, global key-prefix uniqueness.
+- **Exact Next Task:** On approval, implement P6-T2: Dockerfile, .dockerignore, ops/load-test scripts and benchmark harness; run local ./mvnw -B test-compile test; append handoff; commit; then list the P6-T3 manifest and stop.

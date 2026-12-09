@@ -8,6 +8,7 @@ import static org.mockito.Mockito.when;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.tenantpulse.config.TelemetryMetrics;
 import com.tenantpulse.tenancy.TenantContext;
 import java.time.Instant;
 import java.util.UUID;
@@ -17,6 +18,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
+import org.slf4j.MDC;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
@@ -33,17 +35,19 @@ class RateLimitFilterUnitTest {
     @Mock
     private TenantLimitsRepository limitsRepository;
 
+    private final TelemetryMetrics metrics = new TelemetryMetrics();
     private RateLimitFilter filter;
 
     @BeforeEach
     void setUp() {
-        filter = new RateLimitFilter(rateLimitService, limitsRepository);
+        filter = new RateLimitFilter(rateLimitService, limitsRepository, metrics);
         TenantContext.set(TENANT);
     }
 
     @AfterEach
     void tearDown() {
         TenantContext.clear();
+        MDC.clear();
     }
 
     @Test

@@ -1,14 +1,14 @@
 # Build Plan & Live Status — `tenantpulse` (Backend & Ops)
 
 ## Current State (Update After Every Task)
-- **Active Phase:** Phase 5 — Transactional Outbox, Webhooks & DLQ (COMPLETE — Gate 5 green; Phase 6 not started)
-- **Commit Task:** none — no commits after `a23808a`.
-- **Last Completed Task:** `P5-T4` / GATE 5 GREEN in GitHub Actions on `a23808a` (user-reported "all green"); Phase 5 closed.
-- **Current Task:** none — awaiting the user's instruction to start Phase 6. Do not list a Phase 6 manifest or write code until asked.
-- **Latest Review:** Four JSON-node comparisons in `WebhookDeliveryIT` were normalized through the shared `JSON` mapper across two approved fixes (verifyHmac at 338; lines 152/176/193). No values, assertions, HMAC logic, production code, schema or dependencies changed. Local `./mvnw.cmd -B test-compile test`: 113 tests green; CI: all ITs green.
+- **Active Phase:** Phase 6 — Ops Packaging, Telemetry & Benchmarks (Backend/Misc Only)
+- **Commit Task:** none — `P6-T1` committed locally with handoff; no push by agent. CI verification deferred to Gate 6.
+- **Last Completed Task:** `P6-T1` — strict NDJSON logging, request-id/MDC filter, tenant-scoped bounded telemetry, `/admin/telemetry/overview`, and idempotent worker shutdown. Local `./mvnw.cmd -B test-compile test`: 126 tests, 0 failures/errors/skips, BUILD SUCCESS.
+- **Current Task:** `P6-T1` (`[x]` DONE); next is `P6-T2` (manifest listed, awaiting approval).
+- **Latest Review:** Ten new files and five modified files (RateLimitFilter, RollupWorker, WebhookDispatcher, application.yml, RateLimitFilterUnitTest). Tenant id for access logs captured via MDC/request attribute in RateLimitFilter (auth filters clear TenantContext in finally); MDC always cleared in RequestLoggingFilter. Telemetry is strictly tenant-scoped with a 1024-sample latency ring and 60-bucket minute ring; all rates are integer. No new dependencies.
 - **Handoff Note:** `taskLedger.md` contains pre-existing invalid UTF-8 (apply_patch read failed at byte 154334). Append with PowerShell without converting prior content; encoding repair is out of scope.
 - **Blockers:** None. Earlier unresolved questions remain: `tenant_id` in `/admin/auth/login`, global key-prefix uniqueness.
-- **Next Action for Incoming Agent:** Wait for the user. When asked, list the Phase 6 `P6-T1` manifest and stop for approval; do not start Phase 6 unprompted.
+- **Next Action for Incoming Agent:** User approves the `P6-T2` manifest; then implement Dockerfile/.dockerignore, ops/load-test scripts and benchmark harness. Do not start `P6-T2` before approval.
 
 ---
 
@@ -46,7 +46,7 @@
 - [x] `P5-T4` **GATE 5:** GREEN in GitHub Actions on `a23808a` (user-reported "all green"). Full failing-receiver -> 5 retries -> DLQ -> payload edit -> replay -> 200 path passed with independent HMAC verification. CI progression: 2 failures on `bb7b3ba`, 1 failure on `24ee99b`, green on `a23808a`. Four JsonNode comparisons normalized through the shared mapper; raw-byte HMAC, expected values and assertions unchanged. No assertion weakened.
 
 ## Phase 6: Ops Packaging, Telemetry & Benchmarks (Backend/Misc Only)
-- [ ] `P6-T1` Implement structured JSON logging, `GET /admin/telemetry/overview`, and graceful `SIGINT`/`SIGTERM` shutdown hooks.
+- [x] `P6-T1` Implement structured JSON logging, `GET /admin/telemetry/overview`, and graceful `SIGINT`/`SIGTERM` shutdown hooks. Added `JsonLogLayout` (strict NDJSON), `RequestLoggingFilter` (sanitized request id + MDC + access log), `TelemetryMetrics` (tenant-scoped, bounded integer-only), `TelemetryController`, `GracefulShutdownHook`, `logback-spring.xml` and 4 unit tests; made `RollupWorker.stop()` and `WebhookDispatcher.close()` idempotent. Local `./mvnw -B test-compile test`: 126 tests green.
 - [ ] `P6-T2` Write `scripts/quickstart.sh` (under 10s end-to-end verification) and `scripts/benchmark.sh`.
 - [ ] `P6-T3` **GATE 6:** Clean `docker compose up`, full Testcontainers suite green, `BENCHMARKS.md` populated, ready for frontend integration & `v0.1.0`.
 
