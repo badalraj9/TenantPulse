@@ -9,6 +9,7 @@
 - **Handoff Note:** `taskLedger.md` contains pre-existing invalid UTF-8 (apply_patch read failed at byte 154334). Append with PowerShell without converting prior content; encoding repair is out of scope.
 - **Blockers:** None. Earlier unresolved questions remain: `tenant_id` in `/admin/auth/login`, global key-prefix uniqueness.
 - **Next Action for Incoming Agent:** Wait for the user, who will push all local commits and tag `v0.1.0`. Frontend console (5 views) is handled by a separate agent; no further backend/ops work is defined after v0.1.0.
+- **Frontend Governance:** `frontendAgent.md` now governs that separate agent. It shares this file (frontend-only `## Frontend State` / `## Phase F` sections) and `taskLedger.md` (append-only `F`-prefixed entries) under strict rules. No `frontend/` code has been created.
 
 ---
 
