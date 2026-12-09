@@ -1623,15 +1623,15 @@
 
 ---
 
-## Entry #048 — GATE 4 GREEN; Phase 4 closed; Phase 5 not started
+## Entry #048 ï¿½ GATE 4 GREEN; Phase 4 closed; Phase 5 not started
 - **Timestamp:** 2026-12-08T19:41:30+05:30
 - **Task ID:** `P4-T4` closeout
 - **Status:** `DONE` (Gate 4 closeout); no Phase 5 work
 - **Scope / Summary:** User reported GitHub Actions `cd backend && ./mvnw verify` GREEN on `5c6c23f` (29/29 ITs). Marked `P4-T4` `[x]` and Phase 4 complete in `buildplan.md`. Per the user's explicit instruction, no Phase 5 manifest was presented and no Phase 5 code was written.
 - **Files Created:** None.
 - **Files Modified / Renamed:**
-  - `buildplan.md` — `P4-T4` `[~]` -> `[x]` with green-CI result; header Active/Current/Blockers/Next updated to await the user's instruction before any Phase 5 work.
-  - `taskLedger.md` — this appended entry.
+  - `buildplan.md` ï¿½ `P4-T4` `[~]` -> `[x]` with green-CI result; header Active/Current/Blockers/Next updated to await the user's instruction before any Phase 5 work.
+  - `taskLedger.md` ï¿½ this appended entry.
 - **Commands / Results:** User-supplied result: "just know thats its alll green". No local Maven command run in this step.
 - **Key Technical Details:** Phase 4 deliverables all committed: `5f57495` (V3 schema), `5631d28` (ledger service/accounts), `5b57bbe` (pricing/invoices/PDF), `2764055` (Gate 4 suite), `53731f7` (rollup truncation fixture), `ef1b61f` (Bearer prefix), `5c6c23f` (account_type alias + null guard). No assertion weakened at any point.
 - **Open Issues / Pending Approval:** None blocking. Earlier unresolved items unchanged: `tenant_id` in `/admin/auth/login`, global key-prefix uniqueness.
@@ -1639,7 +1639,7 @@
 
 ---
 
-## Entry #049 — `P5-T1` V4 webhooks/outbox/DLQ schema + RLS verification
+## Entry #049 ï¿½ `P5-T1` V4 webhooks/outbox/DLQ schema + RLS verification
 - **Timestamp:** 2026-12-08T19:52:51+05:30
 - **Task ID:** `P5-T1`
 - **Status:** `[x]` DONE (schema + local verification; CI gate is `P5-T4`)
@@ -1649,8 +1649,8 @@
   - `backend/src/test/java/com/tenantpulse/webhook/WebhooksOutboxRlsIT.java`
   - `backend/src/test/resources/application-webhook-integration.yml`
 - **Files Modified / Renamed:**
-  - `buildplan.md` — header Active Phase -> Phase 5, `P5-T1` `[ ]` -> `[x]`, Current Task -> `P5-T2` (manifest pending approval).
-  - `taskLedger.md` — this appended entry.
+  - `buildplan.md` ï¿½ header Active Phase -> Phase 5, `P5-T1` `[ ]` -> `[x]`, Current Task -> `P5-T2` (manifest pending approval).
+  - `taskLedger.md` ï¿½ this appended entry.
 - **Commands / Results (verbatim tail):**
   ```
   $env:JAVA_HOME='C:\Program Files\Eclipse Adoptium\jdk-21.0.7.6-hotspot'; .\mvnw.cmd -B test-compile test 2>&1 | Select-Object -Last 16; Write-Output "EXIT=$LASTEXITCODE"
@@ -2227,7 +2227,7 @@
 ## Entry #069 - GATE 6 GREEN; BENCHMARKS.md populated; Phase 6 / v0.1.0 closed
 - **Timestamp:** 2026-12-09T16:44:37+05:30
 - **Task ID:** P6-T3 closeout
-- **Status:** DONE. All gates 1–6 green; backend/ops v0.1.0 ready. Frontend console remains out of scope.
+- **Status:** DONE. All gates 1ï¿½6 green; backend/ops v0.1.0 ready. Frontend console remains out of scope.
 - **Scope / Summary:** User reported GitHub Actions "all green" and pasted the real Gate 6 measurements table. Populated BENCHMARKS.md with those exact values via scripts/record-benchmarks.sh --update, then updated the two prose lines that still said PENDING. Marked P6-T3 [x], Phase 6 complete, and recorded v0.1.0 readiness in buildplan.md. No fabricated numbers, no code/schema/dependency/workflow changes.
 - **Files Modified (3):** BENCHMARKS.md (results table plus the intro note and heading); buildplan.md (header: Phase 6 COMPLETE, P6-T3 [~] -> [x] with measurements, all gates green, next action wait for user); taskLedger.md (this entry). No files created or deleted.
 - **Commands / Verbatim Results:**

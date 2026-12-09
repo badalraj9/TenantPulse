@@ -1,6 +1,29 @@
-import { useEffect, useState, type ReactElement } from 'react';
+import {
+  Activity,
+  Clock,
+  Gauge,
+  Landmark,
+  Layers,
+  LogOut,
+  SlidersHorizontal,
+  Webhook,
+  type LucideIcon,
+} from 'lucide-react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactElement,
+} from 'react';
 import type { JwtClaims, NavView } from '../api/types';
-import { GlassOrb } from './GlassOrb';
+import {
+  createDropletState,
+  stepDropletPhysics,
+  type DropletPhysicsState,
+  type DropletRect,
+} from '../lib/dropletPhysics';
 
 export interface TopNavProps {
   activeView: NavView;
@@ -12,14 +35,15 @@ export interface TopNavProps {
 interface NavTabItem {
   id: NavView;
   label: string;
+  Icon: LucideIcon;
 }
 
 const NAV_TABS: readonly NavTabItem[] = [
-  { id: 'overview', label: 'Overview' },
-  { id: 'usage', label: 'Usage' },
-  { id: 'billing', label: 'Billing' },
-  { id: 'webhooks', label: 'Webhooks' },
-  { id: 'settings', label: 'Settings' },
+  { id: 'overview', label: 'Overview', Icon: Gauge },
+  { id: 'usage', label: 'Usage', Icon: Activity },
+  { id: 'billing', label: 'Billing', Icon: Landmark },
+  { id: 'webhooks', label: 'Webhooks', Icon: Webhook },
+  { id: 'settings', label: 'Settings', Icon: SlidersHorizontal },
 ];
 
 function padTwo(value: number): string {
@@ -30,6 +54,13 @@ function formatUtcClock(date: Date): string {
   return `${padTwo(date.getUTCHours())}:${padTwo(date.getUTCMinutes())}:${padTwo(date.getUTCSeconds())} UTC`;
 }
 
+function prefersReducedMotion(): boolean {
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+    return false;
+  }
+  return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
 export function TopNav({
   activeView,
   onSelectView,
@@ -37,6 +68,143 @@ export function TopNav({
   onLogout,
 }: TopNavProps): ReactElement {
   const [utcClock, setUtcClock] = useState<string>(() => formatUtcClock(new Date()));
+  const [hoveredView, setHoveredView] = useState<NavView | null>(null);
+
+  const trackRef = useRef<HTMLDivElement | null>(null);
+  const buttonRefs = useRef<Partial<Record<NavView, HTMLButtonElement | null>>>({});
+  const dropletElRef = useRef<HTMLDivElement | null>(null);
+  const causticElRef = useRef<HTMLDivElement | null>(null);
+
+  const physicsRef = useRef<DropletPhysicsState | null>(null);
+  const targetRectRef = useRef<DropletRect | null>(null);
+  const rafIdRef = useRef<number | null>(null);
+  const lastTimeRef = useRef<number | null>(null);
+  const [dropletReady, setDropletReady] = useState(false);
+
+  const applyDropletDom = useCallback((state: DropletPhysicsState): void => {
+    const el = dropletElRef.current;
+    if (!el) {
+      return;
+    }
+    el.style.width = `${state.width.toFixed(2)}px`;
+    el.style.transform = `translate3d(${state.x.toFixed(2)}px, 0, 0) scaleX(${state.scaleX.toFixed(4)}) scaleY(${state.scaleY.toFixed(4)}) skewX(${state.skewX.toFixed(2)}deg)`;
+
+    const causticEl = causticElRef.current;
+    if (causticEl) {
+      causticEl.style.transform = `translate3d(${state.trailOffset.toFixed(2)}px, 0, 0)`;
+    }
+  }, []);
+
+  const stopPhysicsLoop = useCallback((): void => {
+    if (rafIdRef.current !== null) {
+      window.cancelAnimationFrame(rafIdRef.current);
+      rafIdRef.current = null;
+    }
+    lastTimeRef.current = null;
+  }, []);
+
+  const measureTab = useCallback((view: NavView): DropletRect | null => {
+    const btn = buttonRefs.current[view];
+    if (!btn) {
+      return null;
+    }
+    const width = btn.offsetWidth;
+    if (width <= 0) {
+      return null;
+    }
+    return {
+      left: btn.offsetLeft,
+      width,
+    };
+  }, []);
+
+  const startPhysicsTo = useCallback(
+    (target: DropletRect, immediate = false): void => {
+      targetRectRef.current = target;
+
+      if (immediate || physicsRef.current === null || prefersReducedMotion()) {
+        stopPhysicsLoop();
+        const snapped = createDropletState(target);
+        physicsRef.current = snapped;
+        applyDropletDom(snapped);
+        setDropletReady(true);
+        return;
+      }
+
+      setDropletReady(true);
+
+      if (rafIdRef.current !== null) {
+        return;
+      }
+
+      const tick = (now: number): void => {
+        const currentTarget = targetRectRef.current;
+        const currentState = physicsRef.current;
+        if (!currentTarget || !currentState) {
+          stopPhysicsLoop();
+          return;
+        }
+
+        const prevTime = lastTimeRef.current ?? now - 16.67;
+        const dtSeconds = Math.max(0.001, (now - prevTime) / 1000);
+        lastTimeRef.current = now;
+
+        const nextState = stepDropletPhysics(currentState, currentTarget, dtSeconds, {
+          reducedMotion: prefersReducedMotion(),
+        });
+        physicsRef.current = nextState;
+        applyDropletDom(nextState);
+
+        if (nextState.settled) {
+          stopPhysicsLoop();
+        } else {
+          rafIdRef.current = window.requestAnimationFrame(tick);
+        }
+      };
+
+      lastTimeRef.current = null;
+      rafIdRef.current = window.requestAnimationFrame(tick);
+    },
+    [applyDropletDom, stopPhysicsLoop],
+  );
+
+  useLayoutEffect(() => {
+    const measured = measureTab(activeView);
+    if (measured) {
+      startPhysicsTo(measured, physicsRef.current === null);
+    }
+    const activeBtn = buttonRefs.current[activeView];
+    if (activeBtn && typeof activeBtn.scrollIntoView === 'function') {
+      activeBtn.scrollIntoView({ inline: 'nearest', block: 'nearest' });
+    }
+  }, [activeView, measureTab, startPhysicsTo]);
+
+  useEffect(() => {
+    const handleResize = (): void => {
+      const measured = measureTab(activeView);
+      if (measured) {
+        startPhysicsTo(measured, true);
+      }
+    };
+
+    window.addEventListener('resize', handleResize);
+    let observer: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== 'undefined' && trackRef.current) {
+      observer = new ResizeObserver(() => {
+        const measured = measureTab(activeView);
+        if (measured) {
+          startPhysicsTo(measured, true);
+        }
+      });
+      observer.observe(trackRef.current);
+    }
+
+    return () => {
+      window.removeEventListener('resize', handleResize);
+      observer?.disconnect();
+      stopPhysicsLoop();
+    };
+  }, [activeView, measureTab, startPhysicsTo, stopPhysicsLoop]);
 
   useEffect(() => {
     setUtcClock(formatUtcClock(new Date()));
@@ -49,41 +217,75 @@ export function TopNav({
   }, []);
 
   return (
-    <header className="sticky top-3 z-30 mx-auto w-full max-w-7xl px-4 sm:px-6">
+    <header className="sticky top-2.5 z-40 mx-auto w-full max-w-7xl px-3 sm:top-3 sm:px-6">
       <nav
         aria-label="Primary navigation"
-        className="tp-glass-nav flex flex-wrap items-center justify-between gap-3 rounded-2xl px-3.5 py-2"
+        className="tp-glass-nav flex flex-wrap items-center justify-between gap-2 rounded-2xl px-3 py-2 sm:gap-3 sm:px-3.5"
       >
-        <div className="flex items-center gap-2.5 pl-1">
-          <GlassOrb tone="emerald" active size="md" />
-          <span className="text-[13px] font-semibold tracking-tight text-slate-900">
+        <div className="order-1 flex shrink-0 items-center gap-2 pl-0.5 sm:gap-2.5 sm:pl-1">
+          <span
+            aria-hidden="true"
+            className="inline-flex h-7 w-7 items-center justify-center rounded-xl border border-slate-900/15 bg-slate-900 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_3px_8px_-2px_rgba(15,23,42,0.35)]"
+          >
+            <Layers className="h-3.5 w-3.5" strokeWidth={2.1} />
+          </span>
+          <span className="whitespace-nowrap text-[14px] font-bold tracking-tight text-slate-950">
             tenantpulse
           </span>
         </div>
 
         <div
+          ref={trackRef}
           role="group"
           aria-label="Console views"
-          className="flex flex-wrap items-center gap-1 rounded-full bg-slate-900/[0.045] p-1"
+          onMouseLeave={() => setHoveredView(null)}
+          className="tp-droplet-track tp-no-scrollbar order-3 relative flex w-full items-center justify-between gap-0.5 overflow-x-auto rounded-full p-1 md:order-2 md:w-auto md:justify-start"
         >
+          {/* Liquid-glass water droplet sliding behind page text */}
+          <div
+            ref={dropletElRef}
+            data-testid="liquid-droplet-slider"
+            aria-hidden="true"
+            className={`tp-droplet-lens pointer-events-none absolute top-1 bottom-1 left-0 z-0 overflow-hidden rounded-full transition-opacity duration-150 ${
+              dropletReady ? 'opacity-100' : 'opacity-0'
+            }`}
+          >
+            <div className="tp-droplet-specular pointer-events-none absolute inset-x-1.5 top-[1px] h-[52%] rounded-full" />
+            <div
+              ref={causticElRef}
+              className="tp-droplet-caustic pointer-events-none absolute inset-0 rounded-full"
+            />
+          </div>
+
           {NAV_TABS.map((tab) => {
             const isActive = activeView === tab.id;
+            const isHovered = hoveredView === tab.id && !isActive;
+            const TabIcon = tab.Icon;
+
             return (
               <button
                 key={tab.id}
+                ref={(node) => {
+                  buttonRefs.current[tab.id] = node;
+                }}
                 type="button"
                 aria-current={isActive ? 'page' : undefined}
+                onMouseEnter={() => setHoveredView(tab.id)}
                 onClick={() => onSelectView(tab.id)}
-                className={
+                className={`relative z-10 inline-flex shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-1.5 text-[11px] transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900 sm:gap-1.5 sm:px-3.5 sm:text-xs ${
                   isActive
-                    ? 'tp-nav-pill inline-flex cursor-pointer items-center gap-2 rounded-full border border-slate-900/10 bg-[#FAFBFD] px-3 py-1.5 text-xs font-semibold text-slate-900 shadow-[inset_0_1px_0_rgba(255,255,255,0.95),0_1px_2px_rgba(15,23,42,0.08)]'
-                    : 'tp-nav-pill inline-flex cursor-pointer items-center gap-2 rounded-full border border-transparent px-3 py-1.5 text-xs font-medium text-slate-600 hover:bg-white/60 hover:text-slate-900'
-                }
+                    ? 'font-semibold text-slate-950'
+                    : isHovered
+                      ? 'bg-white/45 font-medium text-slate-900'
+                      : 'font-medium text-slate-600 hover:text-slate-900'
+                }`}
               >
-                <GlassOrb
-                  tone={isActive ? 'emerald' : 'slate'}
-                  active={isActive}
-                  size="sm"
+                <TabIcon
+                  aria-hidden="true"
+                  className={`h-3 w-3 shrink-0 transition-colors duration-150 sm:h-3.5 sm:w-3.5 ${
+                    isActive ? 'text-slate-950' : 'text-slate-500'
+                  }`}
+                  strokeWidth={isActive ? 2.15 : 1.8}
                 />
                 <span>{tab.label}</span>
               </button>
@@ -91,30 +293,36 @@ export function TopNav({
           })}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5 pr-0.5">
-          <time
-            aria-label="UTC clock"
-            dateTime={utcClock}
-            className="tabular-nums rounded-lg border border-slate-900/[0.08] bg-white/70 px-2.5 py-1 font-mono text-[11px] font-medium text-slate-700"
-          >
-            {utcClock}
-          </time>
-
-          <span
-            aria-label="Authenticated operator"
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-900/[0.08] bg-white/70 px-2.5 py-1 text-[11px] font-medium text-slate-800"
-          >
-            <span>
+        <div className="order-2 flex shrink-0 items-center gap-2 pr-0.5 sm:gap-2.5 md:order-3">
+          <div className="hidden items-center gap-2 text-[11px] font-medium text-slate-600 md:flex">
+            <span className="hidden items-center gap-1.5 xl:inline-flex">
+              <Clock aria-hidden="true" className="h-3.5 w-3.5 text-slate-400" strokeWidth={1.9} />
+              <time
+                aria-label="UTC clock"
+                dateTime={utcClock}
+                className="tabular-nums whitespace-nowrap font-mono text-[11px] font-medium text-slate-700"
+              >
+                {utcClock}
+              </time>
+            </span>
+            <span aria-hidden="true" className="hidden text-slate-300 xl:inline">
+              /
+            </span>
+            <span
+              aria-label="Authenticated operator"
+              className="max-w-[160px] truncate whitespace-nowrap text-[11px] font-medium text-slate-800 lg:max-w-[210px]"
+            >
               {claims.sub} · {claims.role}
             </span>
-          </span>
+          </div>
 
           <button
             type="button"
             onClick={onLogout}
-            className="tp-nav-pill cursor-pointer rounded-lg border border-slate-900/10 bg-[#FAFBFD] px-2.5 py-1 text-[11px] font-semibold text-slate-700 shadow-[inset_0_1px_0_rgba(255,255,255,0.95),0_1px_2px_rgba(15,23,42,0.05)] hover:border-slate-900/20 hover:text-slate-950"
+            className="tp-nav-pill inline-flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-900/12 bg-white/85 px-2.5 py-1.5 text-[11px] font-semibold text-slate-800 shadow-[inset_0_1px_0_rgba(255,255,255,0.95),0_1px_2px_rgba(15,23,42,0.08)] hover:border-slate-900/25 hover:bg-white hover:text-slate-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900 sm:px-3"
           >
-            Sign Out
+            <LogOut aria-hidden="true" className="h-3.5 w-3.5 text-slate-500" strokeWidth={2} />
+            <span>Sign Out</span>
           </button>
         </div>
       </nav>

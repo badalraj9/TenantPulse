@@ -1,3 +1,19 @@
+import {
+  AlertCircle,
+  AlertTriangle,
+  CheckCircle2,
+  ChevronDown,
+  Database,
+  FilePlus2,
+  Gauge,
+  RefreshCw,
+  Scale,
+  Server,
+  ShieldAlert,
+  Timer,
+  Webhook as WebhookIcon,
+  Zap,
+} from 'lucide-react';
 import { useCallback, useEffect, useRef, useState, type ReactElement } from 'react';
 import { ApiError } from '../api/client';
 import type {
@@ -59,14 +75,21 @@ function InlineErrorBanner({ error }: InlineErrorBannerProps): ReactElement {
   return (
     <div
       role="alert"
-      className="rounded-xl border border-rose-900/15 bg-rose-50/85 px-3.5 py-2.5 text-xs text-rose-950"
+      className="rounded-xl border border-rose-900/15 bg-rose-50/90 px-4 py-3 text-xs text-rose-950"
     >
       <div className="flex items-start gap-2.5">
-        <GlassOrb tone="rose" active size="sm" className="mt-0.5" />
+        <AlertCircle
+          aria-hidden="true"
+          className="mt-0.5 h-4 w-4 shrink-0 text-rose-600"
+          strokeWidth={2}
+        />
         <div className="min-w-0 flex-1 space-y-1">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="rounded border border-rose-900/15 bg-white/85 px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wide text-rose-800">
+            <span className="font-mono text-[11px] font-semibold text-rose-800">
               {error.code}
+            </span>
+            <span aria-hidden="true" className="text-rose-300">
+              ·
             </span>
             <span className="font-medium text-rose-900">{error.message}</span>
           </div>
@@ -211,18 +234,18 @@ export function OverviewView({ claims }: OverviewViewProps): ReactElement {
       : null;
 
   return (
-    <div className="space-y-5">
-      <section aria-label="Overview & Telemetry" className="tp-island rounded-2xl p-5 sm:p-6">
+    <div className="space-y-6">
+      <section aria-label="Overview & Telemetry" className="tp-island rounded-2xl p-6 sm:p-7">
         <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="flex items-start gap-3">
-            <GlassOrb
-              tone={isDegradedLocal ? 'amber' : 'emerald'}
-              active
-              size="md"
-              className="mt-1"
-            />
+          <div className="flex items-start gap-3.5">
+            <span
+              aria-hidden="true"
+              className="mt-0.5 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-900/10 bg-slate-100/90 text-slate-800 shadow-[inset_0_1px_0_rgba(255,255,255,0.95)]"
+            >
+              <Gauge className="h-5 w-5" strokeWidth={1.9} />
+            </span>
             <div>
-              <h1 className="text-base font-semibold tracking-tight text-slate-900">
+              <h1 className="text-base font-bold tracking-tight text-slate-950">
                 Overview &amp; Telemetry
               </h1>
               <p className="mt-0.5 text-xs text-slate-600">
@@ -230,7 +253,7 @@ export function OverviewView({ claims }: OverviewViewProps): ReactElement {
                 health.
               </p>
 
-              <div className="mt-2.5 flex flex-wrap items-center gap-3 text-[11px] font-medium text-slate-700">
+              <div className="mt-3 flex flex-wrap items-center gap-3 text-xs font-medium text-slate-700">
                 <span className="inline-flex items-center gap-1.5">
                   <GlassOrb
                     tone={
@@ -243,6 +266,7 @@ export function OverviewView({ claims }: OverviewViewProps): ReactElement {
                     active={overview !== null}
                     size="sm"
                   />
+                  <Server aria-hidden="true" className="h-3.5 w-3.5 text-slate-400" strokeWidth={2} />
                   <span>
                     {overview === null
                       ? 'Redis telemetry pending'
@@ -268,6 +292,7 @@ export function OverviewView({ claims }: OverviewViewProps): ReactElement {
                     active={health !== null}
                     size="sm"
                   />
+                  <Database aria-hidden="true" className="h-3.5 w-3.5 text-slate-400" strokeWidth={2} />
                   <span>
                     {health === null
                       ? 'Postgres check pending'
@@ -280,15 +305,16 @@ export function OverviewView({ claims }: OverviewViewProps): ReactElement {
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2.5">
             <RbacGate role={claims.role} allow={['OWNER', 'ADMIN']}>
               <button
                 type="button"
                 disabled={generatingInvoice}
                 onClick={() => void handleGenerateInvoice()}
-                className="tp-nav-pill cursor-pointer rounded-xl border border-slate-900 bg-slate-900 px-3.5 py-1.5 text-xs font-semibold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_2px_4px_rgba(15,23,42,0.16)] hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60"
+                className="tp-nav-pill inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-950 bg-slate-950 px-4 py-2 text-xs font-semibold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.2),0_4px_12px_-4px_rgba(15,23,42,0.4)] hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60"
               >
-                {generatingInvoice ? 'Generating...' : 'Generate invoice'}
+                <FilePlus2 aria-hidden="true" className="h-3.5 w-3.5" strokeWidth={2} />
+                <span>{generatingInvoice ? 'Generating...' : 'Generate invoice'}</span>
               </button>
             </RbacGate>
 
@@ -296,9 +322,14 @@ export function OverviewView({ claims }: OverviewViewProps): ReactElement {
               type="button"
               disabled={loading}
               onClick={() => void loadAll()}
-              className="tp-nav-pill cursor-pointer rounded-xl border border-slate-900/10 bg-[#FAFBFD] px-3.5 py-1.5 text-xs font-semibold text-slate-700 shadow-[inset_0_1px_0_rgba(255,255,255,0.95),0_1px_2px_rgba(15,23,42,0.06)] hover:border-slate-900/20 hover:text-slate-950 disabled:cursor-not-allowed disabled:opacity-60"
+              className="tp-nav-pill inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-900/12 bg-white px-4 py-2 text-xs font-semibold text-slate-700 shadow-[inset_0_1px_0_rgba(255,255,255,0.95),0_2px_6px_-2px_rgba(15,23,42,0.12)] hover:border-slate-900/24 hover:text-slate-950 disabled:cursor-not-allowed disabled:opacity-60"
             >
-              {loading ? 'Refreshing...' : 'Refresh'}
+              <RefreshCw
+                aria-hidden="true"
+                className={`h-3.5 w-3.5 text-slate-500 ${loading ? 'animate-spin' : ''}`}
+                strokeWidth={2}
+              />
+              <span>{loading ? 'Refreshing...' : 'Refresh'}</span>
             </button>
           </div>
         </div>
@@ -307,11 +338,15 @@ export function OverviewView({ claims }: OverviewViewProps): ReactElement {
           <div
             role="status"
             aria-label="Redis degraded mode warning"
-            className="mt-4 flex items-start gap-2.5 rounded-xl border border-amber-900/20 bg-amber-50/90 px-4 py-3 text-xs text-amber-950"
+            className="mt-5 flex items-start gap-3 rounded-xl border border-amber-900/20 bg-amber-50/95 px-4 py-3 text-xs text-amber-950"
           >
-            <GlassOrb tone="amber" active size="sm" className="mt-0.5" />
+            <AlertTriangle
+              aria-hidden="true"
+              className="mt-0.5 h-4 w-4 shrink-0 text-amber-600"
+              strokeWidth={2}
+            />
             <div>
-              <p className="font-semibold text-amber-900">
+              <p className="font-semibold text-amber-950">
                 Redis circuit breaker open — degraded-local rate limiting active
               </p>
               <p className="mt-0.5 text-[11px] text-amber-800">
@@ -326,10 +361,14 @@ export function OverviewView({ claims }: OverviewViewProps): ReactElement {
           <div
             role="status"
             aria-label="Invoice generated"
-            className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-900/15 bg-emerald-50/80 px-4 py-3 text-xs text-emerald-950"
+            className="mt-5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-900/15 bg-emerald-50/90 px-4 py-3 text-xs text-emerald-950"
           >
-            <div className="flex items-center gap-2.5">
-              <GlassOrb tone="emerald" active size="sm" />
+            <div className="flex flex-wrap items-center gap-2">
+              <CheckCircle2
+                aria-hidden="true"
+                className="h-4 w-4 shrink-0 text-emerald-700"
+                strokeWidth={2}
+              />
               <span className="font-semibold">Invoice generated</span>
               <span className="font-mono text-[11px] text-emerald-900">
                 {invoiceResult.id}
@@ -358,12 +397,12 @@ export function OverviewView({ claims }: OverviewViewProps): ReactElement {
         )}
       </section>
 
-      <section aria-label="Operational metrics" className="tp-island rounded-2xl p-5 sm:p-6">
-        <div className="flex items-center justify-between gap-2">
-          <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-600">
+      <section aria-label="Operational metrics" className="tp-island rounded-2xl p-6 sm:p-7">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-sm font-bold tracking-tight text-slate-900">
             Operational metrics
           </h2>
-          <span className="font-mono text-[10px] text-slate-500">
+          <span className="font-mono text-[11px] text-slate-500">
             GET /admin/telemetry/overview
           </span>
         </div>
@@ -377,88 +416,93 @@ export function OverviewView({ claims }: OverviewViewProps): ReactElement {
         )}
 
         {overview !== null && quotaDisplay !== null ? (
-          <div className="space-y-4">
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              <div className="tp-recessed rounded-xl p-4">
-                <p className="text-[11px] font-medium text-slate-600">Throughput</p>
-                <p className="tabular-nums mt-2 text-xl font-semibold tracking-tight text-slate-950">
-                  {formatInteger(overview.requests_per_minute)}{' '}
-                  <span className="text-xs font-medium text-slate-500">req/min</span>
-                </p>
-                <p className="tabular-nums mt-1.5 text-[11px] text-slate-600">
-                  Total: {formatInteger(overview.requests_total)} requests
-                </p>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="tp-recessed rounded-xl p-4">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xs font-semibold text-slate-600">Throughput</p>
+                <Zap aria-hidden="true" className="h-4 w-4 text-slate-400" strokeWidth={2} />
               </div>
+              <p className="tabular-nums mt-2.5 text-2xl font-bold tracking-tight text-slate-950">
+                {formatInteger(overview.requests_per_minute)}{' '}
+                <span className="text-xs font-medium text-slate-500">req/min</span>
+              </p>
+              <p className="tabular-nums mt-2 text-[11px] text-slate-600">
+                Total: {formatInteger(overview.requests_total)} requests
+              </p>
+            </div>
 
-              <div className="tp-recessed rounded-xl p-4">
-                <p className="text-[11px] font-medium text-slate-600">
-                  Rate-limit latency
-                </p>
-                <div className="mt-2 flex items-baseline gap-4">
-                  <div>
-                    <span className="text-[10px] font-semibold uppercase text-slate-500">
-                      p50
-                    </span>
-                    <p className="tabular-nums text-xl font-semibold tracking-tight text-slate-950">
-                      {formatInteger(overview.rate_limit_latency_ms.p50)}{' '}
-                      <span className="text-xs font-medium text-slate-500">ms</span>
-                    </p>
-                  </div>
-                  <div>
-                    <span className="text-[10px] font-semibold uppercase text-slate-500">
-                      p95
-                    </span>
-                    <p className="tabular-nums text-xl font-semibold tracking-tight text-slate-950">
-                      {formatInteger(overview.rate_limit_latency_ms.p95)}{' '}
-                      <span className="text-xs font-medium text-slate-500">ms</span>
-                    </p>
-                  </div>
-                </div>
+            <div className="tp-recessed rounded-xl p-4">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xs font-semibold text-slate-600">Rate-limit latency</p>
+                <Timer aria-hidden="true" className="h-4 w-4 text-slate-400" strokeWidth={2} />
               </div>
-
-              <div className="tp-recessed rounded-xl p-4">
-                <p className="text-[11px] font-medium text-slate-600">429 hit rate</p>
-                <p className="tabular-nums mt-2 text-xl font-semibold tracking-tight text-slate-950">
-                  {formatBasisPointsPercent(overview.rate_limit.hit_rate_bps)}
-                </p>
-                <p className="tabular-nums mt-1.5 text-[11px] text-slate-600">
-                  {formatInteger(overview.rate_limit.rejected)} 429s rejected
-                </p>
-              </div>
-
-              <div className="tp-recessed rounded-xl p-4">
-                <div className="flex items-center justify-between gap-2">
-                  <p className="text-[11px] font-medium text-slate-600">Monthly quota</p>
-                  <span className="tabular-nums font-mono text-xs font-semibold text-slate-900">
-                    {quotaDisplay.percentLabel}
-                  </span>
-                </div>
-                <div
-                  role="progressbar"
-                  aria-label="Monthly quota utilization"
-                  aria-valuemin={0}
-                  aria-valuemax={100}
-                  aria-valuenow={quotaDisplay.barPercent}
-                  className="mt-3 h-2 w-full overflow-hidden rounded-full bg-slate-900/10"
-                >
-                  <div
-                    style={{
-                      width: `${Math.min(100, Math.max(0, quotaDisplay.barPercent))}%`,
-                    }}
-                    className="h-full rounded-full bg-emerald-600"
-                  />
-                </div>
-                <p className="tabular-nums mt-2 text-[11px] text-slate-700">
-                  {quotaDisplay.isColdStart
-                    ? '0 / 0 (awaiting /v1 traffic)'
-                    : `${formatInteger(quotaDisplay.used)} / ${formatInteger(quotaDisplay.limit)} requests`}
-                </p>
-                {!quotaDisplay.isColdStart && (
-                  <p className="tabular-nums mt-0.5 text-[10px] text-slate-500">
-                    {resetInfo.countdownLabel}
+              <div className="mt-2.5 flex items-baseline gap-5">
+                <div>
+                  <span className="text-[11px] font-semibold text-slate-500">p50</span>
+                  <p className="tabular-nums text-2xl font-bold tracking-tight text-slate-950">
+                    {formatInteger(overview.rate_limit_latency_ms.p50)}{' '}
+                    <span className="text-xs font-medium text-slate-500">ms</span>
                   </p>
-                )}
+                </div>
+                <div>
+                  <span className="text-[11px] font-semibold text-slate-500">p95</span>
+                  <p className="tabular-nums text-2xl font-bold tracking-tight text-slate-950">
+                    {formatInteger(overview.rate_limit_latency_ms.p95)}{' '}
+                    <span className="text-xs font-medium text-slate-500">ms</span>
+                  </p>
+                </div>
               </div>
+            </div>
+
+            <div className="tp-recessed rounded-xl p-4">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xs font-semibold text-slate-600">429 hit rate</p>
+                <ShieldAlert
+                  aria-hidden="true"
+                  className="h-4 w-4 text-slate-400"
+                  strokeWidth={2}
+                />
+              </div>
+              <p className="tabular-nums mt-2.5 text-2xl font-bold tracking-tight text-slate-950">
+                {formatBasisPointsPercent(overview.rate_limit.hit_rate_bps)}
+              </p>
+              <p className="tabular-nums mt-2 text-[11px] text-slate-600">
+                {formatInteger(overview.rate_limit.rejected)} 429s rejected
+              </p>
+            </div>
+
+            <div className="tp-recessed rounded-xl p-4">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xs font-semibold text-slate-600">Monthly quota</p>
+                <span className="tabular-nums font-mono text-xs font-bold text-slate-950">
+                  {quotaDisplay.percentLabel}
+                </span>
+              </div>
+              <div
+                role="progressbar"
+                aria-label="Monthly quota utilization"
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={quotaDisplay.barPercent}
+                className="mt-3.5 h-2.5 w-full overflow-hidden rounded-full bg-slate-900/12 shadow-[inset_0_1px_2px_rgba(15,23,42,0.12)]"
+              >
+                <div
+                  style={{
+                    width: `${Math.min(100, Math.max(0, quotaDisplay.barPercent))}%`,
+                  }}
+                  className="h-full rounded-full bg-gradient-to-r from-emerald-600 to-emerald-500 transition-[width] duration-300"
+                />
+              </div>
+              <p className="tabular-nums mt-2.5 text-[11px] font-medium text-slate-700">
+                {quotaDisplay.isColdStart
+                  ? '0 / 0 (awaiting /v1 traffic)'
+                  : `${formatInteger(quotaDisplay.used)} / ${formatInteger(quotaDisplay.limit)} requests`}
+              </p>
+              {!quotaDisplay.isColdStart && (
+                <p className="tabular-nums mt-0.5 text-[11px] text-slate-500">
+                  {resetInfo.countdownLabel}
+                </p>
+              )}
             </div>
           </div>
         ) : (
@@ -470,13 +514,13 @@ export function OverviewView({ claims }: OverviewViewProps): ReactElement {
 
       <section
         aria-label="Ledger & webhook delivery"
-        className="tp-island rounded-2xl p-5 sm:p-6"
+        className="tp-island rounded-2xl p-6 sm:p-7"
       >
-        <div className="flex items-center justify-between gap-2">
-          <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-600">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-sm font-bold tracking-tight text-slate-900">
             Ledger &amp; webhook delivery
           </h2>
-          <span className="font-mono text-[10px] text-slate-500">
+          <span className="font-mono text-[11px] text-slate-500">
             /admin/billing/ledger · /admin/webhooks
           </span>
         </div>
@@ -484,11 +528,14 @@ export function OverviewView({ claims }: OverviewViewProps): ReactElement {
         <hr className="tp-hairline my-4" />
 
         <div className="grid gap-4 md:grid-cols-2">
-          <div className="tp-recessed rounded-xl p-4">
+          <div className="tp-recessed rounded-xl p-5">
             <div className="flex items-center justify-between gap-2">
-              <p className="text-[11px] font-medium text-slate-600">
-                Double-entry ledger invariant
-              </p>
+              <div className="flex items-center gap-2">
+                <Scale aria-hidden="true" className="h-4 w-4 text-slate-500" strokeWidth={2} />
+                <p className="text-xs font-semibold text-slate-700">
+                  Double-entry ledger invariant
+                </p>
+              </div>
               <GlassOrb
                 tone={
                   ledgerSummary === null
@@ -511,8 +558,8 @@ export function OverviewView({ claims }: OverviewViewProps): ReactElement {
             )}
 
             {ledgerSummary !== null ? (
-              <div className="mt-2.5 space-y-2.5">
-                <p className="tabular-nums text-sm font-semibold text-slate-900">
+              <div className="mt-3 space-y-3">
+                <p className="tabular-nums text-sm font-bold text-slate-950">
                   {ledgerSummary.empty
                     ? 'No entries yet'
                     : ledgerSummary.balanced
@@ -524,28 +571,35 @@ export function OverviewView({ claims }: OverviewViewProps): ReactElement {
                   type="button"
                   aria-expanded={ledgerDetailOpen}
                   onClick={() => setLedgerDetailOpen((prev) => !prev)}
-                  className="tp-nav-pill inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-900/10 bg-[#FAFBFD] px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:border-slate-900/20 hover:text-slate-950"
+                  className="tp-nav-pill inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-900/12 bg-white px-3 py-1.5 text-[11px] font-semibold text-slate-700 shadow-[0_1px_2px_rgba(15,23,42,0.06)] hover:border-slate-900/22 hover:text-slate-950"
                 >
                   <span>
                     {ledgerDetailOpen ? 'Hide ledger totals' : 'Inspect ledger totals'}
                   </span>
+                  <ChevronDown
+                    aria-hidden="true"
+                    className={`h-3.5 w-3.5 text-slate-400 transition-transform duration-200 ${
+                      ledgerDetailOpen ? 'rotate-180' : ''
+                    }`}
+                    strokeWidth={2}
+                  />
                 </button>
 
                 {ledgerDetailOpen && (
-                  <dl className="grid grid-cols-2 gap-2 rounded-lg border border-slate-900/[0.08] bg-[#FAFBFD] p-3 text-xs">
+                  <dl className="grid grid-cols-2 gap-3 rounded-xl border border-slate-900/[0.09] bg-[#FAFBFD] p-3.5 text-xs">
                     <div>
-                      <dt className="text-[10px] font-medium text-slate-500">
+                      <dt className="text-[11px] font-medium text-slate-500">
                         Total debits (minor)
                       </dt>
-                      <dd className="tabular-nums mt-0.5 font-mono font-semibold text-slate-900">
+                      <dd className="tabular-nums mt-1 font-mono text-sm font-bold text-slate-950">
                         {formatInteger(ledgerSummary.totalDebitMinor)}
                       </dd>
                     </div>
                     <div>
-                      <dt className="text-[10px] font-medium text-slate-500">
+                      <dt className="text-[11px] font-medium text-slate-500">
                         Total credits (minor)
                       </dt>
-                      <dd className="tabular-nums mt-0.5 font-mono font-semibold text-slate-900">
+                      <dd className="tabular-nums mt-1 font-mono text-sm font-bold text-slate-950">
                         {formatInteger(ledgerSummary.totalCreditMinor)}
                       </dd>
                     </div>
@@ -554,16 +608,23 @@ export function OverviewView({ claims }: OverviewViewProps): ReactElement {
               </div>
             ) : (
               ledgerError === null && (
-                <p className="mt-2 text-xs text-slate-500">Loading ledger state...</p>
+                <p className="mt-2.5 text-xs text-slate-500">Loading ledger state...</p>
               )
             )}
           </div>
 
-          <div className="tp-recessed rounded-xl p-4">
+          <div className="tp-recessed rounded-xl p-5">
             <div className="flex items-center justify-between gap-2">
-              <p className="text-[11px] font-medium text-slate-600">
-                Webhook endpoints &amp; DLQ
-              </p>
+              <div className="flex items-center gap-2">
+                <WebhookIcon
+                  aria-hidden="true"
+                  className="h-4 w-4 text-slate-500"
+                  strokeWidth={2}
+                />
+                <p className="text-xs font-semibold text-slate-700">
+                  Webhook endpoints &amp; DLQ
+                </p>
+              </div>
               <GlassOrb
                 tone={
                   pendingDlqCount === null
@@ -584,13 +645,13 @@ export function OverviewView({ claims }: OverviewViewProps): ReactElement {
             )}
 
             {activeEndpointsCount !== null && pendingDlqCount !== null ? (
-              <p className="tabular-nums mt-2.5 text-sm font-semibold text-slate-900">
+              <p className="tabular-nums mt-3 text-sm font-bold text-slate-950">
                 {formatInteger(activeEndpointsCount)} active endpoints ·{' '}
                 {formatInteger(pendingDlqCount)} pending DLQ
               </p>
             ) : (
               webhookError === null && (
-                <p className="mt-2 text-xs text-slate-500">
+                <p className="mt-2.5 text-xs text-slate-500">
                   Loading webhook endpoints and DLQ...
                 </p>
               )

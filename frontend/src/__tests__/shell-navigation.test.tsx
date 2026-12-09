@@ -194,7 +194,7 @@ describe('F1-T1 Operator Console Shell & Navigation', () => {
     expect(tenantInput).toHaveAttribute('autocomplete', 'organization');
     expect(emailInput).toHaveAttribute('autocomplete', 'username');
     expect(passwordInput).toHaveAttribute('autocomplete', 'current-password');
-    expect(container.querySelector('svg')).toBeNull();
+    expect(container.querySelectorAll('svg').length).toBeGreaterThan(0);
 
     fireEvent.change(tenantInput, { target: { value: `  ${TEST_TENANT_ID}  ` } });
     fireEvent.change(emailInput, { target: { value: 'ops@acme.io' } });
@@ -310,7 +310,8 @@ describe('F1-T1 Operator Console Shell & Navigation', () => {
       />,
     );
 
-    expect(container.querySelector('svg')).toBeNull();
+    expect(container.querySelectorAll('svg').length).toBeGreaterThan(0);
+    expect(screen.getByTestId('liquid-droplet-slider')).toBeInTheDocument();
     const clock = screen.getByLabelText('UTC clock');
     expect(clock).toHaveClass('tabular-nums');
     expect(clock).toHaveTextContent('14:35:58 UTC');

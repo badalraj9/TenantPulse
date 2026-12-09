@@ -1,4 +1,21 @@
 import {
+  AlertCircle,
+  AlertOctagon,
+  CheckCircle2,
+  ChevronDown,
+  Eye,
+  Globe,
+  Info,
+  Pencil,
+  Plus,
+  RefreshCw,
+  RotateCw,
+  Save,
+  Trash2,
+  Webhook as WebhookIcon,
+  X,
+} from 'lucide-react';
+import {
   Fragment,
   useCallback,
   useEffect,
@@ -72,14 +89,21 @@ function InlineErrorBanner({ error }: InlineErrorBannerProps): ReactElement {
   return (
     <div
       role="alert"
-      className="rounded-xl border border-rose-900/15 bg-rose-50/85 px-3.5 py-2.5 text-xs text-rose-950"
+      className="rounded-xl border border-rose-900/15 bg-rose-50/90 px-4 py-3 text-xs text-rose-950"
     >
       <div className="flex items-start gap-2.5">
-        <GlassOrb tone="rose" active size="sm" className="mt-0.5" />
+        <AlertCircle
+          aria-hidden="true"
+          className="mt-0.5 h-4 w-4 shrink-0 text-rose-600"
+          strokeWidth={2}
+        />
         <div className="min-w-0 flex-1 space-y-1">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="rounded border border-rose-900/15 bg-white/85 px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wide text-rose-800">
+            <span className="font-mono text-[11px] font-semibold text-rose-800">
               {error.code}
+            </span>
+            <span aria-hidden="true" className="text-rose-300">
+              ·
             </span>
             <span className="font-medium text-rose-900">{error.message}</span>
           </div>
@@ -395,28 +419,32 @@ export function WebhooksView({ claims }: WebhooksViewProps): ReactElement {
       : null;
 
   return (
-    <div className="space-y-5">
-      <section aria-label="Webhooks & DLQ" className="tp-island rounded-2xl p-5 sm:p-6">
+    <div className="space-y-6">
+      <section aria-label="Webhooks & DLQ" className="tp-island rounded-2xl p-6 sm:p-7">
         <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="flex items-start gap-3">
-            <GlassOrb
-              tone={pendingDlqCount !== null && pendingDlqCount > 0 ? 'amber' : 'emerald'}
-              active
-              size="md"
-              className="mt-1"
-            />
+          <div className="flex items-start gap-3.5">
+            <span
+              aria-hidden="true"
+              className="mt-0.5 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-900/10 bg-slate-100/90 text-slate-800 shadow-[inset_0_1px_0_rgba(255,255,255,0.95)]"
+            >
+              <WebhookIcon className="h-5 w-5" strokeWidth={1.9} />
+            </span>
             <div>
-              <h1 className="text-base font-semibold tracking-tight text-slate-900">
-                Webhooks &amp; DLQ
-              </h1>
+              <h2 className="text-sm font-bold tracking-tight text-slate-950">
+                Delivery Telemetry &amp; Registration
+              </h2>
               <p className="mt-0.5 text-xs text-slate-600">
                 HMAC-signed delivery endpoints, dead-letter inspection, and outbox replay controls.
               </p>
 
-              <div className="mt-2.5 flex flex-wrap items-center gap-3 text-[11px] font-medium text-slate-700">
+              <div className="mt-3 flex flex-wrap items-center gap-3 text-xs font-medium text-slate-700">
                 <span className="tabular-nums inline-flex items-center gap-1.5">
                   <GlassOrb
-                    tone={activeEndpointCount !== null && activeEndpointCount > 0 ? 'emerald' : 'slate'}
+                    tone={
+                      activeEndpointCount !== null && activeEndpointCount > 0
+                        ? 'emerald'
+                        : 'slate'
+                    }
                     active={activeEndpointCount !== null}
                     size="sm"
                   />
@@ -453,7 +481,7 @@ export function WebhooksView({ claims }: WebhooksViewProps): ReactElement {
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2.5">
             <RbacGate role={claims.role} allow={['OWNER', 'ADMIN']}>
               <button
                 type="button"
@@ -462,9 +490,14 @@ export function WebhooksView({ claims }: WebhooksViewProps): ReactElement {
                   setRegisterOpen((prev) => !prev);
                   setEndpointActionError(null);
                 }}
-                className="tp-nav-pill cursor-pointer rounded-xl border border-slate-900 bg-slate-900 px-3.5 py-1.5 text-xs font-semibold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_2px_4px_rgba(15,23,42,0.16)] hover:bg-slate-800"
+                className="tp-nav-pill inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-950 bg-slate-950 px-4 py-2 text-xs font-semibold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.2),0_4px_12px_-4px_rgba(15,23,42,0.4)] hover:bg-slate-800"
               >
-                {registerOpen ? 'Close Register Form' : 'Register Endpoint'}
+                {registerOpen ? (
+                  <X aria-hidden="true" className="h-3.5 w-3.5" strokeWidth={2.2} />
+                ) : (
+                  <Plus aria-hidden="true" className="h-3.5 w-3.5" strokeWidth={2.2} />
+                )}
+                <span>{registerOpen ? 'Close Register Form' : 'Register Endpoint'}</span>
               </button>
             </RbacGate>
 
@@ -472,9 +505,14 @@ export function WebhooksView({ claims }: WebhooksViewProps): ReactElement {
               type="button"
               disabled={loading}
               onClick={() => void loadAll()}
-              className="tp-nav-pill cursor-pointer rounded-xl border border-slate-900/10 bg-[#FAFBFD] px-3.5 py-1.5 text-xs font-semibold text-slate-700 shadow-[inset_0_1px_0_rgba(255,255,255,0.95),0_1px_2px_rgba(15,23,42,0.06)] hover:border-slate-900/20 hover:text-slate-950 disabled:cursor-not-allowed disabled:opacity-60"
+              className="tp-nav-pill inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-900/12 bg-white px-4 py-2 text-xs font-semibold text-slate-700 shadow-[inset_0_1px_0_rgba(255,255,255,0.95),0_2px_6px_-2px_rgba(15,23,42,0.12)] hover:border-slate-900/24 hover:text-slate-950 disabled:cursor-not-allowed disabled:opacity-60"
             >
-              {loading ? 'Refreshing...' : 'Refresh'}
+              <RefreshCw
+                aria-hidden="true"
+                className={`h-3.5 w-3.5 text-slate-500 ${loading ? 'animate-spin' : ''}`}
+                strokeWidth={2}
+              />
+              <span>{loading ? 'Refreshing...' : 'Refresh'}</span>
             </button>
           </div>
         </div>
@@ -483,14 +521,14 @@ export function WebhooksView({ claims }: WebhooksViewProps): ReactElement {
           {registerOpen && (
             <form
               onSubmit={(event) => void handleCreateEndpoint(event)}
-              className="tp-drawer tp-recessed mt-4 space-y-3 rounded-xl p-4"
+              className="tp-drawer tp-recessed mt-5 space-y-3.5 rounded-xl p-5"
               aria-label="Register webhook endpoint"
             >
-              <div className="grid gap-3 md:grid-cols-12 md:items-end">
-                <div className="space-y-1 md:col-span-5">
+              <div className="grid gap-3.5 md:grid-cols-12 md:items-end">
+                <div className="space-y-1.5 md:col-span-5">
                   <label
                     htmlFor="tp-webhook-create-url"
-                    className="block text-xs font-medium text-slate-700"
+                    className="block text-xs font-semibold text-slate-700"
                   >
                     Endpoint URL
                   </label>
@@ -501,14 +539,14 @@ export function WebhooksView({ claims }: WebhooksViewProps): ReactElement {
                     value={createUrl}
                     onChange={(event) => setCreateUrl(event.target.value)}
                     placeholder="https://hooks.example.com/tenantpulse"
-                    className="tp-recessed w-full rounded-lg bg-[#FAFBFD] px-3 py-1.5 font-mono text-xs text-slate-900 placeholder:text-slate-400 focus:border-slate-900/30 focus:outline-none focus:ring-2 focus:ring-slate-900/10"
+                    className="tp-input w-full rounded-xl px-3.5 py-2 font-mono text-xs text-slate-950 placeholder:text-slate-400"
                   />
                 </div>
 
-                <div className="space-y-1 md:col-span-5">
+                <div className="space-y-1.5 md:col-span-5">
                   <label
                     htmlFor="tp-webhook-create-secret"
-                    className="block text-xs font-medium text-slate-700"
+                    className="block text-xs font-semibold text-slate-700"
                   >
                     Signing secret
                   </label>
@@ -520,42 +558,43 @@ export function WebhooksView({ claims }: WebhooksViewProps): ReactElement {
                     value={createSecret}
                     onChange={(event) => setCreateSecret(event.target.value)}
                     placeholder="whsec_..."
-                    className="tp-recessed w-full rounded-lg bg-[#FAFBFD] px-3 py-1.5 font-mono text-xs text-slate-900 placeholder:text-slate-400 focus:border-slate-900/30 focus:outline-none focus:ring-2 focus:ring-slate-900/10"
+                    className="tp-input w-full rounded-xl px-3.5 py-2 font-mono text-xs text-slate-950 placeholder:text-slate-400"
                   />
                 </div>
 
-                <div className="flex items-center gap-2 pb-1.5 md:col-span-2">
+                <div className="flex items-center gap-2 pb-2 md:col-span-2">
                   <input
                     id="tp-webhook-create-active"
                     name="active"
                     type="checkbox"
                     checked={createActive}
                     onChange={(event) => setCreateActive(event.target.checked)}
-                    className="h-3.5 w-3.5 rounded border-slate-300 text-slate-900"
+                    className="h-4 w-4 rounded border-slate-300 text-slate-900"
                   />
                   <label
                     htmlFor="tp-webhook-create-active"
-                    className="text-xs font-medium text-slate-700"
+                    className="text-xs font-semibold text-slate-700"
                   >
                     Active
                   </label>
                 </div>
               </div>
 
-              <div className="flex flex-wrap items-center justify-end gap-2">
+              <div className="flex flex-wrap items-center justify-end gap-2.5">
                 <button
                   type="button"
                   onClick={() => setRegisterOpen(false)}
-                  className="tp-nav-pill cursor-pointer rounded-lg border border-slate-900/10 bg-[#FAFBFD] px-3 py-1.5 text-xs font-semibold text-slate-700 hover:border-slate-900/20 hover:text-slate-950"
+                  className="tp-nav-pill cursor-pointer rounded-xl border border-slate-900/12 bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-700 hover:border-slate-900/24 hover:text-slate-950"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={creatingEndpoint}
-                  className="tp-nav-pill cursor-pointer rounded-lg border border-slate-900 bg-slate-900 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60"
+                  className="tp-nav-pill inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-950 bg-slate-950 px-4 py-1.5 text-xs font-semibold text-white hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60"
                 >
-                  {creatingEndpoint ? 'Saving...' : 'Save Endpoint'}
+                  <Save aria-hidden="true" className="h-3.5 w-3.5" strokeWidth={2} />
+                  <span>{creatingEndpoint ? 'Saving...' : 'Save Endpoint'}</span>
                 </button>
               </div>
             </form>
@@ -565,9 +604,13 @@ export function WebhooksView({ claims }: WebhooksViewProps): ReactElement {
         {endpointNotice !== null && (
           <div
             role="status"
-            className="mt-4 flex items-center gap-2.5 rounded-xl border border-emerald-900/15 bg-emerald-50/80 px-4 py-2.5 text-xs font-medium text-emerald-950"
+            className="mt-4 flex items-center gap-2.5 rounded-xl border border-emerald-900/15 bg-emerald-50/90 px-4 py-3 text-xs font-medium text-emerald-950"
           >
-            <GlassOrb tone="emerald" active size="sm" />
+            <CheckCircle2
+              aria-hidden="true"
+              className="h-4 w-4 shrink-0 text-emerald-700"
+              strokeWidth={2}
+            />
             <span>{endpointNotice}</span>
           </div>
         )}
@@ -579,12 +622,15 @@ export function WebhooksView({ claims }: WebhooksViewProps): ReactElement {
         )}
       </section>
 
-      <section aria-label="Registered Endpoints" className="tp-island rounded-2xl p-5 sm:p-6">
+      <section aria-label="Registered Endpoints" className="tp-island rounded-2xl p-6 sm:p-7">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-600">
-            Registered Endpoints
-          </h2>
-          <span className="font-mono text-[10px] text-slate-500">
+          <div className="flex items-center gap-2">
+            <Globe aria-hidden="true" className="h-4 w-4 text-slate-500" strokeWidth={2} />
+            <h2 className="text-sm font-bold tracking-tight text-slate-900">
+              Registered Endpoints
+            </h2>
+          </div>
+          <span className="font-mono text-[11px] text-slate-500">
             GET /admin/webhooks/endpoints
           </span>
         </div>
@@ -607,13 +653,13 @@ export function WebhooksView({ claims }: WebhooksViewProps): ReactElement {
           <div className="overflow-x-auto">
             <table className="w-full border-collapse text-left text-xs">
               <thead>
-                <tr className="border-b border-slate-900/[0.08] text-[11px] font-semibold text-slate-500">
-                  <th className="py-2 pr-4">Endpoint URL</th>
-                  <th className="py-2 pr-4">Status</th>
-                  <th className="py-2 pr-4">ID</th>
-                  <th className="py-2 pr-4">Created (UTC)</th>
+                <tr className="border-b border-slate-900/[0.09] text-[11px] font-semibold text-slate-500">
+                  <th className="py-2.5 pr-4">Endpoint URL</th>
+                  <th className="py-2.5 pr-4">Status</th>
+                  <th className="py-2.5 pr-4">ID</th>
+                  <th className="py-2.5 pr-4">Created (UTC)</th>
                   <RbacGate role={claims.role} allow={['OWNER', 'ADMIN']}>
-                    <th className="py-2 text-right">Actions</th>
+                    <th className="py-2.5 text-right">Actions</th>
                   </RbacGate>
                 </tr>
               </thead>
@@ -623,12 +669,12 @@ export function WebhooksView({ claims }: WebhooksViewProps): ReactElement {
                   const isDeleting = deletingEndpointId === endpoint.id;
                   return (
                     <Fragment key={endpoint.id}>
-                      <tr>
-                        <td className="py-2.5 pr-4 font-mono font-medium text-slate-900">
+                      <tr className="transition-colors hover:bg-slate-900/[0.025]">
+                        <td className="py-3 pr-4 font-mono font-semibold text-slate-950">
                           {endpoint.url}
                         </td>
-                        <td className="py-2.5 pr-4">
-                          <span className="inline-flex items-center gap-1.5 rounded-md border border-slate-900/[0.08] bg-white/80 px-2 py-0.5 text-[11px] font-medium text-slate-800">
+                        <td className="py-3 pr-4">
+                          <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-800">
                             <GlassOrb
                               tone={endpoint.active ? 'emerald' : 'slate'}
                               active={endpoint.active}
@@ -639,31 +685,41 @@ export function WebhooksView({ claims }: WebhooksViewProps): ReactElement {
                         </td>
                         <td
                           title={endpoint.id}
-                          className="py-2.5 pr-4 font-mono text-[11px] text-slate-600"
+                          className="py-3 pr-4 font-mono text-[11px] text-slate-600"
                         >
                           {endpoint.id.slice(0, 8)}
                         </td>
-                        <td className="tabular-nums py-2.5 pr-4 font-mono text-slate-700">
+                        <td className="tabular-nums py-3 pr-4 font-mono text-slate-700">
                           {endpoint.createdAt}
                         </td>
                         <RbacGate role={claims.role} allow={['OWNER', 'ADMIN']}>
-                          <td className="py-2.5 text-right">
+                          <td className="py-3 text-right">
                             <div className="inline-flex items-center gap-1.5">
                               <button
                                 type="button"
                                 aria-expanded={isEditing}
                                 onClick={() => startEditEndpoint(endpoint)}
-                                className="tp-nav-pill cursor-pointer rounded-md border border-slate-900/10 bg-white/80 px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:border-slate-900/20 hover:text-slate-950"
+                                className="tp-nav-pill inline-flex cursor-pointer items-center gap-1 rounded-lg border border-slate-900/12 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 shadow-[0_1px_2px_rgba(15,23,42,0.05)] hover:border-slate-900/24 hover:text-slate-950"
                               >
-                                {isEditing ? 'Cancel Edit' : 'Edit'}
+                                <Pencil
+                                  aria-hidden="true"
+                                  className="h-3 w-3 text-slate-500"
+                                  strokeWidth={2}
+                                />
+                                <span>{isEditing ? 'Cancel Edit' : 'Edit'}</span>
                               </button>
                               <button
                                 type="button"
                                 disabled={isDeleting}
                                 onClick={() => void handleDeleteEndpoint(endpoint)}
-                                className="tp-nav-pill cursor-pointer rounded-md border border-rose-900/15 bg-rose-50/80 px-2.5 py-1 text-[11px] font-semibold text-rose-800 hover:border-rose-900/25 hover:bg-rose-100/80 disabled:cursor-not-allowed disabled:opacity-60"
+                                className="tp-nav-pill inline-flex cursor-pointer items-center gap-1 rounded-lg border border-rose-900/15 bg-rose-50/90 px-2.5 py-1 text-[11px] font-semibold text-rose-800 hover:border-rose-900/25 hover:bg-rose-100/90 disabled:cursor-not-allowed disabled:opacity-60"
                               >
-                                {isDeleting ? 'Deleting...' : 'Delete'}
+                                <Trash2
+                                  aria-hidden="true"
+                                  className="h-3 w-3 text-rose-600"
+                                  strokeWidth={2}
+                                />
+                                <span>{isDeleting ? 'Deleting...' : 'Delete'}</span>
                               </button>
                             </div>
                           </td>
@@ -673,17 +729,17 @@ export function WebhooksView({ claims }: WebhooksViewProps): ReactElement {
                       <RbacGate role={claims.role} allow={['OWNER', 'ADMIN']}>
                         {isEditing && (
                           <tr>
-                            <td colSpan={5} className="pb-3 pt-1">
+                            <td colSpan={5} className="pb-3.5 pt-1">
                               <form
                                 onSubmit={(event) => void handleSaveEndpointEdit(event, endpoint.id)}
                                 aria-label={`Edit endpoint ${endpoint.id}`}
-                                className="tp-drawer tp-recessed space-y-3 rounded-xl p-4"
+                                className="tp-drawer tp-recessed space-y-3.5 rounded-xl p-5"
                               >
-                                <div className="grid gap-3 md:grid-cols-12 md:items-end">
-                                  <div className="space-y-1 md:col-span-5">
+                                <div className="grid gap-3.5 md:grid-cols-12 md:items-end">
+                                  <div className="space-y-1.5 md:col-span-5">
                                     <label
                                       htmlFor={`tp-webhook-edit-url-${endpoint.id}`}
-                                      className="block text-xs font-medium text-slate-700"
+                                      className="block text-xs font-semibold text-slate-700"
                                     >
                                       Edit Endpoint URL
                                     </label>
@@ -693,14 +749,14 @@ export function WebhooksView({ claims }: WebhooksViewProps): ReactElement {
                                       type="text"
                                       value={editUrl}
                                       onChange={(event) => setEditUrl(event.target.value)}
-                                      className="tp-recessed w-full rounded-lg bg-[#FAFBFD] px-3 py-1.5 font-mono text-xs text-slate-900 focus:border-slate-900/30 focus:outline-none focus:ring-2 focus:ring-slate-900/10"
+                                      className="tp-input w-full rounded-xl px-3.5 py-2 font-mono text-xs text-slate-950"
                                     />
                                   </div>
 
-                                  <div className="space-y-1 md:col-span-5">
+                                  <div className="space-y-1.5 md:col-span-5">
                                     <label
                                       htmlFor={`tp-webhook-edit-secret-${endpoint.id}`}
-                                      className="block text-xs font-medium text-slate-700"
+                                      className="block text-xs font-semibold text-slate-700"
                                     >
                                       Rotate signing secret (optional)
                                     </label>
@@ -712,42 +768,43 @@ export function WebhooksView({ claims }: WebhooksViewProps): ReactElement {
                                       value={editSecret}
                                       onChange={(event) => setEditSecret(event.target.value)}
                                       placeholder="Leave blank to keep existing secret"
-                                      className="tp-recessed w-full rounded-lg bg-[#FAFBFD] px-3 py-1.5 font-mono text-xs text-slate-900 placeholder:text-slate-400 focus:border-slate-900/30 focus:outline-none focus:ring-2 focus:ring-slate-900/10"
+                                      className="tp-input w-full rounded-xl px-3.5 py-2 font-mono text-xs text-slate-950 placeholder:text-slate-400"
                                     />
                                   </div>
 
-                                  <div className="flex items-center gap-2 pb-1.5 md:col-span-2">
+                                  <div className="flex items-center gap-2 pb-2 md:col-span-2">
                                     <input
                                       id={`tp-webhook-edit-active-${endpoint.id}`}
                                       name="edit_active"
                                       type="checkbox"
                                       checked={editActive}
                                       onChange={(event) => setEditActive(event.target.checked)}
-                                      className="h-3.5 w-3.5 rounded border-slate-300 text-slate-900"
+                                      className="h-4 w-4 rounded border-slate-300 text-slate-900"
                                     />
                                     <label
                                       htmlFor={`tp-webhook-edit-active-${endpoint.id}`}
-                                      className="text-xs font-medium text-slate-700"
+                                      className="text-xs font-semibold text-slate-700"
                                     >
                                       Active
                                     </label>
                                   </div>
                                 </div>
 
-                                <div className="flex flex-wrap items-center justify-end gap-2">
+                                <div className="flex flex-wrap items-center justify-end gap-2.5">
                                   <button
                                     type="button"
                                     onClick={() => setEditingId(null)}
-                                    className="tp-nav-pill cursor-pointer rounded-lg border border-slate-900/10 bg-[#FAFBFD] px-3 py-1.5 text-xs font-semibold text-slate-700 hover:border-slate-900/20 hover:text-slate-950"
+                                    className="tp-nav-pill cursor-pointer rounded-xl border border-slate-900/12 bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-700 hover:border-slate-900/24 hover:text-slate-950"
                                   >
                                     Cancel
                                   </button>
                                   <button
                                     type="submit"
                                     disabled={savingEdit}
-                                    className="tp-nav-pill cursor-pointer rounded-lg border border-slate-900 bg-slate-900 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60"
+                                    className="tp-nav-pill inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-950 bg-slate-950 px-4 py-1.5 text-xs font-semibold text-white hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60"
                                   >
-                                    {savingEdit ? 'Saving...' : 'Save Changes'}
+                                    <Save aria-hidden="true" className="h-3.5 w-3.5" strokeWidth={2} />
+                                    <span>{savingEdit ? 'Saving...' : 'Save Changes'}</span>
                                   </button>
                                 </div>
                               </form>
@@ -764,18 +821,21 @@ export function WebhooksView({ claims }: WebhooksViewProps): ReactElement {
         )}
       </section>
 
-      <section aria-label="Dead-Letter Queue (DLQ)" className="tp-island rounded-2xl p-5 sm:p-6">
+      <section aria-label="Dead-Letter Queue (DLQ)" className="tp-island rounded-2xl p-6 sm:p-7">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-600">
-            Dead-Letter Queue (DLQ)
-          </h2>
-          <span className="font-mono text-[10px] text-slate-500">GET /admin/webhooks/dlq</span>
+          <div className="flex items-center gap-2">
+            <AlertOctagon aria-hidden="true" className="h-4 w-4 text-slate-500" strokeWidth={2} />
+            <h2 className="text-sm font-bold tracking-tight text-slate-900">
+              Dead-Letter Queue (DLQ)
+            </h2>
+          </div>
+          <span className="font-mono text-[11px] text-slate-500">GET /admin/webhooks/dlq</span>
         </div>
 
         <hr className="tp-hairline my-4" />
 
-        <div className="tp-recessed mb-4 flex items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-[11px] text-slate-700">
-          <GlassOrb tone="slate" active size="sm" />
+        <div className="tp-recessed mb-4 flex items-center gap-2.5 rounded-xl px-4 py-3 text-[11px] text-slate-700">
+          <Info aria-hidden="true" className="h-4 w-4 shrink-0 text-slate-500" strokeWidth={2} />
           <span>
             Outbox delivery attempt logs are not exposed by v0.1.0 API; exhausted 5-attempt
             failures appear in the DLQ below.
@@ -786,16 +846,20 @@ export function WebhooksView({ claims }: WebhooksViewProps): ReactElement {
           <div
             role="status"
             aria-label="DLQ replay queued"
-            className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-900/15 bg-emerald-50/80 px-4 py-2.5 text-xs text-emerald-950"
+            className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-900/15 bg-emerald-50/90 px-4 py-3 text-xs text-emerald-950"
           >
-            <div className="flex items-center gap-2">
-              <GlassOrb tone="emerald" active size="sm" />
+            <div className="flex flex-wrap items-center gap-2">
+              <CheckCircle2
+                aria-hidden="true"
+                className="h-4 w-4 shrink-0 text-emerald-700"
+                strokeWidth={2}
+              />
               <span className="font-semibold">Replay queued</span>
               <span className="font-mono text-[11px] text-emerald-900">
                 outboxEventId: {replaySuccess.outboxEventId}
               </span>
             </div>
-            <span className="rounded border border-emerald-900/15 bg-white/80 px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wide text-emerald-900">
+            <span className="font-mono text-[11px] font-bold text-emerald-900">
               {replaySuccess.status}
             </span>
           </div>
@@ -815,13 +879,13 @@ export function WebhooksView({ claims }: WebhooksViewProps): ReactElement {
           <div className="overflow-x-auto">
             <table className="w-full border-collapse text-left text-xs">
               <thead>
-                <tr className="border-b border-slate-900/[0.08] text-[11px] font-semibold text-slate-500">
-                  <th className="py-2 pr-4">Status</th>
-                  <th className="py-2 pr-4">HTTP Status</th>
-                  <th className="py-2 pr-4">Last Error</th>
-                  <th className="py-2 pr-4">Endpoint</th>
-                  <th className="py-2 pr-4">Failed At (UTC)</th>
-                  <th className="py-2 text-right">Inspector</th>
+                <tr className="border-b border-slate-900/[0.09] text-[11px] font-semibold text-slate-500">
+                  <th className="py-2.5 pr-4">Status</th>
+                  <th className="py-2.5 pr-4">HTTP Status</th>
+                  <th className="py-2.5 pr-4">Last Error</th>
+                  <th className="py-2.5 pr-4">Endpoint</th>
+                  <th className="py-2.5 pr-4">Failed At (UTC)</th>
+                  <th className="py-2.5 text-right">Inspector</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-900/[0.06]">
@@ -838,8 +902,8 @@ export function WebhooksView({ claims }: WebhooksViewProps): ReactElement {
                         onClick={() => toggleDlqInspect(entry)}
                         className="cursor-pointer transition-colors hover:bg-slate-900/[0.025]"
                       >
-                        <td className="py-2.5 pr-4">
-                          <span className="inline-flex items-center gap-1.5 rounded-md border border-slate-900/[0.08] bg-white/80 px-2 py-0.5 font-mono text-[11px] font-semibold text-slate-800">
+                        <td className="py-3 pr-4">
+                          <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold text-slate-900">
                             <GlassOrb
                               tone={isPending ? 'amber' : 'emerald'}
                               active={isPending}
@@ -848,20 +912,20 @@ export function WebhooksView({ claims }: WebhooksViewProps): ReactElement {
                             <span>{entry.status}</span>
                           </span>
                         </td>
-                        <td className="tabular-nums py-2.5 pr-4 font-mono text-slate-800">
+                        <td className="tabular-nums py-3 pr-4 font-mono text-slate-800">
                           {entry.lastHttpStatus !== null ? String(entry.lastHttpStatus) : '--'}
                         </td>
-                        <td className="py-2.5 pr-4 text-slate-800">{entry.lastError}</td>
+                        <td className="py-3 pr-4 font-medium text-slate-800">{entry.lastError}</td>
                         <td
                           title={entry.endpointId}
-                          className="py-2.5 pr-4 font-mono text-[11px] text-slate-600"
+                          className="py-3 pr-4 font-mono text-[11px] text-slate-600"
                         >
                           {entry.endpointId.slice(0, 8)}
                         </td>
-                        <td className="tabular-nums py-2.5 pr-4 font-mono text-slate-700">
+                        <td className="tabular-nums py-3 pr-4 font-mono text-slate-700">
                           {entry.failedAt}
                         </td>
-                        <td className="py-2.5 text-right">
+                        <td className="py-3 text-right">
                           <button
                             type="button"
                             aria-expanded={isExpanded}
@@ -869,33 +933,41 @@ export function WebhooksView({ claims }: WebhooksViewProps): ReactElement {
                               event.stopPropagation();
                               toggleDlqInspect(entry);
                             }}
-                            className="tp-nav-pill cursor-pointer rounded-md border border-slate-900/10 bg-white/80 px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:border-slate-900/20 hover:text-slate-950"
+                            className="tp-nav-pill inline-flex cursor-pointer items-center gap-1 rounded-lg border border-slate-900/12 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 shadow-[0_1px_2px_rgba(15,23,42,0.05)] hover:border-slate-900/24 hover:text-slate-950"
                           >
-                            {isExpanded ? 'Hide' : 'Inspect'}
+                            <Eye aria-hidden="true" className="h-3 w-3 text-slate-500" strokeWidth={2} />
+                            <span>{isExpanded ? 'Hide' : 'Inspect'}</span>
+                            <ChevronDown
+                              aria-hidden="true"
+                              className={`h-3 w-3 text-slate-400 transition-transform duration-200 ${
+                                isExpanded ? 'rotate-180' : ''
+                              }`}
+                              strokeWidth={2.2}
+                            />
                           </button>
                         </td>
                       </tr>
 
                       {isExpanded && (
                         <tr>
-                          <td colSpan={6} className="pb-3 pt-1">
-                            <div className="tp-drawer tp-recessed space-y-3 rounded-xl p-4 text-[11px]">
-                              <div className="grid gap-2 sm:grid-cols-3">
+                          <td colSpan={6} className="pb-3.5 pt-1">
+                            <div className="tp-drawer tp-recessed space-y-3.5 rounded-xl p-5 text-[11px]">
+                              <div className="grid gap-2.5 sm:grid-cols-3">
                                 <div>
                                   <span className="font-semibold text-slate-500">DLQ ID:</span>{' '}
-                                  <span className="font-mono text-slate-900">{entry.id}</span>
+                                  <span className="font-mono text-slate-950">{entry.id}</span>
                                 </div>
                                 <div>
                                   <span className="font-semibold text-slate-500">
                                     Outbox Event ID:
                                   </span>{' '}
-                                  <span className="font-mono text-slate-900">
+                                  <span className="font-mono text-slate-950">
                                     {entry.outboxEventId}
                                   </span>
                                 </div>
                                 <div>
                                   <span className="font-semibold text-slate-500">Endpoint ID:</span>{' '}
-                                  <span className="font-mono text-slate-900">
+                                  <span className="font-mono text-slate-950">
                                     {entry.endpointId}
                                   </span>
                                 </div>
@@ -903,14 +975,14 @@ export function WebhooksView({ claims }: WebhooksViewProps): ReactElement {
 
                               <div>
                                 <p className="font-semibold text-slate-500">Last Error</p>
-                                <p className="mt-1 rounded-lg border border-slate-900/[0.08] bg-[#FAFBFD] p-2 font-mono text-slate-800">
+                                <p className="mt-1 rounded-lg border border-slate-900/[0.09] bg-[#FAFBFD] p-2.5 font-mono text-slate-800">
                                   {entry.lastError}
                                 </p>
                               </div>
 
                               <div>
                                 <p className="font-semibold text-slate-500">Response Snippet</p>
-                                <pre className="mt-1 overflow-x-auto rounded-lg border border-slate-900/[0.08] bg-[#FAFBFD] p-2.5 font-mono text-[11px] text-slate-800">
+                                <pre className="mt-1 overflow-x-auto rounded-lg border border-slate-900/[0.09] bg-[#FAFBFD] p-3 font-mono text-[11px] text-slate-800">
                                   {entry.responseSnippet !== null &&
                                   entry.responseSnippet.trim().length > 0
                                     ? entry.responseSnippet
@@ -923,9 +995,13 @@ export function WebhooksView({ claims }: WebhooksViewProps): ReactElement {
                               {entryNotice !== undefined && (
                                 <div
                                   role="status"
-                                  className="flex items-center gap-2 rounded-lg border border-emerald-900/15 bg-emerald-50/80 px-3 py-2 text-xs font-medium text-emerald-950"
+                                  className="flex items-center gap-2 rounded-xl border border-emerald-900/15 bg-emerald-50/90 px-3.5 py-2.5 text-xs font-medium text-emerald-950"
                                 >
-                                  <GlassOrb tone="emerald" active size="sm" />
+                                  <CheckCircle2
+                                    aria-hidden="true"
+                                    className="h-4 w-4 shrink-0 text-emerald-700"
+                                    strokeWidth={2}
+                                  />
                                   <span>{entryNotice}</span>
                                 </div>
                               )}
@@ -937,13 +1013,13 @@ export function WebhooksView({ claims }: WebhooksViewProps): ReactElement {
                                   fallback={
                                     <div>
                                       <p className="font-semibold text-slate-500">Payload JSON</p>
-                                      <pre className="mt-1 overflow-x-auto rounded-lg border border-slate-900/[0.08] bg-[#FAFBFD] p-2.5 font-mono text-[11px] text-slate-800">
+                                      <pre className="mt-1 overflow-x-auto rounded-lg border border-slate-900/[0.09] bg-[#FAFBFD] p-3 font-mono text-[11px] text-slate-800">
                                         {serializePrettyJson(entry.payloadJson)}
                                       </pre>
                                     </div>
                                   }
                                 >
-                                  <div className="space-y-2">
+                                  <div className="space-y-2.5">
                                     <label
                                       htmlFor={`tp-dlq-payload-${entry.id}`}
                                       className="block font-semibold text-slate-600"
@@ -960,24 +1036,34 @@ export function WebhooksView({ claims }: WebhooksViewProps): ReactElement {
                                           [entry.id]: event.target.value,
                                         }))
                                       }
-                                      className="tp-recessed w-full rounded-lg bg-[#FAFBFD] p-2.5 font-mono text-[11px] text-slate-900 focus:border-slate-900/30 focus:outline-none focus:ring-2 focus:ring-slate-900/10"
+                                      className="tp-input w-full rounded-xl p-3 font-mono text-[11px] text-slate-950"
                                     />
-                                    <div className="flex flex-wrap items-center justify-end gap-2">
+                                    <div className="flex flex-wrap items-center justify-end gap-2.5">
                                       <button
                                         type="button"
                                         disabled={savingDlqId === entry.id}
                                         onClick={() => void handleSaveDlqPayload(entry)}
-                                        className="tp-nav-pill cursor-pointer rounded-lg border border-slate-900/10 bg-[#FAFBFD] px-3 py-1.5 text-xs font-semibold text-slate-700 hover:border-slate-900/20 hover:text-slate-950 disabled:cursor-not-allowed disabled:opacity-60"
+                                        className="tp-nav-pill inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-900/12 bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-700 hover:border-slate-900/24 hover:text-slate-950 disabled:cursor-not-allowed disabled:opacity-60"
                                       >
-                                        {savingDlqId === entry.id ? 'Saving...' : 'Save Payload'}
+                                        <Save aria-hidden="true" className="h-3.5 w-3.5" strokeWidth={2} />
+                                        <span>
+                                          {savingDlqId === entry.id ? 'Saving...' : 'Save Payload'}
+                                        </span>
                                       </button>
                                       <button
                                         type="button"
                                         disabled={replayingDlqId === entry.id}
                                         onClick={() => void handleReplayDlqEntry(entry)}
-                                        className="tp-nav-pill cursor-pointer rounded-lg border border-slate-900 bg-slate-900 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60"
+                                        className="tp-nav-pill inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-950 bg-slate-950 px-4 py-1.5 text-xs font-semibold text-white hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60"
                                       >
-                                        {replayingDlqId === entry.id ? 'Replaying...' : 'Replay'}
+                                        <RotateCw
+                                          aria-hidden="true"
+                                          className="h-3.5 w-3.5"
+                                          strokeWidth={2}
+                                        />
+                                        <span>
+                                          {replayingDlqId === entry.id ? 'Replaying...' : 'Replay'}
+                                        </span>
                                       </button>
                                     </div>
                                   </div>
@@ -985,7 +1071,7 @@ export function WebhooksView({ claims }: WebhooksViewProps): ReactElement {
                               ) : (
                                 <div className="space-y-2">
                                   <p className="font-semibold text-slate-500">Payload JSON</p>
-                                  <pre className="mt-1 overflow-x-auto rounded-lg border border-slate-900/[0.08] bg-[#FAFBFD] p-2.5 font-mono text-[11px] text-slate-800">
+                                  <pre className="mt-1 overflow-x-auto rounded-lg border border-slate-900/[0.09] bg-[#FAFBFD] p-3 font-mono text-[11px] text-slate-800">
                                     {serializePrettyJson(entry.payloadJson)}
                                   </pre>
                                   <p className="text-[10px] text-slate-500">

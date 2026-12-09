@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useState, type ReactElement } from 'react';
+import { useCallback, useEffect, useMemo, useState, type ReactElement } from 'react';
 import type { NavView } from './api/types';
 import { AuthProvider, useAuth } from './auth/AuthContext';
 import { ConsoleShell } from './components/ConsoleShell';
 import { LoginView } from './components/LoginView';
+import { createPreviewFetch, isAutostartPreviewEnabled } from './lib/previewHarness';
 
 export interface AppProps {
   fetchImpl?: typeof fetch;
@@ -26,11 +27,22 @@ function formatNavHash(view: NavView): string {
   return `#/${view}`;
 }
 
-function AppRoutes(): ReactElement {
-  const { isAuthenticated, claims, logout } = useAuth();
+function AppRoutes({ autostart }: { autostart: boolean }): ReactElement {
+  const { isAuthenticated, claims, login, logout } = useAuth();
   const [activeView, setActiveView] = useState<NavView>(() =>
     parseNavHash(window.location.hash),
   );
+
+  useEffect(() => {
+    if (!autostart || isAuthenticated) {
+      return;
+    }
+    void login({
+      tenant_id: 'a4f9c210-7b3d-4e8a-9c12-6f5d8e2a1b44',
+      email: 'operator@tenantpulse.io',
+      password: 'preview-session',
+    });
+  }, [autostart, isAuthenticated, login]);
 
   useEffect(() => {
     const handleHashChange = (): void => {
@@ -75,9 +87,15 @@ function AppRoutes(): ReactElement {
 }
 
 export function App({ fetchImpl }: AppProps): ReactElement {
+  const autostart = fetchImpl === undefined && isAutostartPreviewEnabled();
+  const resolvedFetch = useMemo<typeof fetch | undefined>(
+    () => (fetchImpl !== undefined ? fetchImpl : autostart ? createPreviewFetch() : undefined),
+    [fetchImpl, autostart],
+  );
+
   return (
-    <AuthProvider {...(fetchImpl !== undefined ? { fetchImpl } : {})}>
-      <AppRoutes />
+    <AuthProvider {...(resolvedFetch !== undefined ? { fetchImpl: resolvedFetch } : {})}>
+      <AppRoutes autostart={autostart} />
     </AuthProvider>
   );
 }

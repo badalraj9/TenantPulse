@@ -1,4 +1,14 @@
 import {
+  AlertCircle,
+  BarChart3,
+  ChevronDown,
+  Filter,
+  Info,
+  RotateCcw,
+  Rows3,
+  SlidersHorizontal,
+} from 'lucide-react';
+import {
   Fragment,
   useCallback,
   useEffect,
@@ -21,7 +31,6 @@ import {
   toBigIntStrict,
   toUtcIsoInstant,
 } from '../lib/format';
-import { GlassOrb } from './GlassOrb';
 
 type LimitOption = 100 | 250 | 500;
 
@@ -222,32 +231,37 @@ export function UsageView(): ReactElement {
   );
 
   return (
-    <div className="space-y-5">
-      <section aria-label="Usage & Events" className="tp-island rounded-2xl p-5 sm:p-6">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="flex items-start gap-3">
-            <GlassOrb tone="slate" active size="md" className="mt-1" />
+    <div className="space-y-6">
+      <section aria-label="Usage & Events" className="tp-island rounded-2xl p-6 sm:p-7">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5">
+            <span
+              aria-hidden="true"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-slate-900/10 bg-slate-100/90 text-slate-800 shadow-[inset_0_1px_0_rgba(255,255,255,0.95)]"
+            >
+              <SlidersHorizontal className="h-4 w-4" strokeWidth={2} />
+            </span>
             <div>
-              <h1 className="text-base font-semibold tracking-tight text-slate-900">
-                Usage &amp; Events
-              </h1>
-              <p className="mt-0.5 text-xs text-slate-600">
+              <h2 className="text-sm font-bold tracking-tight text-slate-950">
+                Query &amp; Rollup Filters
+              </h2>
+              <p className="text-xs text-slate-600">
                 Filterable raw usage stream and UTC aggregated BIGINT rollup buckets.
               </p>
             </div>
           </div>
-          <span className="rounded-lg border border-slate-900/[0.08] bg-slate-100/80 px-2.5 py-1 font-mono text-[10px] font-medium text-slate-600">
-            GET /admin/usage
+          <span className="font-mono text-[11px] font-medium text-slate-500">
+            /admin/usage/events · /rollups
           </span>
         </div>
 
         <hr className="tp-hairline my-4" />
 
-        <form onSubmit={handleApply} className="grid gap-3 md:grid-cols-12 md:items-end">
-          <div className="space-y-1 md:col-span-3">
+        <form onSubmit={handleApply} className="grid gap-3.5 md:grid-cols-12 md:items-end">
+          <div className="space-y-1.5 md:col-span-3">
             <label
               htmlFor="tp-usage-metric"
-              className="block text-xs font-medium text-slate-700"
+              className="block text-xs font-semibold text-slate-700"
             >
               Metric name
             </label>
@@ -258,14 +272,14 @@ export function UsageView(): ReactElement {
               value={metricName}
               onChange={(event) => setMetricName(event.target.value)}
               placeholder="api.requests"
-              className="tp-recessed w-full rounded-lg px-3 py-1.5 font-mono text-xs text-slate-900 placeholder:text-slate-400 focus:border-slate-900/30 focus:outline-none focus:ring-2 focus:ring-slate-900/10"
+              className="tp-input w-full rounded-xl px-3 py-2 font-mono text-xs text-slate-950 placeholder:text-slate-400"
             />
           </div>
 
-          <div className="space-y-1 md:col-span-3">
+          <div className="space-y-1.5 md:col-span-3">
             <label
               htmlFor="tp-usage-from"
-              className="block text-xs font-medium text-slate-700"
+              className="block text-xs font-semibold text-slate-700"
             >
               From (UTC)
             </label>
@@ -276,14 +290,14 @@ export function UsageView(): ReactElement {
               value={fromInput}
               onChange={(event) => setFromInput(event.target.value)}
               placeholder="2026-12-01T00:00:00Z"
-              className="tp-recessed w-full rounded-lg px-3 py-1.5 font-mono text-xs text-slate-900 placeholder:text-slate-400 focus:border-slate-900/30 focus:outline-none focus:ring-2 focus:ring-slate-900/10"
+              className="tp-input w-full rounded-xl px-3 py-2 font-mono text-xs text-slate-950 placeholder:text-slate-400"
             />
           </div>
 
-          <div className="space-y-1 md:col-span-3">
+          <div className="space-y-1.5 md:col-span-3">
             <label
               htmlFor="tp-usage-to"
-              className="block text-xs font-medium text-slate-700"
+              className="block text-xs font-semibold text-slate-700"
             >
               To (UTC)
             </label>
@@ -294,18 +308,18 @@ export function UsageView(): ReactElement {
               value={toInput}
               onChange={(event) => setToInput(event.target.value)}
               placeholder="2026-12-31T23:59:59Z"
-              className="tp-recessed w-full rounded-lg px-3 py-1.5 font-mono text-xs text-slate-900 placeholder:text-slate-400 focus:border-slate-900/30 focus:outline-none focus:ring-2 focus:ring-slate-900/10"
+              className="tp-input w-full rounded-xl px-3 py-2 font-mono text-xs text-slate-950 placeholder:text-slate-400"
             />
           </div>
 
-          <div className="space-y-1 md:col-span-3">
-            <span className="block text-xs font-medium text-slate-700">
+          <div className="space-y-1.5 md:col-span-3">
+            <span className="block text-xs font-semibold text-slate-700">
               Rollup granularity
             </span>
             <div
               role="group"
               aria-label="Rollup granularity"
-              className="flex items-center gap-1 rounded-lg bg-slate-900/[0.045] p-1"
+              className="tp-droplet-track flex items-center gap-1 rounded-xl p-1"
             >
               <button
                 type="button"
@@ -313,8 +327,8 @@ export function UsageView(): ReactElement {
                 onClick={() => handleGranularityChange('hour')}
                 className={
                   granularity === 'hour'
-                    ? 'tp-nav-pill flex-1 cursor-pointer rounded-md border border-slate-900/10 bg-[#FAFBFD] px-2.5 py-1 text-xs font-semibold text-slate-900 shadow-[inset_0_1px_0_rgba(255,255,255,0.95),0_1px_2px_rgba(15,23,42,0.08)]'
-                    : 'tp-nav-pill flex-1 cursor-pointer rounded-md border border-transparent px-2.5 py-1 text-xs font-medium text-slate-600 hover:text-slate-900'
+                    ? 'tp-nav-pill flex-1 cursor-pointer rounded-lg border border-slate-900/12 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-950 shadow-[inset_0_1px_0_rgba(255,255,255,0.95),0_2px_6px_-2px_rgba(15,23,42,0.16)]'
+                    : 'tp-nav-pill flex-1 cursor-pointer rounded-lg border border-transparent px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:text-slate-900'
                 }
               >
                 Hourly
@@ -325,8 +339,8 @@ export function UsageView(): ReactElement {
                 onClick={() => handleGranularityChange('day')}
                 className={
                   granularity === 'day'
-                    ? 'tp-nav-pill flex-1 cursor-pointer rounded-md border border-slate-900/10 bg-[#FAFBFD] px-2.5 py-1 text-xs font-semibold text-slate-900 shadow-[inset_0_1px_0_rgba(255,255,255,0.95),0_1px_2px_rgba(15,23,42,0.08)]'
-                    : 'tp-nav-pill flex-1 cursor-pointer rounded-md border border-transparent px-2.5 py-1 text-xs font-medium text-slate-600 hover:text-slate-900'
+                    ? 'tp-nav-pill flex-1 cursor-pointer rounded-lg border border-slate-900/12 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-950 shadow-[inset_0_1px_0_rgba(255,255,255,0.95),0_2px_6px_-2px_rgba(15,23,42,0.16)]'
+                    : 'tp-nav-pill flex-1 cursor-pointer rounded-lg border border-transparent px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:text-slate-900'
                 }
               >
                 Daily
@@ -334,10 +348,10 @@ export function UsageView(): ReactElement {
             </div>
           </div>
 
-          <div className="space-y-1 md:col-span-2">
+          <div className="space-y-1.5 md:col-span-2">
             <label
               htmlFor="tp-usage-limit"
-              className="block text-xs font-medium text-slate-700"
+              className="block text-xs font-semibold text-slate-700"
             >
               Row limit
             </label>
@@ -346,7 +360,7 @@ export function UsageView(): ReactElement {
               name="limit"
               value={String(limit)}
               onChange={(event) => setLimit(parseLimitOption(event.target.value))}
-              className="tp-recessed w-full rounded-lg px-3 py-1.5 font-mono text-xs text-slate-900 focus:border-slate-900/30 focus:outline-none focus:ring-2 focus:ring-slate-900/10"
+              className="tp-input w-full rounded-xl px-3 py-2 font-mono text-xs text-slate-950"
             >
               {LIMIT_OPTIONS.map((option) => (
                 <option key={option} value={String(option)}>
@@ -356,26 +370,28 @@ export function UsageView(): ReactElement {
             </select>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 md:col-span-10 md:justify-end">
+          <div className="flex flex-wrap items-center gap-2.5 md:col-span-10 md:justify-end">
             <button
               type="submit"
               disabled={loading}
-              className="tp-nav-pill cursor-pointer rounded-xl border border-slate-900 bg-slate-900 px-3.5 py-1.5 text-xs font-semibold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_2px_4px_rgba(15,23,42,0.16)] hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60"
+              className="tp-nav-pill inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-950 bg-slate-950 px-4 py-2 text-xs font-semibold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.2),0_4px_12px_-4px_rgba(15,23,42,0.4)] hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60"
             >
-              {loading ? 'Applying...' : 'Apply'}
+              <Filter aria-hidden="true" className="h-3.5 w-3.5" strokeWidth={2} />
+              <span>{loading ? 'Applying...' : 'Apply'}</span>
             </button>
             <button
               type="button"
               onClick={handleReset}
-              className="tp-nav-pill cursor-pointer rounded-xl border border-slate-900/10 bg-[#FAFBFD] px-3.5 py-1.5 text-xs font-semibold text-slate-700 shadow-[inset_0_1px_0_rgba(255,255,255,0.95),0_1px_2px_rgba(15,23,42,0.06)] hover:border-slate-900/20 hover:text-slate-950"
+              className="tp-nav-pill inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-900/12 bg-white px-4 py-2 text-xs font-semibold text-slate-700 shadow-[inset_0_1px_0_rgba(255,255,255,0.95),0_2px_6px_-2px_rgba(15,23,42,0.12)] hover:border-slate-900/24 hover:text-slate-950"
             >
-              Reset
+              <RotateCcw aria-hidden="true" className="h-3.5 w-3.5 text-slate-500" strokeWidth={2} />
+              <span>Reset</span>
             </button>
           </div>
         </form>
 
-        <div className="tp-recessed mt-4 flex items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-[11px] text-slate-700">
-          <GlassOrb tone="slate" active size="sm" />
+        <div className="tp-recessed mt-5 flex items-center gap-2.5 rounded-xl px-4 py-3 text-[11px] text-slate-700">
+          <Info aria-hidden="true" className="h-4 w-4 shrink-0 text-slate-500" strokeWidth={2} />
           <span>
             Deduplication ratio: Not exposed by v0.1.0 API (duplicate drops are returned per
             POST /v1/events batch as {'{ accepted, duplicates }'})
@@ -385,14 +401,21 @@ export function UsageView(): ReactElement {
         {errorState !== null && (
           <div
             role="alert"
-            className="mt-4 rounded-xl border border-rose-900/15 bg-rose-50/85 px-3.5 py-2.5 text-xs text-rose-950"
+            className="mt-4 rounded-xl border border-rose-900/15 bg-rose-50/90 px-4 py-3 text-xs text-rose-950"
           >
             <div className="flex items-start gap-2.5">
-              <GlassOrb tone="rose" active size="sm" className="mt-0.5" />
+              <AlertCircle
+                aria-hidden="true"
+                className="mt-0.5 h-4 w-4 shrink-0 text-rose-600"
+                strokeWidth={2}
+              />
               <div className="min-w-0 flex-1 space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="rounded border border-rose-900/15 bg-white/85 px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wide text-rose-800">
+                  <span className="font-mono text-[11px] font-semibold text-rose-800">
                     {errorState.code}
+                  </span>
+                  <span aria-hidden="true" className="text-rose-300">
+                    ·
                   </span>
                   <span className="font-medium text-rose-900">{errorState.message}</span>
                 </div>
@@ -409,12 +432,15 @@ export function UsageView(): ReactElement {
 
       <section
         aria-label="Aggregated Rollup Summary"
-        className="tp-island rounded-2xl p-5 sm:p-6"
+        className="tp-island rounded-2xl p-6 sm:p-7"
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-600">
-            Aggregated Rollup Summary ({granularity === 'hour' ? 'Hourly' : 'Daily'})
-          </h2>
+          <div className="flex items-center gap-2">
+            <BarChart3 aria-hidden="true" className="h-4 w-4 text-slate-500" strokeWidth={2} />
+            <h2 className="text-sm font-bold tracking-tight text-slate-900">
+              Aggregated Rollup Summary ({granularity === 'hour' ? 'Hourly' : 'Daily'})
+            </h2>
+          </div>
           <span className="tabular-nums font-mono text-xs font-semibold text-slate-800">
             Visible total: {formatInteger(totalRollupUnits)}
           </span>
@@ -430,22 +456,25 @@ export function UsageView(): ReactElement {
           <div className="overflow-x-auto">
             <table className="w-full border-collapse text-left text-xs">
               <thead>
-                <tr className="border-b border-slate-900/[0.08] text-[11px] font-semibold text-slate-500">
-                  <th className="py-2 pr-4">Metric</th>
-                  <th className="py-2 pr-4">Bucket (UTC)</th>
-                  <th className="py-2 text-right">Total quantity</th>
+                <tr className="border-b border-slate-900/[0.09] text-[11px] font-semibold text-slate-500">
+                  <th className="py-2.5 pr-4">Metric</th>
+                  <th className="py-2.5 pr-4">Bucket (UTC)</th>
+                  <th className="py-2.5 text-right">Total quantity</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-900/[0.06]">
                 {rollups.map((row) => (
-                  <tr key={`${row.metric_name}:${row.bucket}`}>
-                    <td className="py-2.5 pr-4 font-mono font-medium text-slate-900">
+                  <tr
+                    key={`${row.metric_name}:${row.bucket}`}
+                    className="transition-colors hover:bg-slate-900/[0.025]"
+                  >
+                    <td className="py-3 pr-4 font-mono font-semibold text-slate-950">
                       {row.metric_name}
                     </td>
-                    <td className="tabular-nums py-2.5 pr-4 font-mono text-slate-700">
+                    <td className="tabular-nums py-3 pr-4 font-mono text-slate-700">
                       {row.bucket}
                     </td>
-                    <td className="tabular-nums py-2.5 text-right font-mono font-semibold text-slate-950">
+                    <td className="tabular-nums py-3 text-right font-mono font-bold text-slate-950">
                       {formatInteger(row.total_quantity)}
                     </td>
                   </tr>
@@ -456,12 +485,13 @@ export function UsageView(): ReactElement {
         )}
       </section>
 
-      <section aria-label="Raw Event Feed" className="tp-island rounded-2xl p-5 sm:p-6">
+      <section aria-label="Raw Event Feed" className="tp-island rounded-2xl p-6 sm:p-7">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-600">
-            Raw Event Feed
-          </h2>
-          <span className="tabular-nums font-mono text-[11px] text-slate-600">
+          <div className="flex items-center gap-2">
+            <Rows3 aria-hidden="true" className="h-4 w-4 text-slate-500" strokeWidth={2} />
+            <h2 className="text-sm font-bold tracking-tight text-slate-900">Raw Event Feed</h2>
+          </div>
+          <span className="tabular-nums font-mono text-xs text-slate-600">
             {formatInteger(events.length)} events shown
           </span>
         </div>
@@ -476,11 +506,11 @@ export function UsageView(): ReactElement {
           <div className="overflow-x-auto">
             <table className="w-full border-collapse text-left text-xs">
               <thead>
-                <tr className="border-b border-slate-900/[0.08] text-[11px] font-semibold text-slate-500">
-                  <th className="py-2 pr-4">Occurred (UTC)</th>
-                  <th className="py-2 pr-4">Metric</th>
-                  <th className="py-2 pr-4 text-right">Quantity</th>
-                  <th className="py-2 text-right">Inspection</th>
+                <tr className="border-b border-slate-900/[0.09] text-[11px] font-semibold text-slate-500">
+                  <th className="py-2.5 pr-4">Occurred (UTC)</th>
+                  <th className="py-2.5 pr-4">Metric</th>
+                  <th className="py-2.5 pr-4 text-right">Quantity</th>
+                  <th className="py-2.5 text-right">Inspection</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-900/[0.06]">
@@ -492,16 +522,16 @@ export function UsageView(): ReactElement {
                         onClick={() => toggleEventDetails(item.id)}
                         className="cursor-pointer transition-colors hover:bg-slate-900/[0.025]"
                       >
-                        <td className="tabular-nums py-2.5 pr-4 font-mono text-slate-700">
+                        <td className="tabular-nums py-3 pr-4 font-mono text-slate-700">
                           {item.occurred_at}
                         </td>
-                        <td className="py-2.5 pr-4 font-mono font-medium text-slate-900">
+                        <td className="py-3 pr-4 font-mono font-semibold text-slate-950">
                           {item.metric_name}
                         </td>
-                        <td className="tabular-nums py-2.5 pr-4 text-right font-mono font-semibold text-slate-950">
+                        <td className="tabular-nums py-3 pr-4 text-right font-mono font-bold text-slate-950">
                           {formatInteger(item.quantity)}
                         </td>
-                        <td className="py-2.5 text-right">
+                        <td className="py-3 text-right">
                           <button
                             type="button"
                             aria-expanded={isExpanded}
@@ -509,33 +539,40 @@ export function UsageView(): ReactElement {
                               event.stopPropagation();
                               toggleEventDetails(item.id);
                             }}
-                            className="tp-nav-pill cursor-pointer rounded-md border border-slate-900/10 bg-white/80 px-2 py-0.5 text-[11px] font-medium text-slate-700 hover:border-slate-900/20 hover:text-slate-950"
+                            className="tp-nav-pill inline-flex cursor-pointer items-center gap-1 rounded-lg border border-slate-900/12 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 shadow-[0_1px_2px_rgba(15,23,42,0.05)] hover:border-slate-900/24 hover:text-slate-950"
                           >
-                            {isExpanded ? 'Hide' : 'Details'}
+                            <span>{isExpanded ? 'Hide' : 'Details'}</span>
+                            <ChevronDown
+                              aria-hidden="true"
+                              className={`h-3 w-3 text-slate-400 transition-transform duration-200 ${
+                                isExpanded ? 'rotate-180' : ''
+                              }`}
+                              strokeWidth={2.2}
+                            />
                           </button>
                         </td>
                       </tr>
                       {isExpanded && (
                         <tr>
-                          <td colSpan={4} className="pb-3 pt-1">
-                            <div className="tp-drawer tp-recessed space-y-2 rounded-xl p-3.5 text-[11px]">
+                          <td colSpan={4} className="pb-3.5 pt-1">
+                            <div className="tp-drawer tp-recessed space-y-2.5 rounded-xl p-4 text-[11px]">
                               <div className="grid gap-2 sm:grid-cols-2">
                                 <div>
                                   <span className="font-semibold text-slate-500">Event ID:</span>{' '}
-                                  <span className="font-mono text-slate-900">{item.id}</span>
+                                  <span className="font-mono text-slate-950">{item.id}</span>
                                 </div>
                                 <div>
                                   <span className="font-semibold text-slate-500">
                                     Ingested (created_at UTC):
                                   </span>{' '}
-                                  <span className="tabular-nums font-mono text-slate-900">
+                                  <span className="tabular-nums font-mono text-slate-950">
                                     {item.created_at}
                                   </span>
                                 </div>
                               </div>
                               <div>
                                 <p className="font-semibold text-slate-500">Metadata JSON</p>
-                                <pre className="mt-1 overflow-x-auto rounded-lg border border-slate-900/[0.08] bg-[#FAFBFD] p-2.5 font-mono text-[11px] text-slate-800">
+                                <pre className="mt-1.5 overflow-x-auto rounded-lg border border-slate-900/[0.09] bg-[#FAFBFD] p-3 font-mono text-[11px] text-slate-800">
                                   {formatPrettyJson(item.metadata)}
                                 </pre>
                               </div>

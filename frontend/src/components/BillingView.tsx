@@ -1,4 +1,18 @@
 import {
+  AlertCircle,
+  BookOpen,
+  CheckCircle2,
+  ChevronDown,
+  CreditCard,
+  FileDown,
+  FileJson,
+  FilePlus2,
+  Plus,
+  ReceiptText,
+  RefreshCw,
+  Scale,
+} from 'lucide-react';
+import {
   Fragment,
   useCallback,
   useEffect,
@@ -123,14 +137,21 @@ function InlineErrorBanner({ error }: { error: UiErrorState }): ReactElement {
   return (
     <div
       role="alert"
-      className="rounded-xl border border-rose-900/15 bg-rose-50/85 px-3.5 py-2.5 text-xs text-rose-950"
+      className="rounded-xl border border-rose-900/15 bg-rose-50/90 px-4 py-3 text-xs text-rose-950"
     >
       <div className="flex items-start gap-2.5">
-        <GlassOrb tone="rose" active size="sm" className="mt-0.5" />
+        <AlertCircle
+          aria-hidden="true"
+          className="mt-0.5 h-4 w-4 shrink-0 text-rose-600"
+          strokeWidth={2}
+        />
         <div className="min-w-0 flex-1 space-y-1">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="rounded border border-rose-900/15 bg-white/85 px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wide text-rose-800">
+            <span className="font-mono text-[11px] font-semibold text-rose-800">
               {error.code}
+            </span>
+            <span aria-hidden="true" className="text-rose-300">
+              ·
             </span>
             <span className="font-medium text-rose-900">{error.message}</span>
           </div>
@@ -345,18 +366,22 @@ export function BillingView({ claims }: BillingViewProps): ReactElement {
   }, [ledgerEntries, createdAccounts]);
 
   return (
-    <div className="space-y-5">
-      <section aria-label="Billing & Ledger" className="tp-island rounded-2xl p-5 sm:p-6">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="flex items-start gap-3">
-            <GlassOrb tone="amber" active size="md" className="mt-1" />
+    <div className="space-y-6">
+      <section aria-label="Billing & Ledger" className="tp-island rounded-2xl p-6 sm:p-7">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <span
+              aria-hidden="true"
+              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-900/10 bg-slate-100/90 text-slate-800 shadow-[inset_0_1px_0_rgba(255,255,255,0.95)]"
+            >
+              <CreditCard className="h-4 w-4" strokeWidth={2} />
+            </span>
             <div>
-              <h1 className="text-base font-semibold tracking-tight text-slate-900">
-                Billing &amp; Ledger
-              </h1>
-              <p className="mt-0.5 text-xs text-slate-600">
-                Active plan snapshot, period invoicing, custom accounts, and immutable double-entry
-                ledger.
+              <h2 className="text-sm font-bold tracking-tight text-slate-950">
+                Active Plan &amp; Period Controls
+              </h2>
+              <p className="text-xs text-slate-600">
+                Active plan snapshot, period invoicing, and custom account registration.
               </p>
             </div>
           </div>
@@ -365,26 +390,34 @@ export function BillingView({ claims }: BillingViewProps): ReactElement {
             type="button"
             disabled={loading}
             onClick={() => void loadBillingData()}
-            className="tp-nav-pill cursor-pointer rounded-xl border border-slate-900/10 bg-[#FAFBFD] px-3.5 py-1.5 text-xs font-semibold text-slate-700 shadow-[inset_0_1px_0_rgba(255,255,255,0.95),0_1px_2px_rgba(15,23,42,0.06)] hover:border-slate-900/20 hover:text-slate-950 disabled:cursor-not-allowed disabled:opacity-60"
+            className="tp-nav-pill inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-900/12 bg-white px-4 py-2 text-xs font-semibold text-slate-700 shadow-[inset_0_1px_0_rgba(255,255,255,0.95),0_2px_6px_-2px_rgba(15,23,42,0.12)] hover:border-slate-900/24 hover:text-slate-950 disabled:cursor-not-allowed disabled:opacity-60"
           >
-            {loading ? 'Refreshing...' : 'Refresh'}
+            <RefreshCw
+              aria-hidden="true"
+              className={`h-3.5 w-3.5 text-slate-500 ${loading ? 'animate-spin' : ''}`}
+              strokeWidth={2}
+            />
+            <span>{loading ? 'Refreshing...' : 'Refresh'}</span>
           </button>
         </div>
 
         <hr className="tp-hairline my-4" />
 
-        <div className="tp-recessed rounded-xl p-4">
+        <div className="tp-recessed rounded-xl p-4 sm:p-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <p className="text-[11px] font-medium text-slate-600">
+              <p className="text-xs font-semibold text-slate-600">
                 Active Pricing Plan Snapshot
               </p>
               {latestInvoice !== undefined ? (
-                <div className="mt-1.5 flex flex-wrap items-center gap-2">
-                  <span className="rounded-md border border-slate-900/10 bg-[#FAFBFD] px-2 py-0.5 font-mono text-xs font-semibold text-slate-950">
+                <div className="mt-1.5 flex flex-wrap items-center gap-2.5 text-xs">
+                  <span className="font-mono text-sm font-bold text-slate-950">
                     {latestInvoice.snapshot.model}
                   </span>
-                  <span className="text-xs text-slate-600">
+                  <span aria-hidden="true" className="text-slate-300">
+                    ·
+                  </span>
+                  <span className="text-slate-600">
                     Latest snapshot: {latestInvoice.snapshot.period} (
                     {latestInvoice.snapshot.currency_code})
                   </span>
@@ -407,15 +440,24 @@ export function BillingView({ claims }: BillingViewProps): ReactElement {
                 type="button"
                 aria-expanded={pricingConfigOpen}
                 onClick={() => setPricingConfigOpen((prev) => !prev)}
-                className="tp-nav-pill cursor-pointer rounded-lg border border-slate-900/10 bg-[#FAFBFD] px-3 py-1.5 text-[11px] font-semibold text-slate-700 hover:border-slate-900/20 hover:text-slate-950"
+                className="tp-nav-pill inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-900/12 bg-white px-3 py-1.5 text-[11px] font-semibold text-slate-700 shadow-[0_1px_2px_rgba(15,23,42,0.05)] hover:border-slate-900/24 hover:text-slate-950"
               >
-                {pricingConfigOpen ? 'Hide pricing_config' : 'Inspect pricing_config'}
+                <span>
+                  {pricingConfigOpen ? 'Hide pricing_config' : 'Inspect pricing_config'}
+                </span>
+                <ChevronDown
+                  aria-hidden="true"
+                  className={`h-3.5 w-3.5 text-slate-400 transition-transform duration-200 ${
+                    pricingConfigOpen ? 'rotate-180' : ''
+                  }`}
+                  strokeWidth={2}
+                />
               </button>
             )}
           </div>
 
           {latestInvoice !== undefined && pricingConfigOpen && (
-            <pre className="tp-drawer mt-3 overflow-x-auto rounded-lg border border-slate-900/[0.08] bg-[#FAFBFD] p-3 font-mono text-[11px] text-slate-800">
+            <pre className="tp-drawer mt-3.5 overflow-x-auto rounded-lg border border-slate-900/[0.09] bg-[#FAFBFD] p-3.5 font-mono text-[11px] text-slate-800">
               {formatPrettyJson(JSON.stringify(latestInvoice.snapshot.pricing_config))}
             </pre>
           )}
@@ -425,12 +467,12 @@ export function BillingView({ claims }: BillingViewProps): ReactElement {
           <div className="mt-4 space-y-4">
             <form
               onSubmit={(event) => void handleGenerateInvoice(event)}
-              className="tp-recessed flex flex-wrap items-end gap-3 rounded-xl p-4"
+              className="tp-recessed flex flex-wrap items-end gap-3 rounded-xl p-4 sm:p-5"
             >
-              <div className="min-w-[220px] flex-1 space-y-1">
+              <div className="min-w-[220px] flex-1 space-y-1.5">
                 <label
                   htmlFor="tp-billing-period"
-                  className="block text-xs font-medium text-slate-700"
+                  className="block text-xs font-semibold text-slate-700"
                 >
                   Billing period (UTC)
                 </label>
@@ -441,25 +483,27 @@ export function BillingView({ claims }: BillingViewProps): ReactElement {
                   value={periodInput}
                   onChange={(event) => setPeriodInput(event.target.value)}
                   placeholder="YYYY-MM (default current UTC)"
-                  className="w-full rounded-lg border border-slate-900/10 bg-[#FAFBFD] px-3 py-1.5 font-mono text-xs text-slate-900 placeholder:text-slate-400 focus:border-slate-900/30 focus:outline-none focus:ring-2 focus:ring-slate-900/10"
+                  className="tp-input w-full rounded-xl px-3.5 py-2 font-mono text-xs text-slate-950 placeholder:text-slate-400"
                 />
               </div>
 
               <button
                 type="submit"
                 disabled={generatingInvoice}
-                className="tp-nav-pill cursor-pointer rounded-xl border border-slate-900 bg-slate-900 px-3.5 py-1.5 text-xs font-semibold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_2px_4px_rgba(15,23,42,0.16)] hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60"
+                className="tp-nav-pill inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-950 bg-slate-950 px-4 py-2 text-xs font-semibold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.2),0_4px_12px_-4px_rgba(15,23,42,0.4)] hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60"
               >
-                {generatingInvoice ? 'Generating...' : 'Generate invoice'}
+                <FilePlus2 aria-hidden="true" className="h-3.5 w-3.5" strokeWidth={2} />
+                <span>{generatingInvoice ? 'Generating...' : 'Generate invoice'}</span>
               </button>
 
               <button
                 type="button"
                 aria-expanded={createAccountOpen}
                 onClick={() => setCreateAccountOpen((prev) => !prev)}
-                className="tp-nav-pill cursor-pointer rounded-xl border border-slate-900/10 bg-[#FAFBFD] px-3.5 py-1.5 text-xs font-semibold text-slate-700 hover:border-slate-900/20 hover:text-slate-950"
+                className="tp-nav-pill inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-900/12 bg-white px-4 py-2 text-xs font-semibold text-slate-700 shadow-[inset_0_1px_0_rgba(255,255,255,0.95),0_2px_6px_-2px_rgba(15,23,42,0.12)] hover:border-slate-900/24 hover:text-slate-950"
               >
-                Create Account
+                <Plus aria-hidden="true" className="h-3.5 w-3.5 text-slate-500" strokeWidth={2.2} />
+                <span>Create Account</span>
               </button>
             </form>
 
@@ -467,10 +511,14 @@ export function BillingView({ claims }: BillingViewProps): ReactElement {
               <div
                 role="status"
                 aria-label="Invoice generated"
-                className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-900/15 bg-emerald-50/80 px-4 py-3 text-xs text-emerald-950"
+                className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-900/15 bg-emerald-50/90 px-4 py-3 text-xs text-emerald-950"
               >
-                <div className="flex items-center gap-2.5">
-                  <GlassOrb tone="emerald" active size="sm" />
+                <div className="flex flex-wrap items-center gap-2">
+                  <CheckCircle2
+                    aria-hidden="true"
+                    className="h-4 w-4 shrink-0 text-emerald-700"
+                    strokeWidth={2}
+                  />
                   <span className="font-semibold">Invoice generated</span>
                   <span className="font-mono text-[11px] text-emerald-900">
                     {generatedInvoice.id}
@@ -494,22 +542,22 @@ export function BillingView({ claims }: BillingViewProps): ReactElement {
               <form
                 aria-label="Create custom ledger account"
                 onSubmit={(event) => void handleCreateAccount(event)}
-                className="tp-drawer tp-recessed space-y-3 rounded-xl p-4"
+                className="tp-drawer tp-recessed space-y-3.5 rounded-xl p-5"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <p className="text-xs font-semibold text-slate-900">
+                  <p className="text-xs font-bold text-slate-950">
                     Create Custom Ledger Account
                   </p>
-                  <span className="font-mono text-[10px] text-slate-500">
+                  <span className="font-mono text-[11px] text-slate-500">
                     POST /admin/billing/accounts
                   </span>
                 </div>
 
-                <div className="grid gap-3 sm:grid-cols-3">
-                  <div className="space-y-1">
+                <div className="grid gap-3.5 sm:grid-cols-3">
+                  <div className="space-y-1.5">
                     <label
                       htmlFor="tp-account-code"
-                      className="block text-xs font-medium text-slate-700"
+                      className="block text-xs font-semibold text-slate-700"
                     >
                       Account code
                     </label>
@@ -521,14 +569,14 @@ export function BillingView({ claims }: BillingViewProps): ReactElement {
                       value={accountCode}
                       onChange={(event) => setAccountCode(event.target.value)}
                       placeholder="TAX_LIABILITY"
-                      className="w-full rounded-lg border border-slate-900/10 bg-[#FAFBFD] px-3 py-1.5 font-mono text-xs text-slate-900 placeholder:text-slate-400 focus:border-slate-900/30 focus:outline-none focus:ring-2 focus:ring-slate-900/10"
+                      className="tp-input w-full rounded-xl px-3 py-2 font-mono text-xs text-slate-950 placeholder:text-slate-400"
                     />
                   </div>
 
-                  <div className="space-y-1">
+                  <div className="space-y-1.5">
                     <label
                       htmlFor="tp-account-name"
-                      className="block text-xs font-medium text-slate-700"
+                      className="block text-xs font-semibold text-slate-700"
                     >
                       Account name
                     </label>
@@ -540,14 +588,14 @@ export function BillingView({ claims }: BillingViewProps): ReactElement {
                       value={accountName}
                       onChange={(event) => setAccountName(event.target.value)}
                       placeholder="Sales Tax Payable"
-                      className="w-full rounded-lg border border-slate-900/10 bg-[#FAFBFD] px-3 py-1.5 text-xs text-slate-900 placeholder:text-slate-400 focus:border-slate-900/30 focus:outline-none focus:ring-2 focus:ring-slate-900/10"
+                      className="tp-input w-full rounded-xl px-3 py-2 text-xs text-slate-950 placeholder:text-slate-400"
                     />
                   </div>
 
-                  <div className="space-y-1">
+                  <div className="space-y-1.5">
                     <label
                       htmlFor="tp-account-type"
-                      className="block text-xs font-medium text-slate-700"
+                      className="block text-xs font-semibold text-slate-700"
                     >
                       Account type
                     </label>
@@ -556,7 +604,7 @@ export function BillingView({ claims }: BillingViewProps): ReactElement {
                       name="account_type"
                       value={accountType}
                       onChange={(event) => setAccountType(event.target.value as AccountType)}
-                      className="w-full rounded-lg border border-slate-900/10 bg-[#FAFBFD] px-3 py-1.5 font-mono text-xs text-slate-900 focus:border-slate-900/30 focus:outline-none focus:ring-2 focus:ring-slate-900/10"
+                      className="tp-input w-full rounded-xl px-3 py-2 font-mono text-xs text-slate-950"
                     >
                       {ACCOUNT_TYPE_OPTIONS.map((option) => (
                         <option key={option} value={option}>
@@ -571,18 +619,23 @@ export function BillingView({ claims }: BillingViewProps): ReactElement {
                   <button
                     type="submit"
                     disabled={creatingAccount}
-                    className="tp-nav-pill cursor-pointer rounded-xl border border-slate-900 bg-slate-900 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60"
+                    className="tp-nav-pill inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-950 bg-slate-950 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60"
                   >
-                    {creatingAccount ? 'Creating...' : 'Create account'}
+                    <Plus aria-hidden="true" className="h-3.5 w-3.5" strokeWidth={2.2} />
+                    <span>{creatingAccount ? 'Creating...' : 'Create account'}</span>
                   </button>
                 </div>
 
                 {createdAccountBanner !== null && (
                   <div
                     role="status"
-                    className="flex items-center gap-2 rounded-lg border border-emerald-900/15 bg-emerald-50/80 px-3 py-2 text-xs text-emerald-950"
+                    className="flex items-center gap-2 rounded-xl border border-emerald-900/15 bg-emerald-50/90 px-3.5 py-2.5 text-xs text-emerald-950"
                   >
-                    <GlassOrb tone="emerald" active size="sm" />
+                    <CheckCircle2
+                      aria-hidden="true"
+                      className="h-4 w-4 shrink-0 text-emerald-700"
+                      strokeWidth={2}
+                    />
                     <span>
                       Created account{' '}
                       <span className="font-mono font-semibold">
@@ -600,12 +653,15 @@ export function BillingView({ claims }: BillingViewProps): ReactElement {
         </RbacGate>
       </section>
 
-      <section aria-label="Invoices" className="tp-island rounded-2xl p-5 sm:p-6">
+      <section aria-label="Invoices" className="tp-island rounded-2xl p-6 sm:p-7">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-600">
-            Invoices &amp; Statements
-          </h2>
-          <span className="font-mono text-[10px] text-slate-500">
+          <div className="flex items-center gap-2">
+            <ReceiptText aria-hidden="true" className="h-4 w-4 text-slate-500" strokeWidth={2} />
+            <h2 className="text-sm font-bold tracking-tight text-slate-900">
+              Invoices &amp; Statements
+            </h2>
+          </div>
+          <span className="font-mono text-[11px] text-slate-500">
             GET /admin/billing/invoices
           </span>
         </div>
@@ -634,62 +690,77 @@ export function BillingView({ claims }: BillingViewProps): ReactElement {
           <div className="overflow-x-auto">
             <table className="w-full border-collapse text-left text-xs">
               <thead>
-                <tr className="border-b border-slate-900/[0.08] text-[11px] font-semibold text-slate-500">
-                  <th className="py-2 pr-4">Period</th>
-                  <th className="py-2 pr-4">Model</th>
-                  <th className="py-2 pr-4 text-right">Usage</th>
-                  <th className="py-2 pr-4 text-right">Base</th>
-                  <th className="py-2 pr-4 text-right">Usage Fee</th>
-                  <th className="py-2 pr-4 text-right">Total</th>
-                  <th className="py-2 text-right">Downloads</th>
+                <tr className="border-b border-slate-900/[0.09] text-[11px] font-semibold text-slate-500">
+                  <th className="py-2.5 pr-4">Period</th>
+                  <th className="py-2.5 pr-4">Model</th>
+                  <th className="py-2.5 pr-4 text-right">Usage</th>
+                  <th className="py-2.5 pr-4 text-right">Base</th>
+                  <th className="py-2.5 pr-4 text-right">Usage Fee</th>
+                  <th className="py-2.5 pr-4 text-right">Total</th>
+                  <th className="py-2.5 text-right">Downloads</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-900/[0.06]">
                 {invoices.map((invoice) => (
-                  <tr key={invoice.id}>
-                    <td className="tabular-nums py-2.5 pr-4 font-mono font-medium text-slate-900">
+                  <tr
+                    key={invoice.id}
+                    className="transition-colors hover:bg-slate-900/[0.025]"
+                  >
+                    <td className="tabular-nums py-3 pr-4 font-mono font-semibold text-slate-950">
                       {invoice.snapshot.period}
                     </td>
-                    <td className="py-2.5 pr-4 font-mono text-slate-700">
+                    <td className="py-3 pr-4 font-mono text-slate-700">
                       {invoice.snapshot.model}
                     </td>
-                    <td className="tabular-nums py-2.5 pr-4 text-right font-mono text-slate-800">
+                    <td className="tabular-nums py-3 pr-4 text-right font-mono text-slate-800">
                       {formatInteger(invoice.snapshot.usage_quantity)}
                     </td>
-                    <td className="tabular-nums py-2.5 pr-4 text-right font-mono text-slate-800">
+                    <td className="tabular-nums py-3 pr-4 text-right font-mono text-slate-800">
                       {formatMinorCurrency(
                         invoice.snapshot.base_minor,
                         invoice.snapshot.currency_code,
                       )}
                     </td>
-                    <td className="tabular-nums py-2.5 pr-4 text-right font-mono text-slate-800">
+                    <td className="tabular-nums py-3 pr-4 text-right font-mono text-slate-800">
                       {formatMinorCurrency(
                         invoice.snapshot.usage_minor,
                         invoice.snapshot.currency_code,
                       )}
                     </td>
-                    <td className="tabular-nums py-2.5 pr-4 text-right font-mono font-semibold text-slate-950">
+                    <td className="tabular-nums py-3 pr-4 text-right font-mono font-bold text-slate-950">
                       {formatMinorCurrency(
                         invoice.totalMinor,
                         invoice.snapshot.currency_code,
                       )}
                     </td>
-                    <td className="py-2.5 text-right">
+                    <td className="py-3 text-right">
                       <div className="inline-flex flex-wrap justify-end gap-1.5">
                         <button
                           type="button"
                           onClick={() => handleDownloadJson(invoice)}
-                          className="tp-nav-pill cursor-pointer rounded-md border border-slate-900/10 bg-white/80 px-2.5 py-1 text-[11px] font-medium text-slate-700 hover:border-slate-900/20 hover:text-slate-950"
+                          className="tp-nav-pill inline-flex cursor-pointer items-center gap-1 rounded-lg border border-slate-900/12 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 shadow-[0_1px_2px_rgba(15,23,42,0.05)] hover:border-slate-900/24 hover:text-slate-950"
                         >
-                          Download JSON
+                          <FileJson
+                            aria-hidden="true"
+                            className="h-3.5 w-3.5 text-slate-500"
+                            strokeWidth={2}
+                          />
+                          <span>Download JSON</span>
                         </button>
                         <button
                           type="button"
                           disabled={downloadingPdfId === invoice.id}
                           onClick={() => void handleDownloadPdf(invoice)}
-                          className="tp-nav-pill cursor-pointer rounded-md border border-slate-900/10 bg-white/80 px-2.5 py-1 text-[11px] font-medium text-slate-700 hover:border-slate-900/20 hover:text-slate-950 disabled:cursor-not-allowed disabled:opacity-60"
+                          className="tp-nav-pill inline-flex cursor-pointer items-center gap-1 rounded-lg border border-slate-900/12 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 shadow-[0_1px_2px_rgba(15,23,42,0.05)] hover:border-slate-900/24 hover:text-slate-950 disabled:cursor-not-allowed disabled:opacity-60"
                         >
-                          {downloadingPdfId === invoice.id ? 'Downloading...' : 'Download PDF'}
+                          <FileDown
+                            aria-hidden="true"
+                            className="h-3.5 w-3.5 text-slate-500"
+                            strokeWidth={2}
+                          />
+                          <span>
+                            {downloadingPdfId === invoice.id ? 'Downloading...' : 'Download PDF'}
+                          </span>
                         </button>
                       </div>
                     </td>
@@ -703,7 +774,7 @@ export function BillingView({ claims }: BillingViewProps): ReactElement {
 
       <section
         aria-label="Immutable Double-Entry Journal"
-        className="tp-island rounded-2xl p-5 sm:p-6"
+        className="tp-island rounded-2xl p-6 sm:p-7"
       >
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
@@ -720,14 +791,15 @@ export function BillingView({ claims }: BillingViewProps): ReactElement {
               active={ledgerSummary !== null && !ledgerSummary.empty}
               size="sm"
             />
-            <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-600">
+            <Scale aria-hidden="true" className="h-4 w-4 text-slate-500" strokeWidth={2} />
+            <h2 className="text-sm font-bold tracking-tight text-slate-900">
               Immutable Double-Entry Journal
             </h2>
           </div>
 
           {ledgerSummary !== null && (
             <div className="flex flex-wrap items-center gap-3 text-xs">
-              <span className="tabular-nums font-semibold text-slate-900">
+              <span className="tabular-nums font-bold text-slate-950">
                 {ledgerSummary.empty
                   ? 'No entries yet'
                   : ledgerSummary.balanced
@@ -743,24 +815,34 @@ export function BillingView({ claims }: BillingViewProps): ReactElement {
         </div>
 
         {knownAccounts.length > 0 && (
-          <div className="mt-3">
+          <div className="mt-3.5">
             <button
               type="button"
               aria-expanded={accountSummaryOpen}
               onClick={() => setAccountSummaryOpen((prev) => !prev)}
-              className="tp-nav-pill cursor-pointer rounded-lg border border-slate-900/10 bg-white/80 px-2.5 py-1 text-[11px] font-medium text-slate-700 hover:border-slate-900/20 hover:text-slate-950"
+              className="tp-nav-pill inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-900/12 bg-white px-3 py-1.5 text-[11px] font-semibold text-slate-700 shadow-[0_1px_2px_rgba(15,23,42,0.05)] hover:border-slate-900/24 hover:text-slate-950"
             >
-              {accountSummaryOpen
-                ? 'Hide account codes'
-                : `Account codes (${formatInteger(knownAccounts.length)})`}
+              <BookOpen aria-hidden="true" className="h-3.5 w-3.5 text-slate-500" strokeWidth={2} />
+              <span>
+                {accountSummaryOpen
+                  ? 'Hide account codes'
+                  : `Account codes (${formatInteger(knownAccounts.length)})`}
+              </span>
+              <ChevronDown
+                aria-hidden="true"
+                className={`h-3.5 w-3.5 text-slate-400 transition-transform duration-200 ${
+                  accountSummaryOpen ? 'rotate-180' : ''
+                }`}
+                strokeWidth={2}
+              />
             </button>
 
             {accountSummaryOpen && (
-              <ul className="tp-recessed mt-2 flex flex-wrap gap-2 rounded-xl p-3">
+              <ul className="tp-recessed mt-2.5 flex flex-wrap gap-2 rounded-xl p-3.5">
                 {knownAccounts.map((acc) => (
                   <li
                     key={acc.code}
-                    className="rounded-md border border-slate-900/[0.08] bg-[#FAFBFD] px-2.5 py-1 font-mono text-[11px] text-slate-800"
+                    className="rounded-lg border border-slate-900/[0.09] bg-[#FAFBFD] px-2.5 py-1 font-mono text-[11px] text-slate-800"
                   >
                     <span>{acc.code}</span>
                     {acc.accountType !== undefined && (
@@ -793,14 +875,14 @@ export function BillingView({ claims }: BillingViewProps): ReactElement {
           <div className="overflow-x-auto">
             <table className="w-full border-collapse text-left text-xs">
               <thead>
-                <tr className="border-b border-slate-900/[0.08] text-[11px] font-semibold text-slate-500">
-                  <th className="py-2 pr-4">Occurred (UTC)</th>
-                  <th className="py-2 pr-4">Entry Type</th>
-                  <th className="py-2 pr-4">Entry ID</th>
-                  <th className="py-2 pr-4 text-right">Debits (minor)</th>
-                  <th className="py-2 pr-4 text-right">Credits (minor)</th>
-                  <th className="py-2 pr-4">Check</th>
-                  <th className="py-2 text-right">Lines</th>
+                <tr className="border-b border-slate-900/[0.09] text-[11px] font-semibold text-slate-500">
+                  <th className="py-2.5 pr-4">Occurred (UTC)</th>
+                  <th className="py-2.5 pr-4">Entry Type</th>
+                  <th className="py-2.5 pr-4">Entry ID</th>
+                  <th className="py-2.5 pr-4 text-right">Debits (minor)</th>
+                  <th className="py-2.5 pr-4 text-right">Credits (minor)</th>
+                  <th className="py-2.5 pr-4">Check</th>
+                  <th className="py-2.5 text-right">Lines</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-900/[0.06]">
@@ -812,23 +894,21 @@ export function BillingView({ claims }: BillingViewProps): ReactElement {
                         onClick={() => toggleJournalEntry(entry.entry_id)}
                         className="cursor-pointer transition-colors hover:bg-slate-900/[0.025]"
                       >
-                        <td className="tabular-nums py-2.5 pr-4 font-mono text-slate-700">
+                        <td className="tabular-nums py-3 pr-4 font-mono text-slate-700">
                           {entry.occurred_at}
                         </td>
-                        <td className="py-2.5 pr-4 font-mono font-medium text-slate-900">
+                        <td className="py-3 pr-4 font-mono font-semibold text-slate-950">
                           {entry.entry_type}
                         </td>
-                        <td className="py-2.5 pr-4 font-mono text-slate-600">
-                          {entry.entry_id}
-                        </td>
-                        <td className="tabular-nums py-2.5 pr-4 text-right font-mono font-semibold text-slate-900">
+                        <td className="py-3 pr-4 font-mono text-slate-600">{entry.entry_id}</td>
+                        <td className="tabular-nums py-3 pr-4 text-right font-mono font-semibold text-slate-950">
                           {formatInteger(entry.totalDebitMinor)}
                         </td>
-                        <td className="tabular-nums py-2.5 pr-4 text-right font-mono font-semibold text-slate-900">
+                        <td className="tabular-nums py-3 pr-4 text-right font-mono font-semibold text-slate-950">
                           {formatInteger(entry.totalCreditMinor)}
                         </td>
-                        <td className="py-2.5 pr-4">
-                          <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-700">
+                        <td className="py-3 pr-4">
+                          <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-700">
                             <GlassOrb
                               tone={entry.balanced ? 'emerald' : 'rose'}
                               active
@@ -837,7 +917,7 @@ export function BillingView({ claims }: BillingViewProps): ReactElement {
                             <span>{entry.balanced ? 'Balanced' : 'Imbalanced'}</span>
                           </span>
                         </td>
-                        <td className="py-2.5 text-right">
+                        <td className="py-3 text-right">
                           <button
                             type="button"
                             aria-expanded={isExpanded}
@@ -845,21 +925,30 @@ export function BillingView({ claims }: BillingViewProps): ReactElement {
                               event.stopPropagation();
                               toggleJournalEntry(entry.entry_id);
                             }}
-                            className="tp-nav-pill cursor-pointer rounded-md border border-slate-900/10 bg-white/80 px-2 py-0.5 text-[11px] font-medium text-slate-700 hover:border-slate-900/20 hover:text-slate-950"
+                            className="tp-nav-pill inline-flex cursor-pointer items-center gap-1 rounded-lg border border-slate-900/12 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 shadow-[0_1px_2px_rgba(15,23,42,0.05)] hover:border-slate-900/24 hover:text-slate-950"
                           >
-                            {isExpanded
-                              ? 'Hide lines'
-                              : `Lines (${formatInteger(entry.lines.length)})`}
+                            <span>
+                              {isExpanded
+                                ? 'Hide lines'
+                                : `Lines (${formatInteger(entry.lines.length)})`}
+                            </span>
+                            <ChevronDown
+                              aria-hidden="true"
+                              className={`h-3 w-3 text-slate-400 transition-transform duration-200 ${
+                                isExpanded ? 'rotate-180' : ''
+                              }`}
+                              strokeWidth={2.2}
+                            />
                           </button>
                         </td>
                       </tr>
                       {isExpanded && (
                         <tr>
-                          <td colSpan={7} className="pb-3 pt-1">
-                            <div className="tp-drawer tp-recessed rounded-xl p-3.5">
+                          <td colSpan={7} className="pb-3.5 pt-1">
+                            <div className="tp-drawer tp-recessed rounded-xl p-4">
                               <table className="w-full border-collapse text-left text-[11px]">
                                 <thead>
-                                  <tr className="border-b border-slate-900/[0.08] font-semibold text-slate-500">
+                                  <tr className="border-b border-slate-900/[0.09] font-semibold text-slate-500">
                                     <th className="py-1.5 pr-4">Account</th>
                                     <th className="py-1.5 pr-4">Entry ID</th>
                                     <th className="py-1.5 pr-4 text-right">Debit (minor)</th>
@@ -871,16 +960,16 @@ export function BillingView({ claims }: BillingViewProps): ReactElement {
                                     <tr
                                       key={`${line.entry_id}:${line.account_code ?? 'none'}:${index}`}
                                     >
-                                      <td className="py-1.5 pr-4 font-mono font-medium text-slate-900">
+                                      <td className="py-2 pr-4 font-mono font-semibold text-slate-950">
                                         {line.account_code ?? '--'}
                                       </td>
-                                      <td className="py-1.5 pr-4 font-mono text-slate-600">
+                                      <td className="py-2 pr-4 font-mono text-slate-600">
                                         {line.entry_id}
                                       </td>
-                                      <td className="tabular-nums py-1.5 pr-4 text-right font-mono text-slate-800">
+                                      <td className="tabular-nums py-2 pr-4 text-right font-mono text-slate-800">
                                         {formatInteger(line.debit_minor)}
                                       </td>
-                                      <td className="tabular-nums py-1.5 text-right font-mono text-slate-800">
+                                      <td className="tabular-nums py-2 text-right font-mono text-slate-800">
                                         {formatInteger(line.credit_minor)}
                                       </td>
                                     </tr>
