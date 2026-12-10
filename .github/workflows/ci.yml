@@ -128,24 +128,46 @@ jobs:
         working-directory: frontend
         run: npm test
 
-      - name: Build UI image
-        run: docker compose build tenantpulse-ui
-
-      - name: Start UI service
-        run: docker compose up -d tenantpulse-ui
+      - name: Build and start UI service
+        run: docker compose up -d --build tenantpulse-ui
 
       - name: Verify UI serves the console
         run: |
+          # On ubuntu-latest, $RUNNER_TEMP is /home/runner/work/_temp.
+          UI_INDEX="$RUNNER_TEMP/ui-index.html"
+          ready=0
           for i in $(seq 1 30); do
-            if curl -fsS http://127.0.0.1:3000/ -o "$RUNNER_TEMP/ui-index.html"; then
+            if curl -fsS http://127.0.0.1:3000/ -o "$UI_INDEX"; then
+              ready=1
               break
             fi
             sleep 1
           done
-          grep -q '<div id="root"></div>' "$RUNNER_TEMP/ui-index.html"
-          asset=$(grep -o '/assets/index-[^"]*\.js' "$RUNNER_TEMP/ui-index.html" | head -1)
-          test -n "$asset"
-          curl -fsS "http://127.0.0.1:3000$asset" -o /dev/null
+          if [ "$ready" -ne 1 ]; then
+            echo "UI smoke check failed: port 3000 never served the landing page" >&2
+            docker compose ps
+            docker compose logs tenantpulse-ui
+            exit 1
+          fi
+          if ! grep -q '<div id="root"></div>' "$UI_INDEX"; then
+            echo "Landing page is missing the React root element" >&2
+            docker compose ps
+            docker compose logs tenantpulse-ui
+            exit 1
+          fi
+          asset=$(grep -o '/assets/index-[^"]*\.js' "$UI_INDEX" | head -1)
+          if [ -z "$asset" ]; then
+            echo "Landing page does not reference a built JS asset" >&2
+            docker compose ps
+            docker compose logs tenantpulse-ui
+            exit 1
+          fi
+          if ! curl -fsS "http://127.0.0.1:3000$asset" -o /dev/null; then
+            echo "Built JS asset could not be fetched: $asset" >&2
+            docker compose ps
+            docker compose logs tenantpulse-ui
+            exit 1
+          fi
           docker compose exec -T tenantpulse-ui sh -c 'test "$(id -u)" != "0"'
 
       - name: Print UI logs on failure
