@@ -15,6 +15,7 @@ import { useState, type FormEvent, type ReactElement } from 'react';
 import { ApiError } from '../api/client';
 import type { LoginRequest } from '../api/types';
 import { useAuth } from '../auth/AuthContext';
+import { AmbientCanvas } from './AmbientCanvas';
 
 interface LoginErrorState {
   code: string;
@@ -71,8 +72,9 @@ export function LoginView(): ReactElement {
   }
 
   return (
-    <main className="tp-canvas flex min-h-screen items-center justify-center px-4 py-12 sm:px-6 lg:px-10">
-      <div className="mx-auto grid w-full max-w-5xl items-center gap-10 lg:grid-cols-12 lg:gap-12">
+    <main className="tp-canvas flex min-h-screen items-center justify-center overflow-x-clip px-4 py-12 sm:px-6 lg:px-10">
+      <AmbientCanvas />
+      <div className="relative z-10 mx-auto grid w-full max-w-5xl items-center gap-10 lg:grid-cols-12 lg:gap-12">
         {/* Open-canvas welcome & informational surface */}
         <motion.div
           initial={{ opacity: 0, y: 12 }}

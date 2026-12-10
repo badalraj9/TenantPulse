@@ -70,6 +70,13 @@ const SIZE_CLASSES: Record<GlassOrbSize, string> = {
   md: 'h-3.5 w-3.5',
 };
 
+const HALO_COLORS: Record<GlassOrbTone, string> = {
+  emerald: 'rgba(16, 185, 129, 0.42)',
+  slate: 'rgba(100, 116, 139, 0.25)',
+  amber: 'rgba(245, 158, 11, 0.42)',
+  rose: 'rgba(244, 63, 94, 0.44)',
+};
+
 export function GlassOrb({
   tone,
   active = false,
@@ -94,6 +101,8 @@ export function GlassOrb({
       'radial-gradient(circle at 70% 75%, rgba(255, 255, 255, 0.35) 0%, transparent 65%)',
   };
 
+  const showHalo = active && tone !== 'slate';
+
   return (
     <span
       aria-hidden="true"
@@ -102,6 +111,12 @@ export function GlassOrb({
       style={orbStyle}
       className={`tp-orb relative inline-flex shrink-0 items-center justify-center rounded-full border ${SIZE_CLASSES[size]} ${className}`.trim()}
     >
+      {showHalo && (
+        <span
+          style={{ backgroundColor: HALO_COLORS[tone] }}
+          className="tp-orb-halo pointer-events-none absolute -inset-[1px] -z-10 rounded-full"
+        />
+      )}
       <span
         style={specularStyle}
         className="pointer-events-none absolute top-[14%] left-[18%] h-[34%] w-[46%] rounded-full"

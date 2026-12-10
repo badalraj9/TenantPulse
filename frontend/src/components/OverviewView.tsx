@@ -490,7 +490,7 @@ export function OverviewView({ claims }: OverviewViewProps): ReactElement {
                   style={{
                     width: `${Math.min(100, Math.max(0, quotaDisplay.barPercent))}%`,
                   }}
-                  className="h-full rounded-full bg-gradient-to-r from-emerald-600 to-emerald-500 transition-[width] duration-300"
+                  className="tp-quota-fill h-full rounded-full bg-gradient-to-r from-emerald-600 to-emerald-500 transition-[width] duration-300"
                 />
               </div>
               <p className="tabular-nums mt-2.5 text-[11px] font-medium text-slate-700">

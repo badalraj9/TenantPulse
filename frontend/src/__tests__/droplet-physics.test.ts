@@ -20,6 +20,8 @@ describe('Liquid-glass droplet physics & page shift direction', () => {
 
     let sawStretch = false;
     let sawSquashY = false;
+    let sawGlint = false;
+    let sawTrailingTaper = false;
 
     for (let frame = 0; frame < 180; frame += 1) {
       state = stepDropletPhysics(state, target, 1 / 60);
@@ -29,6 +31,12 @@ describe('Liquid-glass droplet physics & page shift direction', () => {
       if (state.scaleY < 0.98) {
         sawSquashY = true;
       }
+      if (state.glintIntensity > 0.35) {
+        sawGlint = true;
+      }
+      if (state.leftRadiusPx < 500) {
+        sawTrailingTaper = true;
+      }
       if (state.settled) {
         break;
       }
@@ -36,6 +44,8 @@ describe('Liquid-glass droplet physics & page shift direction', () => {
 
     expect(sawStretch).toBe(true);
     expect(sawSquashY).toBe(true);
+    expect(sawGlint).toBe(true);
+    expect(sawTrailingTaper).toBe(true);
     expect(state.settled).toBe(true);
     expect(state.x).toBe(target.left);
     expect(state.width).toBe(target.width);
@@ -43,6 +53,9 @@ describe('Liquid-glass droplet physics & page shift direction', () => {
     expect(state.scaleY).toBe(1);
     expect(state.skewX).toBe(0);
     expect(state.trailOffset).toBe(0);
+    expect(state.glintIntensity).toBe(0);
+    expect(state.leftRadiusPx).toBe(999);
+    expect(state.rightRadiusPx).toBe(999);
   });
 
   it('snaps immediately without deformation when reducedMotion is enabled', () => {

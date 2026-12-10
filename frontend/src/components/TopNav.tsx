@@ -69,11 +69,14 @@ export function TopNav({
 }: TopNavProps): ReactElement {
   const [utcClock, setUtcClock] = useState<string>(() => formatUtcClock(new Date()));
   const [hoveredView, setHoveredView] = useState<NavView | null>(null);
+  const [scrolled, setScrolled] = useState(false);
 
   const trackRef = useRef<HTMLDivElement | null>(null);
   const buttonRefs = useRef<Partial<Record<NavView, HTMLButtonElement | null>>>({});
   const dropletElRef = useRef<HTMLDivElement | null>(null);
+  const specularElRef = useRef<HTMLDivElement | null>(null);
   const causticElRef = useRef<HTMLDivElement | null>(null);
+  const ghostElRef = useRef<HTMLDivElement | null>(null);
 
   const physicsRef = useRef<DropletPhysicsState | null>(null);
   const targetRectRef = useRef<DropletRect | null>(null);
@@ -88,6 +91,12 @@ export function TopNav({
     }
     el.style.width = `${state.width.toFixed(2)}px`;
     el.style.transform = `translate3d(${state.x.toFixed(2)}px, 0, 0) scaleX(${state.scaleX.toFixed(4)}) scaleY(${state.scaleY.toFixed(4)}) skewX(${state.skewX.toFixed(2)}deg)`;
+    el.style.borderRadius = `${state.leftRadiusPx}px ${state.rightRadiusPx}px ${state.rightRadiusPx}px ${state.leftRadiusPx}px`;
+
+    const specularEl = specularElRef.current;
+    if (specularEl) {
+      specularEl.style.opacity = (0.76 + state.glintIntensity * 0.24).toFixed(3);
+    }
 
     const causticEl = causticElRef.current;
     if (causticEl) {
@@ -207,6 +216,37 @@ export function TopNav({
   }, [activeView, measureTab, startPhysicsTo, stopPhysicsLoop]);
 
   useEffect(() => {
+    const ghostEl = ghostElRef.current;
+    if (!ghostEl) {
+      return;
+    }
+    if (hoveredView === null || hoveredView === activeView) {
+      ghostEl.style.opacity = '0';
+      return;
+    }
+    const measured = measureTab(hoveredView);
+    if (!measured) {
+      ghostEl.style.opacity = '0';
+      return;
+    }
+    ghostEl.style.width = `${measured.width.toFixed(2)}px`;
+    ghostEl.style.transform = `translate3d(${measured.left.toFixed(2)}px, 0, 0)`;
+    ghostEl.style.opacity = '1';
+  }, [hoveredView, activeView, measureTab]);
+
+  useEffect(() => {
+    const onScroll = (): void => {
+      const next = window.scrollY > 14;
+      setScrolled((prev) => (prev === next ? prev : next));
+    };
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+    };
+  }, []);
+
+  useEffect(() => {
     setUtcClock(formatUtcClock(new Date()));
     const intervalId = window.setInterval(() => {
       setUtcClock(formatUtcClock(new Date()));
@@ -220,12 +260,15 @@ export function TopNav({
     <header className="sticky top-2.5 z-40 mx-auto w-full max-w-7xl px-3 sm:top-3 sm:px-6">
       <nav
         aria-label="Primary navigation"
-        className="tp-glass-nav flex flex-wrap items-center justify-between gap-2 rounded-2xl px-3 py-2 sm:gap-3 sm:px-3.5"
+        data-scrolled={scrolled ? 'true' : 'false'}
+        className={`tp-glass-nav flex flex-wrap items-center justify-between gap-2 rounded-2xl px-3 py-2 sm:gap-3 sm:px-3.5 ${
+          scrolled ? 'tp-glass-nav-scrolled' : ''
+        }`}
       >
         <div className="order-1 flex shrink-0 items-center gap-2 pl-0.5 sm:gap-2.5 sm:pl-1">
           <span
             aria-hidden="true"
-            className="inline-flex h-7 w-7 items-center justify-center rounded-xl border border-slate-900/15 bg-slate-900 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_3px_8px_-2px_rgba(15,23,42,0.35)]"
+            className="inline-flex h-7 w-7 items-center justify-center rounded-xl border border-slate-900/20 bg-gradient-to-b from-slate-800 to-slate-950 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_4px_10px_-2px_rgba(15,23,42,0.42)]"
           >
             <Layers className="h-3.5 w-3.5" strokeWidth={2.1} />
           </span>
@@ -241,6 +284,15 @@ export function TopNav({
           onMouseLeave={() => setHoveredView(null)}
           className="tp-droplet-track tp-no-scrollbar order-3 relative flex w-full items-center justify-between gap-0.5 overflow-x-auto rounded-full p-1 md:order-2 md:w-auto md:justify-start"
         >
+          {/* Gossamer hover water-meniscus preview */}
+          <div
+            ref={ghostElRef}
+            data-testid="droplet-hover-ghost"
+            aria-hidden="true"
+            style={{ opacity: 0 }}
+            className="tp-droplet-ghost pointer-events-none absolute top-1 bottom-1 left-0 z-0 rounded-full"
+          />
+
           {/* Liquid-glass water droplet sliding behind page text */}
           <div
             ref={dropletElRef}
@@ -250,7 +302,10 @@ export function TopNav({
               dropletReady ? 'opacity-100' : 'opacity-0'
             }`}
           >
-            <div className="tp-droplet-specular pointer-events-none absolute inset-x-1.5 top-[1px] h-[52%] rounded-full" />
+            <div
+              ref={specularElRef}
+              className="tp-droplet-specular pointer-events-none absolute inset-x-1.5 top-[1px] h-[54%] rounded-full"
+            />
             <div
               ref={causticElRef}
               className="tp-droplet-caustic pointer-events-none absolute inset-0 rounded-full"
@@ -276,14 +331,14 @@ export function TopNav({
                   isActive
                     ? 'font-semibold text-slate-950'
                     : isHovered
-                      ? 'bg-white/45 font-medium text-slate-900'
+                      ? 'font-medium text-slate-900'
                       : 'font-medium text-slate-600 hover:text-slate-900'
                 }`}
               >
                 <TabIcon
                   aria-hidden="true"
                   className={`h-3 w-3 shrink-0 transition-colors duration-150 sm:h-3.5 sm:w-3.5 ${
-                    isActive ? 'text-slate-950' : 'text-slate-500'
+                    isActive ? 'text-slate-950' : isHovered ? 'text-slate-700' : 'text-slate-500'
                   }`}
                   strokeWidth={isActive ? 2.15 : 1.8}
                 />
@@ -294,8 +349,12 @@ export function TopNav({
         </div>
 
         <div className="order-2 flex shrink-0 items-center gap-2 pr-0.5 sm:gap-2.5 md:order-3">
-          <div className="hidden items-center gap-2 text-[11px] font-medium text-slate-600 md:flex">
+          <div className="hidden items-center gap-2.5 text-[11px] font-medium text-slate-600 md:flex">
             <span className="hidden items-center gap-1.5 xl:inline-flex">
+              <span
+                aria-hidden="true"
+                className="h-1.5 w-1.5 rounded-full bg-emerald-500 shadow-[0_0_6px_rgba(16,185,129,0.65)]"
+              />
               <Clock aria-hidden="true" className="h-3.5 w-3.5 text-slate-400" strokeWidth={1.9} />
               <time
                 aria-label="UTC clock"
@@ -305,9 +364,10 @@ export function TopNav({
                 {utcClock}
               </time>
             </span>
-            <span aria-hidden="true" className="hidden text-slate-300 xl:inline">
-              /
-            </span>
+            <span
+              aria-hidden="true"
+              className="hidden h-3.5 w-px bg-slate-900/12 xl:inline-block"
+            />
             <span
               aria-label="Authenticated operator"
               className="max-w-[160px] truncate whitespace-nowrap text-[11px] font-medium text-slate-800 lg:max-w-[210px]"
@@ -319,7 +379,7 @@ export function TopNav({
           <button
             type="button"
             onClick={onLogout}
-            className="tp-nav-pill inline-flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-900/12 bg-white/85 px-2.5 py-1.5 text-[11px] font-semibold text-slate-800 shadow-[inset_0_1px_0_rgba(255,255,255,0.95),0_1px_2px_rgba(15,23,42,0.08)] hover:border-slate-900/25 hover:bg-white hover:text-slate-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900 sm:px-3"
+            className="tp-nav-pill inline-flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-900/12 bg-white/88 px-2.5 py-1.5 text-[11px] font-semibold text-slate-800 shadow-[inset_0_1px_0_rgba(255,255,255,0.98),0_1px_2px_rgba(15,23,42,0.08)] hover:border-slate-900/24 hover:bg-white hover:text-slate-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900 sm:px-3"
           >
             <LogOut aria-hidden="true" className="h-3.5 w-3.5 text-slate-500" strokeWidth={2} />
             <span>Sign Out</span>

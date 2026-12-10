@@ -12,6 +12,7 @@ import { useEffect, useRef, useState, type ReactElement, type ReactNode } from '
 import type { JwtClaims, NavView } from '../api/types';
 import { RbacGate, isViewer } from '../auth/rbac';
 import { getViewDirection } from '../lib/dropletPhysics';
+import { AmbientCanvas } from './AmbientCanvas';
 import { BillingView } from './BillingView';
 import { GlassOrb } from './GlassOrb';
 import { OverviewView } from './OverviewView';
@@ -76,7 +77,7 @@ function PageTransitionStage({
       }}
       className={
         isPresent
-          ? 'w-full will-change-transform'
+          ? 'tp-stage-flow w-full will-change-transform'
           : 'pointer-events-none absolute inset-x-0 top-0 w-full will-change-transform'
       }
     >
@@ -183,6 +184,8 @@ export function ConsoleShell({
 
   return (
     <div className="tp-canvas min-h-screen overflow-x-clip pb-16">
+      <AmbientCanvas />
+
       {/* Stationary frosted liquid-glass navbar with water-droplet slider */}
       <TopNav
         activeView={activeView}
@@ -192,7 +195,7 @@ export function ConsoleShell({
       />
 
       {/* Full dynamic page viewport below navbar */}
-      <main className="relative mx-auto mt-7 w-full max-w-7xl px-4 sm:px-6">
+      <main className="relative z-10 mx-auto mt-7 w-full max-w-7xl px-4 sm:px-6">
         <div className="relative min-h-[60vh]">
           <AnimatePresence initial={false} custom={direction}>
             <PageTransitionStage

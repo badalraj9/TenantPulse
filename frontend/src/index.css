@@ -52,44 +52,155 @@ pre,
   font-family: var(--tp-font-mono);
 }
 
+@keyframes tp-aura-drift-a {
+  0%,
+  100% {
+    transform: translate3d(-3%, -2%, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(4%, 3%, 0) scale(1.04);
+  }
+}
+
+@keyframes tp-orb-breathe {
+  0%,
+  100% {
+    opacity: 0.44;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0;
+    transform: scale(2.05);
+  }
+}
+
+@keyframes tp-island-settle {
+  0% {
+    opacity: 0.01;
+    transform: translate3d(0, 8px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
 @layer components {
   .tp-canvas {
+    position: relative;
     background-color: var(--tp-canvas-bg);
     background-image:
-      radial-gradient(ellipse 85% 48% at 50% -6%, rgba(255, 255, 255, 0.9) 0%, rgba(255, 255, 255, 0) 68%),
-      radial-gradient(ellipse 62% 45% at 88% 12%, rgba(186, 230, 253, 0.34) 0%, rgba(186, 230, 253, 0) 65%),
+      radial-gradient(ellipse 85% 48% at 50% -6%, rgba(255, 255, 255, 0.88) 0%, rgba(255, 255, 255, 0) 68%),
+      radial-gradient(ellipse 58% 42% at 86% 12%, rgba(186, 230, 253, 0.34) 0%, rgba(186, 230, 253, 0) 64%),
       radial-gradient(var(--tp-canvas-dot) 1px, transparent 1px);
     background-size: 100% 100%, 100% 100%, 18px 18px;
   }
 
+  /* Lightweight GPU-composited living atmospheric canopy */
+  .tp-ambient-stage {
+    contain: strict;
+  }
+
+  .tp-ambient-aura-canopy {
+    position: absolute;
+    top: -14%;
+    left: 14%;
+    width: 66vw;
+    height: 44vh;
+    border-radius: 9999px;
+    background: radial-gradient(
+      ellipse at center,
+      rgba(255, 255, 255, 0.72) 0%,
+      rgba(224, 242, 254, 0.28) 48%,
+      rgba(255, 255, 255, 0) 74%
+    );
+    will-change: transform;
+    animation: tp-aura-drift-a 28s ease-in-out infinite;
+  }
+
+  .tp-ambient-skylight {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 520px;
+    height: 520px;
+    opacity: 0;
+    border-radius: 9999px;
+    background: radial-gradient(
+      circle at center,
+      rgba(255, 255, 255, 0.56) 0%,
+      rgba(224, 242, 254, 0.2) 36%,
+      rgba(255, 255, 255, 0) 68%
+    );
+    transition: opacity 380ms ease;
+    will-change: transform;
+  }
+
   /* Fixed/sticky frosted liquid-glass command bar */
   .tp-glass-nav {
+    position: relative;
     background: linear-gradient(
       180deg,
-      rgba(255, 255, 255, 0.8) 0%,
-      rgba(241, 246, 252, 0.66) 100%
+      rgba(255, 255, 255, 0.84) 0%,
+      rgba(242, 247, 253, 0.72) 100%
     );
-    backdrop-filter: blur(24px) saturate(190%);
-    -webkit-backdrop-filter: blur(24px) saturate(190%);
-    border: 1px solid rgba(255, 255, 255, 0.86);
+    backdrop-filter: blur(14px) saturate(165%);
+    -webkit-backdrop-filter: blur(14px) saturate(165%);
+    border: 1px solid rgba(255, 255, 255, 0.88);
     box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.98),
-      inset 0 -1px 0 rgba(15, 23, 42, 0.06),
-      0 1px 2px rgba(15, 23, 42, 0.07),
-      0 16px 36px -14px rgba(15, 23, 42, 0.24),
-      0 0 0 1px rgba(15, 23, 42, 0.08);
+      inset 0 1px 0 rgba(255, 255, 255, 1),
+      inset 0 -1px 0 rgba(15, 23, 42, 0.055),
+      0 1px 2px rgba(15, 23, 42, 0.06),
+      0 14px 34px -14px rgba(15, 23, 42, 0.2),
+      0 0 0 1px rgba(15, 23, 42, 0.075);
+    transition:
+      background 240ms cubic-bezier(0.22, 1, 0.36, 1),
+      box-shadow 240ms cubic-bezier(0.22, 1, 0.36, 1),
+      border-color 240ms ease;
+  }
+
+  .tp-glass-nav::before {
+    content: '';
+    pointer-events: none;
+    position: absolute;
+    inset-inline: 18px;
+    top: 0;
+    height: 1px;
+    background: linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0) 0%,
+      rgba(255, 255, 255, 0.96) 24%,
+      rgba(224, 242, 254, 0.95) 50%,
+      rgba(255, 255, 255, 0.96) 76%,
+      rgba(255, 255, 255, 0) 100%
+    );
+  }
+
+  .tp-glass-nav-scrolled {
+    background: linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.9) 0%,
+      rgba(244, 248, 253, 0.8) 100%
+    );
+    border-color: rgba(255, 255, 255, 0.94);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 1),
+      inset 0 -1px 0 rgba(15, 23, 42, 0.075),
+      0 2px 6px rgba(15, 23, 42, 0.08),
+      0 22px 44px -16px rgba(15, 23, 42, 0.28),
+      0 0 0 1px rgba(15, 23, 42, 0.095);
   }
 
   /* Recessed liquid-glass channel holding the sliding water droplet */
   .tp-droplet-track {
     background: linear-gradient(
       180deg,
-      rgba(15, 23, 42, 0.075) 0%,
+      rgba(15, 23, 42, 0.078) 0%,
       rgba(15, 23, 42, 0.038) 100%
     );
     box-shadow:
-      inset 0 1.5px 3.5px rgba(15, 23, 42, 0.11),
-      inset 0 -1px 0 rgba(255, 255, 255, 0.82);
+      inset 0 1.5px 3.5px rgba(15, 23, 42, 0.115),
+      inset 0 -1px 0 rgba(255, 255, 255, 0.86);
   }
 
   .tp-no-scrollbar {
@@ -101,79 +212,176 @@ pre,
     display: none;
   }
 
+  /* Gossamer water-meniscus preview sliding gently under hovered inactive nav labels */
+  .tp-droplet-ghost {
+    background: linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.62) 0%,
+      rgba(241, 247, 254, 0.34) 100%
+    );
+    border: 1px solid rgba(255, 255, 255, 0.56);
+    box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.8);
+    transition:
+      transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+      width 220ms cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 180ms ease;
+    will-change: transform, width, opacity;
+  }
+
   /* Refractive water-droplet liquid lens gliding between nav labels */
   .tp-droplet-lens {
     background: linear-gradient(
       180deg,
-      rgba(255, 255, 255, 0.98) 0%,
-      rgba(239, 247, 255, 0.78) 44%,
-      rgba(220, 236, 252, 0.9) 100%
+      rgba(255, 255, 255, 0.99) 0%,
+      rgba(240, 248, 255, 0.8) 42%,
+      rgba(221, 237, 253, 0.92) 100%
     );
-    backdrop-filter: blur(16px) saturate(210%) brightness(1.06);
-    -webkit-backdrop-filter: blur(16px) saturate(210%) brightness(1.06);
-    border: 1px solid rgba(255, 255, 255, 0.96);
+    backdrop-filter: blur(8px) saturate(180%) brightness(1.05);
+    -webkit-backdrop-filter: blur(8px) saturate(180%) brightness(1.05);
+    border: 1px solid rgba(255, 255, 255, 0.98);
     box-shadow:
       inset 0 2px 3px rgba(255, 255, 255, 1),
-      inset 0 -3px 6px rgba(56, 130, 198, 0.22),
-      inset 0 0 0 0.75px rgba(148, 163, 184, 0.28),
+      inset 0 -3px 6px rgba(56, 130, 198, 0.24),
+      inset 1px 0 2px rgba(186, 230, 253, 0.38),
+      inset -1px 0 2px rgba(199, 210, 254, 0.26),
+      inset 0 0 0 0.75px rgba(148, 163, 184, 0.26),
       0 1px 2px rgba(15, 23, 42, 0.12),
-      0 8px 18px -5px rgba(15, 23, 42, 0.28),
-      0 2px 6px -1px rgba(14, 165, 233, 0.14);
-    will-change: transform, width;
+      0 9px 20px -6px rgba(15, 23, 42, 0.28),
+      0 2px 7px -1px rgba(14, 165, 233, 0.16);
+    will-change: transform, width, border-radius;
   }
 
   .tp-droplet-specular {
     background: radial-gradient(
-      ellipse 80% 52% at 50% 14%,
+      ellipse 84% 56% at 50% 12%,
       rgba(255, 255, 255, 1) 0%,
-      rgba(255, 255, 255, 0.45) 56%,
+      rgba(255, 255, 255, 0.48) 56%,
       rgba(255, 255, 255, 0) 100%
     );
+    transition: opacity 140ms ease;
   }
 
   .tp-droplet-caustic {
     background: radial-gradient(
-      ellipse 72% 46% at 50% 96%,
-      rgba(14, 165, 233, 0.26) 0%,
-      rgba(16, 185, 129, 0.14) 50%,
+      ellipse 74% 48% at 50% 96%,
+      rgba(14, 165, 233, 0.28) 0%,
+      rgba(16, 185, 129, 0.15) 50%,
       rgba(255, 255, 255, 0) 100%
     );
   }
 
   .tp-nav-pill {
     transition:
-      background-color 170ms cubic-bezier(0.22, 1, 0.36, 1),
-      box-shadow 170ms cubic-bezier(0.22, 1, 0.36, 1),
+      background-color 180ms cubic-bezier(0.22, 1, 0.36, 1),
+      box-shadow 180ms cubic-bezier(0.22, 1, 0.36, 1),
       color 150ms ease,
       border-color 150ms ease,
-      transform 120ms cubic-bezier(0.22, 1, 0.36, 1);
+      transform 140ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .tp-nav-pill:hover:not(:disabled) {
+    transform: translateY(-0.5px);
   }
 
   .tp-nav-pill:active:not(:disabled) {
-    transform: translateY(0.5px) scale(0.988);
+    transform: translateY(0.5px) scale(0.986);
   }
 
   /* Deeply weighted tactile architectural islands resting on the open canvas */
   .tp-island {
+    position: relative;
     background: linear-gradient(180deg, var(--tp-island-bg) 0%, var(--tp-island-bg-bottom) 100%);
-    border: 1px solid rgba(15, 23, 42, 0.12);
-    border-bottom-color: rgba(15, 23, 42, 0.18);
+    border: 1px solid rgba(15, 23, 42, 0.115);
+    border-bottom-color: rgba(15, 23, 42, 0.185);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 1),
+      inset 0 -3px 0 rgba(15, 23, 42, 0.052),
+      0 2px 3px rgba(15, 23, 42, 0.075),
+      0 11px 26px -10px rgba(15, 23, 42, 0.155),
+      0 28px 56px -24px rgba(15, 23, 42, 0.23);
+    transition:
+      transform 320ms cubic-bezier(0.22, 1, 0.36, 1),
+      box-shadow 320ms cubic-bezier(0.22, 1, 0.36, 1),
+      border-color 260ms ease;
+  }
+
+  .tp-island::before {
+    content: '';
+    pointer-events: none;
+    position: absolute;
+    inset-inline: 20px;
+    top: 0;
+    height: 1px;
+    background: linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0) 0%,
+      rgba(255, 255, 255, 0.98) 28%,
+      rgba(240, 249, 255, 0.98) 50%,
+      rgba(255, 255, 255, 0.98) 72%,
+      rgba(255, 255, 255, 0) 100%
+    );
+  }
+
+  .tp-island:hover {
+    border-color: rgba(15, 23, 42, 0.145);
+    border-bottom-color: rgba(15, 23, 42, 0.21);
+    transform: translateY(-1px);
     box-shadow:
       inset 0 1px 0 rgba(255, 255, 255, 1),
       inset 0 -3px 0 rgba(15, 23, 42, 0.055),
-      0 2px 3px rgba(15, 23, 42, 0.08),
-      0 10px 24px -10px rgba(15, 23, 42, 0.16),
-      0 28px 54px -22px rgba(15, 23, 42, 0.24);
+      0 3px 6px rgba(15, 23, 42, 0.08),
+      0 14px 30px -10px rgba(15, 23, 42, 0.18),
+      0 32px 62px -24px rgba(15, 23, 42, 0.26);
+  }
+
+  /* Subtle weighted settle cascade for islands inside an entering view stage */
+  .tp-stage-flow .tp-island {
+    animation: tp-island-settle 380ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  }
+
+  .tp-stage-flow .tp-island:nth-of-type(1) {
+    animation-delay: 25ms;
+  }
+
+  .tp-stage-flow .tp-island:nth-of-type(2) {
+    animation-delay: 65ms;
+  }
+
+  .tp-stage-flow .tp-island:nth-of-type(3) {
+    animation-delay: 105ms;
+  }
+
+  .tp-stage-flow .tp-island:nth-of-type(4) {
+    animation-delay: 145ms;
   }
 
   /* Machined recessed wells carved inside weighted islands */
   .tp-recessed {
-    background: linear-gradient(180deg, #e7edf3 0%, #f0f4f8 100%);
-    border: 1px solid rgba(15, 23, 42, 0.11);
+    background: linear-gradient(180deg, #e7edf3 0%, #f1f5f9 100%);
+    border: 1px solid rgba(15, 23, 42, 0.105);
     box-shadow:
-      inset 0 2px 5px rgba(15, 23, 42, 0.075),
-      inset 0 1px 1px rgba(15, 23, 42, 0.05),
-      0 1px 0 rgba(255, 255, 255, 0.95);
+      inset 0 2px 5px rgba(15, 23, 42, 0.072),
+      inset 0 1px 1px rgba(15, 23, 42, 0.048),
+      0 1px 0 rgba(255, 255, 255, 0.96);
+    transition:
+      border-color 220ms ease,
+      background 220ms ease,
+      box-shadow 220ms ease;
+  }
+
+  .tp-recessed:hover {
+    border-color: rgba(15, 23, 42, 0.155);
+    box-shadow:
+      inset 0 2px 5px rgba(15, 23, 42, 0.06),
+      inset 0 1px 1px rgba(15, 23, 42, 0.04),
+      0 1px 0 rgba(255, 255, 255, 1);
+  }
+
+  /* Crisp upper glass specular glaze on progress bars */
+  .tp-quota-fill {
+    position: relative;
+    overflow: hidden;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.42);
   }
 
   /* Subtle inset well for form controls inside recessed regions */
@@ -210,6 +418,11 @@ pre,
       filter 180ms ease;
   }
 
+  .tp-orb-halo {
+    animation: tp-orb-breathe 3.6s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+    will-change: transform, opacity;
+  }
+
   .tp-drawer {
     transition:
       opacity 180ms ease,
@@ -224,13 +437,19 @@ pre,
 @media (prefers-reduced-motion: reduce) {
   .tp-nav-pill,
   .tp-orb,
+  .tp-orb-halo,
   .tp-orb::before,
   .tp-orb::after,
   .tp-drawer,
   .tp-glass-nav,
   .tp-island,
+  .tp-recessed,
   .tp-droplet-lens,
-  .tp-input {
+  .tp-droplet-ghost,
+  .tp-input,
+  .tp-ambient-aura-canopy,
+  .tp-ambient-skylight,
+  .tp-stage-flow .tp-island {
     transition: none !important;
     animation: none !important;
   }

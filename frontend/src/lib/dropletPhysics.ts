@@ -22,6 +22,9 @@ export interface DropletPhysicsState {
   scaleY: number;
   skewX: number;
   trailOffset: number;
+  glintIntensity: number;
+  leftRadiusPx: number;
+  rightRadiusPx: number;
   settled: boolean;
 }
 
@@ -35,10 +38,10 @@ export interface DropletSpringConfig {
 }
 
 export const DEFAULT_DROPLET_SPRING: DropletSpringConfig = {
-  stiffness: 340,
-  damping: 21,
-  widthStiffness: 300,
-  widthDamping: 22,
+  stiffness: 330,
+  damping: 20.5,
+  widthStiffness: 295,
+  widthDamping: 21.5,
   maxStretch: 0.24,
   reducedMotion: false,
 };
@@ -73,6 +76,9 @@ export function createDropletState(initial: DropletRect): DropletPhysicsState {
     scaleY: 1,
     skewX: 0,
     trailOffset: 0,
+    glintIntensity: 0,
+    leftRadiusPx: 999,
+    rightRadiusPx: 999,
     settled: true,
   };
 }
@@ -101,6 +107,9 @@ export function stepDropletPhysics(
       scaleY: 1,
       skewX: 0,
       trailOffset: 0,
+      glintIntensity: 0,
+      leftRadiusPx: 999,
+      rightRadiusPx: 999,
       settled: true,
     };
   }
@@ -139,24 +148,32 @@ export function stepDropletPhysics(
       scaleY: 1,
       skewX: 0,
       trailOffset: 0,
+      glintIntensity: 0,
+      leftRadiusPx: 999,
+      rightRadiusPx: 999,
       settled: true,
     };
   }
 
   // Water droplet hydrodynamic elongation along velocity vector with volume preservation.
-  const normalizedSpeed = clamp(speedX / 920, 0, 1);
-  // Smooth ease-out curve for stretch so rapid dashes elongate vividly while slow settle stays gentle.
-  const stretch = Math.pow(normalizedSpeed, 0.85) * cfg.maxStretch;
+  const normalizedSpeed = clamp(speedX / 900, 0, 1);
+  const stretch = Math.pow(normalizedSpeed, 0.84) * cfg.maxStretch;
 
   // Subtle compression when decelerating into the target pocket (capillary settle).
   const movingTowardTarget = (targetLeft - x) * vx >= 0;
   const settleSquash =
-    !movingTowardTarget && distanceX < 14 ? -clamp(speedX / 1600, 0, 0.045) : 0;
+    !movingTowardTarget && distanceX < 16 ? -clamp(speedX / 1500, 0, 0.048) : 0;
 
   const scaleX = clamp(1 + stretch + settleSquash, 0.94, 1 + cfg.maxStretch);
-  const scaleY = clamp(1 / Math.pow(scaleX, 0.62), 0.86, 1.05);
+  const scaleY = clamp(1 / Math.pow(scaleX, 0.64), 0.85, 1.05);
   const skewX = clamp(-vx / 260, -5.5, 5.5);
-  const trailOffset = clamp(-vx * 0.016, -14, 14);
+  const trailOffset = clamp(-vx * 0.018, -16, 16);
+  const glintIntensity = clamp(normalizedSpeed * 1.15, 0, 1);
+
+  // Organic surface-tension taper: trailing edge subtly tightens while leading edge stays bulbous.
+  const taperPx = Math.round(999 - normalizedSpeed * 983); // drops toward ~16px at peak speed
+  const leftRadiusPx = vx > 18 ? Math.max(14, taperPx) : 999;
+  const rightRadiusPx = vx < -18 ? Math.max(14, taperPx) : 999;
 
   return {
     x,
@@ -167,6 +184,9 @@ export function stepDropletPhysics(
     scaleY,
     skewX,
     trailOffset,
+    glintIntensity,
+    leftRadiusPx,
+    rightRadiusPx,
     settled: false,
   };
 }
