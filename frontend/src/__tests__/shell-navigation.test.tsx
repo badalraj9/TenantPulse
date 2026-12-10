@@ -6,6 +6,14 @@ import { TopNav } from '../components/TopNav';
 
 const TEST_TENANT_ID = '11111111-2222-3333-4444-555555555555';
 
+function setWindowScrollY(value: number): void {
+  Object.defineProperty(window, 'scrollY', {
+    value,
+    writable: true,
+    configurable: true,
+  });
+}
+
 function toBase64Url(value: string): string {
   const bytes = new TextEncoder().encode(value);
   let binary = '';
@@ -154,9 +162,11 @@ describe('F1-T1 Operator Console Shell & Navigation', () => {
     window.location.hash = '';
     window.localStorage.clear();
     window.sessionStorage.clear();
+    setWindowScrollY(0);
   });
 
   afterEach(() => {
+    setWindowScrollY(0);
     vi.useRealTimers();
     vi.restoreAllMocks();
   });
@@ -232,7 +242,7 @@ describe('F1-T1 Operator Console Shell & Navigation', () => {
     expect(bodyText).not.toContain(token);
     expect(bodyText).not.toContain('tp_live_');
     expect(window.localStorage.length).toBe(0);
-    expect(window.sessionStorage.length).toBe(0);
+    expect(window.sessionStorage.getItem('tenantpulse.session')).toBe(token);
 
     const utcElement = screen.getByLabelText('UTC clock');
     expect(utcElement.textContent).toMatch(/^\d{2}:\d{2}:\d{2} UTC$/);
@@ -386,5 +396,103 @@ describe('F1-T1 Operator Console Shell & Navigation', () => {
     await screen.findByText('admin@acme.io · ADMIN');
     expect(screen.getByRole('tab', { name: /secrets & api keys/i })).toBeInTheDocument();
     expect(screen.getByRole('tab', { name: /rate limits & quotas/i })).toBeInTheDocument();
+  });
+
+  it('collapses into the static left logo on downward scroll, blooms on hover, keeps collapsing after tab clicks, and restores on scroll up', async () => {
+    vi.useFakeTimers();
+    setWindowScrollY(0);
+
+    const claims: JwtClaims = {
+      sub: 'owner@acme.io',
+      tenant_id: TEST_TENANT_ID,
+      role: 'OWNER',
+      iat: 100,
+      exp: 9999999999,
+    };
+
+    const onSelectView = vi.fn();
+    const { rerender } = render(
+      <TopNav
+        activeView="overview"
+        onSelectView={onSelectView}
+        claims={claims}
+        onLogout={vi.fn()}
+      />,
+    );
+
+    const header = screen.getByRole('banner');
+    const nav = screen.getByRole('navigation', { name: 'Primary navigation' });
+    const logoTrigger = screen.getByTestId('topnav-logo-trigger');
+    const expandable = screen.getByTestId('topnav-expandable');
+
+    expect(header).toHaveAttribute('data-collapsed', 'false');
+    expect(nav).toHaveAttribute('data-collapsed', 'false');
+    expect(logoTrigger).toHaveAttribute('aria-expanded', 'true');
+    expect(expandable).toHaveAttribute('aria-hidden', 'false');
+
+    // Scroll down past collapse threshold and down delta
+    act(() => {
+      setWindowScrollY(120);
+      fireEvent.scroll(window);
+      setWindowScrollY(160);
+      fireEvent.scroll(window);
+    });
+
+    expect(header).toHaveAttribute('data-collapsed', 'true');
+    expect(nav).toHaveAttribute('data-collapsed', 'true');
+    expect(logoTrigger).toHaveAttribute('aria-expanded', 'false');
+    expect(expandable).toHaveAttribute('aria-hidden', 'true');
+    expect(screen.queryByRole('button', { name: /sign out/i })).toBeNull();
+
+    // Hovering the static left logo bar blooms the full 5-tab bar back out
+    fireEvent.mouseEnter(nav);
+    expect(header).toHaveAttribute('data-collapsed', 'false');
+    expect(expandable).toHaveAttribute('aria-hidden', 'false');
+    for (const label of ['Overview', 'Usage', 'Billing', 'Webhooks', 'Settings']) {
+      expect(screen.getByRole('button', { name: label })).toBeInTheDocument();
+    }
+    expect(screen.getByRole('button', { name: /sign out/i })).toBeInTheDocument();
+
+    // Clicking a tab with pointer + focus must NOT lock focusWithin open after changing pages
+    const billingBtn = screen.getByRole('button', { name: 'Billing' });
+    fireEvent.pointerDown(billingBtn);
+    fireEvent.focus(billingBtn);
+    fireEvent.click(billingBtn);
+    expect(onSelectView).toHaveBeenCalledWith('billing');
+
+    rerender(
+      <TopNav
+        activeView="billing"
+        onSelectView={onSelectView}
+        claims={claims}
+        onLogout={vi.fn()}
+      />,
+    );
+
+    // Leaving re-collapses quickly (>20ms debounce) while still scrolled down on the new page
+    fireEvent.mouseLeave(nav);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(10);
+    });
+    expect(header).toHaveAttribute('data-collapsed', 'false');
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(20);
+    });
+    expect(header).toHaveAttribute('data-collapsed', 'true');
+    expect(expandable).toHaveAttribute('aria-hidden', 'true');
+    expect(screen.queryByRole('button', { name: /sign out/i })).toBeNull();
+
+    // Scrolling back to top restores full expanded navbar automatically
+    act(() => {
+      setWindowScrollY(0);
+      fireEvent.scroll(window);
+    });
+    expect(header).toHaveAttribute('data-collapsed', 'false');
+    expect(expandable).toHaveAttribute('aria-hidden', 'false');
+    for (const label of ['Overview', 'Usage', 'Billing', 'Webhooks', 'Settings']) {
+      expect(screen.getByRole('button', { name: label })).toBeInTheDocument();
+    }
+    expect(screen.getByRole('button', { name: /sign out/i })).toBeInTheDocument();
   });
 });

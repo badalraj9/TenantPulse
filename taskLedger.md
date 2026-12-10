@@ -2514,3 +2514,20 @@
 ## Entry #080 addendum — file count correction
 - **Timestamp:** 2026-12-10T19:22:00+05:30
 - The `Files Created (6)` heading in Entry #080 was a manifest-counting error. Actual created files are **5**: `frontend/src/vite-env.d.ts`, `backend/src/main/java/com/tenantpulse/config/CorsConfig.java`, `backend/src/test/java/com/tenantpulse/config/CorsConfigUnitTest.java`, `render.yaml`, `DEPLOYMENT.md`. The manifest's sixth item, `buildplan.md`, received a new section rather than a new file. No other file was created; all verification results and guardrail statements in Entry #080 stand unchanged.
+
+---
+
+## Entry #081 - AUTH-T1: session restore across reload on prod
+- **Timestamp:** 2026-12-10T19:32:13+05:30
+- **Task ID:** AUTH-T1
+- **Status:** DONE on `prod`. `master` untouched. No backend, CI, compose, dependency or `package.json` change.
+- **Scope / Authorization:** User reported that refreshing the deployed app returned to the login page and approved sessionStorage persistence plus editing both storage-assertion test files. Guardrails: no deps or `package.json`; no backend/CI/compose; keep `localStorage` empty and never render raw JWTs; guard storage access; validate format/claims/expiry before restore; clear invalid/expired on restore and on logout/401; run local frontend verification; commit on `prod`; STOP.
+- **Files Created (2):** `frontend/src/auth/sessionToken.ts`, `frontend/src/__tests__/authSession.test.tsx`.
+- **Files Modified (5):** `frontend/src/auth/AuthContext.tsx`, `frontend/src/__tests__/auth-rbac.test.ts`, `frontend/src/__tests__/shell-navigation.test.tsx` (the previously dirty file, edited only with this explicit approval), `buildplan.md` (Frontend State + `AUTH-T1` `[x]`), `taskLedger.md` (this entry). No files deleted.
+- **Commands / Verbatim Results (inside `d:\Vacation\tenantpulse\frontend`):**
+  - `npm run typecheck` -> `TYPECHECK_EXIT=0`.
+  - `npm run build` -> `? built in 4.43s`, `assets/index-CJoiCPWF.js 414.12 kB`, `BUILD_EXIT=0`.
+  - `npm test` -> `Test Files 9 passed (9)`, `Tests 59 passed (59)`, `Duration 8.45s`, `TEST_EXIT=0`.
+- **Key Technical Details:** Root cause was that `AuthContext` held the JWT only in a `useRef`; a reload recreated React state and `App` rendered `LoginView`. `sessionToken.ts` exposes `SESSION_TOKEN_KEY = 'tenantpulse.session'` and guarded `read/write/clear` helpers that tolerate missing or throwing `window.sessionStorage`. `AuthContext` now calls `restoreSession()` once per mount via `useMemo`, decodes claims with the existing `decodeJwtClaims`, rejects expired tokens with `isTokenExpired`, and clears invalid/expired tokens immediately. Valid tokens initialize both `tokenRef` and `claims`, so `App` renders the console without a login form and the restored Bearer token is attached to admin requests. Login writes the token; logout and 401 clear it. `authSession.test.tsx` covers valid restore + Bearer header, expired discard, malformed discard, manual logout clear and 401 clear. `auth-rbac.test.ts` was updated from "in-memory" to exact sessionStorage assertions: `storageSetSpy` asserts `setItem('tenantpulse.session', rawJwt)`, `localStorage.length` is still asserted 0, `document.body.innerHTML` still must not contain the raw JWT, and storage is asserted null after 401 and logout. `shell-navigation.test.tsx` now asserts the stored token equals the signed-in token while keeping the localStorage-zero and "never renders JWT / tp_live_" assertions. No assertion was deleted or relaxed.
+- **Open Issues / Pending Approvals:** GATE F CI re-run result still pending. `render.yaml` / `DEPLOYMENT.md` still describe Render Postgres and Key Value; user is using Aiven and has not requested a blueprint change. The other dirty-frontend decisions (`previewHarness.ts`, `lucide-react`/`motion`) remain open. Backend `WorkspaceSettingsIT` CI execution pending; `JsonLogLayout` still omits the `Caused by` chain.
+- **Exact Next Task:** STOP. Wait for the user to push `prod` and report CI/deployment results; log any exact error and ask before editing. No further task defined without direction.

@@ -11,6 +11,7 @@ import {
 import { ApiClient, createApiClient } from '../api/client';
 import type { JwtClaims, LoginRequest } from '../api/types';
 import { decodeJwtClaims, isTokenExpired } from './jwt';
+import { clearSessionToken, readSessionToken, writeSessionToken } from './sessionToken';
 
 export interface AuthContextValue {
   isAuthenticated: boolean;
@@ -27,12 +28,32 @@ export interface AuthProviderProps {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
+function restoreSession(): { token: string; claims: JwtClaims } | null {
+  const token = readSessionToken();
+  if (token === null || token.trim().length === 0) {
+    return null;
+  }
+  try {
+    const claims = decodeJwtClaims(token);
+    if (isTokenExpired(claims)) {
+      clearSessionToken();
+      return null;
+    }
+    return { token, claims };
+  } catch {
+    clearSessionToken();
+    return null;
+  }
+}
+
 export function AuthProvider({ children, fetchImpl }: AuthProviderProps): ReactElement {
-  const tokenRef = useRef<string | null>(null);
-  const [claims, setClaims] = useState<JwtClaims | null>(null);
+  const restored = useMemo(() => restoreSession(), []);
+  const tokenRef = useRef<string | null>(restored?.token ?? null);
+  const [claims, setClaims] = useState<JwtClaims | null>(restored?.claims ?? null);
 
   const logout = useCallback(() => {
     tokenRef.current = null;
+    clearSessionToken();
     setClaims(null);
   }, []);
 
@@ -55,10 +76,12 @@ export function AuthProvider({ children, fetchImpl }: AuthProviderProps): ReactE
       const decoded = decodeJwtClaims(response.token);
       if (isTokenExpired(decoded)) {
         tokenRef.current = null;
+        clearSessionToken();
         setClaims(null);
         throw new Error('Authentication token is expired');
       }
       tokenRef.current = response.token;
+      writeSessionToken(response.token);
       setClaims(decoded);
     },
     [apiClient],

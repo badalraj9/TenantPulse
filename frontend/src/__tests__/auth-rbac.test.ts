@@ -5,6 +5,7 @@ import { ApiError, createApiClient } from '../api/client';
 import type { Role } from '../api/types';
 import { AuthProvider, useAuth, type AuthContextValue } from '../auth/AuthContext';
 import { decodeJwtClaims, isTokenExpired } from '../auth/jwt';
+import { SESSION_TOKEN_KEY } from '../auth/sessionToken';
 import {
   ROLES,
   RbacGate,
@@ -293,13 +294,13 @@ describe('ApiClient', () => {
   });
 });
 
-describe('AuthProvider in-memory JWT storage', () => {
+describe('AuthProvider session JWT storage', () => {
   beforeEach(() => {
     localStorage.clear();
     sessionStorage.clear();
   });
 
-  it('stores JWT strictly in memory, attaches Bearer token, and clears on logout or 401', async () => {
+  it('stores JWT in sessionStorage, attaches Bearer token, and clears on logout or 401', async () => {
     const futureExp = Math.floor(Date.now() / 1000) + 3600;
     const rawJwt = makeJwt({
       sub: 'owner@acme.io',
@@ -339,7 +340,7 @@ describe('AuthProvider in-memory JWT storage', () => {
       });
     });
 
-    const localSetSpy = vi.spyOn(Storage.prototype, 'setItem');
+    const storageSetSpy = vi.spyOn(Storage.prototype, 'setItem');
 
     const authBox: { current: AuthContextValue | null } = { current: null };
     function Probe() {
@@ -376,8 +377,8 @@ describe('AuthProvider in-memory JWT storage', () => {
     expect(screen.getByTestId('probe')).toHaveTextContent('owner@acme.io:OWNER');
     expect(document.body.innerHTML).not.toContain(rawJwt);
     expect(localStorage.length).toBe(0);
-    expect(sessionStorage.length).toBe(0);
-    expect(localSetSpy).not.toHaveBeenCalled();
+    expect(sessionStorage.getItem(SESSION_TOKEN_KEY)).toBe(rawJwt);
+    expect(storageSetSpy).toHaveBeenCalledWith(SESSION_TOKEN_KEY, rawJwt);
 
     await act(async () => {
       await authBox.current?.apiClient.getTelemetryOverview();
@@ -393,8 +394,9 @@ describe('AuthProvider in-memory JWT storage', () => {
     expect(screen.getByTestId('probe')).toHaveTextContent('anon');
     expect(authBox.current.isAuthenticated).toBe(false);
     expect(authBox.current.claims).toBeNull();
+    expect(sessionStorage.getItem(SESSION_TOKEN_KEY)).toBeNull();
 
-    localSetSpy.mockRestore();
+    storageSetSpy.mockRestore();
   });
 
   it('rejects already-expired tokens on login and supports manual logout', async () => {
@@ -464,6 +466,7 @@ describe('AuthProvider in-memory JWT storage', () => {
     });
     expect(screen.getByTestId('state')).toHaveTextContent('out');
     expect(authBox.current.claims).toBeNull();
+    expect(sessionStorage.getItem(SESSION_TOKEN_KEY)).toBeNull();
   });
 
   it('throws when useAuth is called outside AuthProvider', () => {
