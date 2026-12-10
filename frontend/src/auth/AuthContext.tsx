@@ -36,14 +36,17 @@ export function AuthProvider({ children, fetchImpl }: AuthProviderProps): ReactE
     setClaims(null);
   }, []);
 
+  const apiBaseUrl = import.meta.env.VITE_API_BASE_URL?.trim();
+
   const apiClient = useMemo(
     () =>
       createApiClient({
         getToken: () => tokenRef.current,
         onUnauthorized: logout,
+        ...(apiBaseUrl ? { baseUrl: apiBaseUrl } : {}),
         ...(fetchImpl !== undefined ? { fetchImpl } : {}),
       }),
-    [fetchImpl, logout],
+    [apiBaseUrl, fetchImpl, logout],
   );
 
   const login = useCallback(

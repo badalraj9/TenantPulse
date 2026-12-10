@@ -1,0 +1,63 @@
+# Render Blueprint for tenantpulse — apply from the `prod` branch.
+# Spec: https://render.com/docs/blueprint-spec.md
+# Fill the `sync: false` values in the Render Dashboard after the first sync.
+
+services:
+  - type: keyvalue
+    name: tenantpulse-redis
+    plan: free
+    region: oregon
+    ipAllowList: [] # internal-only; the web service connects over private networking
+    persistenceMode: off # free instances are in-memory only
+    maxmemoryPolicy: allkeys-lru
+
+  - type: web
+    name: tenantpulse-api
+    runtime: docker
+    plan: free
+    region: oregon
+    branch: prod
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /healthz
+    maxShutdownDelaySeconds: 60
+    envVars:
+      # paste jdbc:postgresql://<internal-host>:5432/tenantpulse?sslmode=require
+      - key: DATABASE_URL
+        sync: false
+      - key: DATABASE_USER
+        fromDatabase:
+          name: tenantpulse-db
+          property: user
+      - key: DATABASE_PASSWORD
+        fromDatabase:
+          name: tenantpulse-db
+          property: password
+      # must be able to CREATE ROLE tenantpulse_app, or pre-create that role
+      - key: SPRING_FLYWAY_USER
+        sync: false
+      - key: SPRING_FLYWAY_PASSWORD
+        sync: false
+      - key: REDIS_URL
+        fromService:
+          type: keyvalue
+          name: tenantpulse-redis
+          property: connectionString
+      # generateValue produces a base64-encoded 256-bit value; both consumers require 32 bytes
+      - key: JWT_SECRET
+        generateValue: true
+      - key: WEBHOOK_ENCRYPTION_KEY
+        generateValue: true
+      # comma-separated Vercel origin(s), e.g. https://your-console.vercel.app
+      - key: CORS_ALLOWED_ORIGINS
+        sync: false
+      - key: OUTBOX_ENABLED
+        value: "true"
+      - key: ROLLUP_ENABLED
+        value: "true"
+
+databases:
+  - name: tenantpulse-db
+    plan: free
+    region: oregon
+    databaseName: tenantpulse
+    user: tenantpulse

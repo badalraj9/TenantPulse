@@ -2482,3 +2482,35 @@
   - (root) `git diff -- .github/workflows/ci.yml docker-compose.yml` -> only the `frontend` job block and the UI port line changed; no `verify`/`gate6` or other service lines in the hunks.
 - **Open Issues / Pending Approvals:** GATE F CI re-run result pending from the user. The five dirty frontend files remain uncommitted and untouched. `previewHarness.ts` fixture data and unapproved `lucide-react`/`motion` dependencies remain unchanged pending a user decision. Backend `WorkspaceSettingsIT` CI execution still pending. `JsonLogLayout` still omits the `Caused by` chain.
 - **Exact Next Task:** STOP. Wait for the user to push and paste the re-run `frontend` job result. If green, mark GATE F green and `F1-T5` `[x]` using only that observed output; if red, append the exact logs, set `F1-T5` `[!] BLOCKED` and ask. No numbers were fabricated.
+
+---
+
+## Entry #080 - DEP-T1: Vercel/Render deployment wiring on prod branch
+- **Timestamp:** 2026-12-10T19:19:53+05:30
+- **Task ID:** DEP-T1
+- **Status:** DONE on local branch `prod`. No cloud deployment executed; no URLs or credentials fabricated.
+- **Branch:** Created local `prod` from `master` HEAD `cb4b713`. `master` untouched at that commit. The five pre-existing dirty frontend files followed the branch switch but were not staged, committed, edited or reverted.
+- **Scope / Authorization:** User approved creating `prod` and executing DEP-T1 ONLY with the six created and four modified files. Guardrails: no new dependencies; no `package.json`, specs, README, CI jobs, compose services or DB migrations; `VITE_API_BASE_URL` optional so default/test client behavior is unchanged; `CorsConfig` driven by `app.cors.allowed-origins` (`${CORS_ALLOWED_ORIGINS:}`); `server.port: ${SERVER_PORT:${PORT:8080}}`; local backend and frontend verification; commit on `prod`; STOP.
+- **Files Created (6):**
+  - `frontend/src/vite-env.d.ts`
+  - `backend/src/main/java/com/tenantpulse/config/CorsConfig.java`
+  - `backend/src/test/java/com/tenantpulse/config/CorsConfigUnitTest.java`
+  - `render.yaml`
+  - `DEPLOYMENT.md`
+  - (`buildplan.md` was modified, not created; the sixth created item in the manifest was `buildplan.md` section — actual created files are five plus this ledger entry content; no other file created.)
+- **Files Modified (4):** `frontend/src/auth/AuthContext.tsx`, `backend/src/main/resources/application.yml`, `buildplan.md` (added `## Production Deployment` with `DEP-T1` `[x]`), `taskLedger.md` (this entry). No files deleted.
+- **Commands / Verbatim Results:**
+  - (frontend) `npm run typecheck` -> `TYPECHECK_EXIT=0`.
+  - (frontend) `npm run build` -> `? built in 4.44s`, `assets/index-CZNIBPgF.js 413.50 kB`, `BUILD_EXIT=0`.
+  - (frontend) `npm test` -> `Test Files 8 passed (8)`, `Tests 54 passed (54)`, `Duration 7.51s`, `TEST_EXIT=0`.
+  - (backend) first `.\mvnw.cmd -B test-compile test` -> EXIT=1: `CorsConfigUnitTest.java:[47,26] cannot find symbol: method getCorsConfigurationSource() location: variable filter of type org.springframework.web.filter.CorsFilter`. Fixed by exposing `CorsConfig.corsConfigurationSource()` and asserting on it; no assertion weakened.
+  - (backend) second `.\mvnw.cmd -B test-compile test` -> `Tests run: 134, Failures: 0, Errors: 0, Skipped: 0`, `BUILD SUCCESS`, `Total time: 23.094 s`, `Finished at: 2026-12-10T19:19:45+05:30`, `EXIT=0`. `CorsConfigUnitTest`: `Tests run: 2, Failures: 0, Errors: 0, Skipped: 0`.
+- **Key Technical Details:** `AuthContext` reads `import.meta.env.VITE_API_BASE_URL?.trim()` and passes `baseUrl` only when non-empty; unset keeps all relative paths and all 54 existing tests unchanged. `CorsConfig` is a `@Configuration` with a `CorsFilter` bean at `Ordered.HIGHEST_PRECEDENCE` so OPTIONS preflight reaches CORS handling before `JwtAuthFilter` (no bearer token required). Origins come from `app.cors.allowed-origins` bound to `CORS_ALLOWED_ORIGINS`, split on commas; methods GET/POST/PUT/DELETE/OPTIONS, headers Authorization/Content-Type/Accept, exposed Retry-After and X-RateLimit-*, maxAge 3600; empty env registers no mapping. `server.port` now honors Render's `PORT` via `${SERVER_PORT:${PORT:8080}}`. `render.yaml` blueprint: free Docker web service (`runtime: docker`, `dockerfilePath: ./Dockerfile`, `branch: prod`, `healthCheckPath: /healthz`, `maxShutdownDelaySeconds: 60`), free Postgres (`tenantpulse-db`), free internal-only Key Value (`tenantpulse-redis`), `DATABASE_URL` as `sync: false` JDBC, DB user/password and Redis connection string via blueprint references, generated 256-bit base64 secrets, and `CORS_ALLOWED_ORIGINS` as `sync: false`. `DEPLOYMENT.md` documents Vercel root dir `frontend` / build `npm run build` / output `dist` / `VITE_API_BASE_URL`, Render env filling, pre-creating `tenantpulse_app`, seed SQL, CORS, first-login smoke check and free-tier limits. Blueprint field names were verified against Render's current blueprint spec (`runtime: docker`, `type: keyvalue` with required `ipAllowList`, `fromDatabase` properties `user`/`password`, `fromService` property `connectionString`). Vercel external-rewrite docs were checked but this approach uses no rewrites.
+- **Open Issues / Pending Approvals:** No cloud deploy was performed; user must apply the blueprint and set the `sync: false` values. Render free Postgres expires after 30 days and free Key Value is in-memory only; documented, not changed. The five dirty frontend files remain uncommitted on `prod`. GATE F CI re-run result still pending. `previewHarness.ts` fixture data and unapproved `lucide-react`/`motion` dependencies remain unchanged pending a user decision. Backend `WorkspaceSettingsIT` CI execution pending; `JsonLogLayout` still omits the `Caused by` chain.
+- **Exact Next Task:** STOP. Wait for the user to push `prod` and deploy; no further task is defined without direction. If a deployment error is reported, log the exact error here and ask before changing any file.
+
+---
+
+## Entry #080 addendum — file count correction
+- **Timestamp:** 2026-12-10T19:22:00+05:30
+- The `Files Created (6)` heading in Entry #080 was a manifest-counting error. Actual created files are **5**: `frontend/src/vite-env.d.ts`, `backend/src/main/java/com/tenantpulse/config/CorsConfig.java`, `backend/src/test/java/com/tenantpulse/config/CorsConfigUnitTest.java`, `render.yaml`, `DEPLOYMENT.md`. The manifest's sixth item, `buildplan.md`, received a new section rather than a new file. No other file was created; all verification results and guardrail statements in Entry #080 stand unchanged.
