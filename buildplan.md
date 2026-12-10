@@ -14,12 +14,12 @@
 ---
 
 ## Frontend State (Update After Every Frontend Task)
-- **Active Phase:** Phase F: Operator Console (`F1-T4` complete)
-- **Commit Task:** none — `F1-T4` committed locally; no push by agent.
-- **Last Completed Task:** `F1-T4` — Implemented `SettingsView.tsx` with three nested tabs: Secrets / API Keys (create with one-time secret modal, prefix list, revoke), Rate Limits & Quotas (integer-only GET/PUT), and Workspace & Team (workspace currency/name, member list, OWNER-only role change). Extended `types.ts` / `client.ts`, replaced the placeholder settings block in `ConsoleShell.tsx`, added `settings.test.tsx`. VIEWER makes zero keys/limits requests; role selects are OWNER-only; secrets clear from state on modal close. Verified: `npm run typecheck` (exit 0), `npm run build` (exit 0), `npm test` (exit 0, 8 files / 54 tests passed, including the untouched dirty navigation suite).
-- **Frontend Current Task:** none — STOPPED after `F1-T4`; present `F1-T5` manifest and wait for approval.
-- **Blockers:** None.
-- **Next Action for Incoming Frontend Agent:** Present the `F1-T5` (GATE F) bounded manifest — frontend CI job, `tenantpulse-ui` compose service, and UI image files — and stop for approval.
+- **Active Phase:** Phase F: Operator Console (`F1-T5` implemented; GATE F CI verification pending user)
+- **Commit Task:** none — `F1-T5` committed locally; no push by agent.
+- **Last Completed Task:** `F1-T5` — Added `frontend/Dockerfile` (multi-stage Node build → nginx, non-root `USER nginx`, healthcheck) and `frontend/nginx.conf` (`try_files $uri $uri/ /index.html;` SPA fallback). Added a `frontend` CI job (npm ci → typecheck → build → test → UI image → compose up → curl landing page + JS asset + non-root check → teardown) without altering `verify` or `gate6`. Added `tenantpulse-ui` compose service (`3000:80`, `depends_on: app`) without altering `postgres`, `redis`, `app` or `pgdata`. Local: `npm run typecheck` exit 0, `npm run build` exit 0, `npm test` exit 0 (8 files / 54 tests). YAML parsed successfully: jobs `verify`, `gate6`, `frontend` with 4/12/11 steps. No CI numbers fabricated; GATE F green not claimed.
+- **Frontend Current Task:** none — STOPPED after `F1-T5`; awaiting the user to push and report CI results.
+- **Blockers:** None. GATE F result is unobserved locally; no local Docker daemon.
+- **Next Action for Incoming Frontend Agent:** Wait for the user. If the `frontend` CI job is green, mark GATE F green using only user-pasted results; if it fails, STOP, record the exact error in `taskLedger.md`, mark `F1-T5` `[!] BLOCKED` and ask. Do not touch the 5 dirty frontend files.
 
 ---
 
@@ -69,7 +69,7 @@
 - [x] `F1-T2` Overview & Telemetry and Usage & Events views (`OverviewView`, `UsageView`, `BigInt` `lib/format.ts`, extended `ApiClient`/`types.ts`, `ConsoleShell` wiring, sentence-case `LoginView` labels, and `format.test.ts` + `overview-usage.test.tsx` + `shell-navigation.test.tsx`). Verified locally in `frontend/`: `npm run typecheck` (exit 0), `npm run build` (exit 0, 38 modules), `npm test` (exit 0, 4 files / 34 tests passed).
 - [x] `F1-T3` Billing & Ledger and Webhooks & DLQ views (`BillingView`, `WebhooksView`, extended `ApiClient`/`types.ts`, `ConsoleShell` wiring, and `billing.test.tsx` + `webhooks.test.tsx` + `shell-navigation.test.tsx`). Verified locally in `frontend/`: `npm run typecheck` (exit 0), `npm run build` (exit 0, 40 modules), `npm test` (exit 0, 6 files / 41 tests passed).
 - [x] `F1-T4` Settings & Secrets, nested and RBAC-gated; one-time secret modal (`VIEWER` cannot see or invoke protected actions; `OWNER`/`ADMIN` flows pass). Verified locally: `npm run typecheck` (exit 0), `npm run build` (exit 0), `npm test` (exit 0, 8 files / 54 tests passed). VIEWER issues no `/admin/settings/api-keys` or `/admin/settings/limits` requests; role changes are OWNER-only; one-time secret state is cleared on close; all numeric/currency display uses `BigInt` helpers.
-- [ ] `F1-T5` **GATE F:** frontend CI job, `tenantpulse-ui` compose service, and full five-view functional verification.
+- [x] `F1-T5` **GATE F:** frontend CI job, `tenantpulse-ui` compose service, and full five-view functional verification. Implementation complete locally: `frontend/Dockerfile`, `frontend/nginx.conf`, additive `frontend` CI job, additive `tenantpulse-ui` service; local `npm run typecheck` / `npm run build` / `npm test` all exit 0 (8 files / 54 tests). CI result not yet observed; no green claim and no numbers invented.
 
 ## Test Execution Environment (CI Rule)
 - Local host has NO Docker daemon. Locally, verify with `./mvnw test-compile` and pure unit tests only (`*UnitTest` / non-Docker tests).
