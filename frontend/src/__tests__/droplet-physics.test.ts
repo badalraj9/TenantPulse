@@ -3,6 +3,7 @@ import {
   createDropletState,
   getViewDirection,
   stepDropletPhysics,
+  triggerDropletPress,
 } from '../lib/dropletPhysics';
 
 describe('Liquid-glass droplet physics & page shift direction', () => {
@@ -14,38 +15,69 @@ describe('Liquid-glass droplet physics & page shift direction', () => {
     expect(getViewDirection('settings', 'overview')).toBe(-1);
   });
 
-  it('stretches horizontally and compresses vertically during rapid transit, then settles cleanly', () => {
+  it('visibly slides across tabs in 100-300ms, impacts wall with multi-cycle wobble, and settles cleanly', () => {
     let state = createDropletState({ left: 0, width: 96 });
     const target = { left: 280, width: 112 };
 
     let sawStretch = false;
-    let sawSquashY = false;
+    let sawSkew = false;
+    let sawCausticLag = false;
     let sawGlint = false;
-    let sawTrailingTaper = false;
+    let arrivalFrame = -1;
+    let postArrivalSquash = false;
+    let postArrivalBulgeY = false;
+    let postArrivalRebound = false;
+    let postArrivalOriginRight = false;
 
     for (let frame = 0; frame < 180; frame += 1) {
       state = stepDropletPhysics(state, target, 1 / 60);
       if (state.scaleX > 1.04) {
         sawStretch = true;
       }
-      if (state.scaleY < 0.98) {
-        sawSquashY = true;
+      if (Math.abs(state.skewX) > 1.5) {
+        sawSkew = true;
+      }
+      if (Math.abs(state.trailOffset) > 4) {
+        sawCausticLag = true;
       }
       if (state.glintIntensity > 0.35) {
         sawGlint = true;
       }
-      if (state.leftRadiusPx < 500) {
-        sawTrailingTaper = true;
+      if (arrivalFrame === -1 && Math.abs(target.left - state.x) < 3) {
+        arrivalFrame = frame;
+      }
+      if (arrivalFrame !== -1 && !state.settled) {
+        if (state.transformOrigin === 'right center') {
+          postArrivalOriginRight = true;
+        }
+        if (state.scaleX < 0.98) {
+          postArrivalSquash = true;
+        }
+        if (state.scaleY > 1.01) {
+          postArrivalBulgeY = true;
+        }
+        if (postArrivalSquash && state.scaleX > 1.01) {
+          postArrivalRebound = true;
+        }
       }
       if (state.settled) {
         break;
       }
     }
 
+    expect(arrivalFrame).toBeGreaterThanOrEqual(0);
+    const arrivalMs = (arrivalFrame + 1) * (1000 / 60);
+    expect(arrivalMs).toBeGreaterThanOrEqual(100);
+    expect(arrivalMs).toBeLessThanOrEqual(300);
     expect(sawStretch).toBe(true);
-    expect(sawSquashY).toBe(true);
+    expect(sawSkew).toBe(true);
+    expect(sawCausticLag).toBe(true);
     expect(sawGlint).toBe(true);
-    expect(sawTrailingTaper).toBe(true);
+    expect(postArrivalOriginRight).toBe(true);
+    expect(postArrivalSquash).toBe(true);
+    expect(postArrivalBulgeY).toBe(true);
+    expect(postArrivalRebound).toBe(true);
+
     expect(state.settled).toBe(true);
     expect(state.x).toBe(target.left);
     expect(state.width).toBe(target.width);
@@ -56,9 +88,89 @@ describe('Liquid-glass droplet physics & page shift direction', () => {
     expect(state.glintIntensity).toBe(0);
     expect(state.leftRadiusPx).toBe(999);
     expect(state.rightRadiusPx).toBe(999);
+    expect(state.transformOrigin).toBe('center center');
   });
 
-  it('snaps immediately without deformation when reducedMotion is enabled', () => {
+  it('maintains directional mirror symmetry between left-to-right and right-to-left transitions', () => {
+    let lrState = createDropletState({ left: 0, width: 96 });
+    const lrTarget = { left: 260, width: 108 };
+    let lrTravelTaper = false;
+    let lrImpactOrigin = false;
+
+    for (let frame = 0; frame < 120; frame += 1) {
+      lrState = stepDropletPhysics(lrState, lrTarget, 1 / 60);
+      if (!lrState.hasImpacted && lrState.vx > 18) {
+        if (lrState.leftRadiusPx < lrState.rightRadiusPx && lrState.rightRadiusPx === 20) {
+          lrTravelTaper = true;
+        }
+      }
+      if (lrState.hasImpacted && !lrState.settled && lrState.transformOrigin === 'right center') {
+        lrImpactOrigin = true;
+      }
+      if (lrState.settled) {
+        break;
+      }
+    }
+
+    let rlState = createDropletState({ left: 260, width: 108 });
+    const rlTarget = { left: 0, width: 96 };
+    let rlTravelTaper = false;
+    let rlImpactOrigin = false;
+
+    for (let frame = 0; frame < 120; frame += 1) {
+      rlState = stepDropletPhysics(rlState, rlTarget, 1 / 60);
+      if (!rlState.hasImpacted && rlState.vx < -18) {
+        if (rlState.rightRadiusPx < rlState.leftRadiusPx && rlState.leftRadiusPx === 20) {
+          rlTravelTaper = true;
+        }
+      }
+      if (rlState.hasImpacted && !rlState.settled && rlState.transformOrigin === 'left center') {
+        rlImpactOrigin = true;
+      }
+      if (rlState.settled) {
+        break;
+      }
+    }
+
+    expect(lrTravelTaper).toBe(true);
+    expect(lrImpactOrigin).toBe(true);
+    expect(rlTravelTaper).toBe(true);
+    expect(rlImpactOrigin).toBe(true);
+    expect(lrState.settled).toBe(true);
+    expect(rlState.settled).toBe(true);
+  });
+
+  it('applies tactile press compression via triggerDropletPress and recovers cleanly', () => {
+    const rest = createDropletState({ left: 120, width: 100 });
+    const pressed = triggerDropletPress(rest);
+
+    expect(pressed.wobble).toBe(-0.055);
+    expect(pressed.wobbleVel).toBe(-0.6);
+    expect(pressed.scaleX).toBeLessThan(1);
+    expect(pressed.scaleY).toBeGreaterThan(1);
+    expect(pressed.settled).toBe(false);
+
+    let state = pressed;
+    let sawRebound = false;
+    for (let frame = 0; frame < 120; frame += 1) {
+      state = stepDropletPhysics(state, { left: 120, width: 100 }, 1 / 60);
+      if (state.scaleX > 1.005) {
+        sawRebound = true;
+      }
+      if (state.settled) {
+        break;
+      }
+    }
+
+    expect(sawRebound).toBe(true);
+    expect(state.settled).toBe(true);
+    expect(state.scaleX).toBe(1);
+    expect(state.scaleY).toBe(1);
+    expect(state.glintIntensity).toBe(0);
+    expect(state.transformOrigin).toBe('center center');
+  });
+
+  it('snaps immediately without wobble or deformation when reducedMotion is enabled', () => {
     const initial = createDropletState({ left: 10, width: 90 });
     const next = stepDropletPhysics(
       initial,
@@ -72,6 +184,11 @@ describe('Liquid-glass droplet physics & page shift direction', () => {
     expect(next.scaleX).toBe(1);
     expect(next.scaleY).toBe(1);
     expect(next.skewX).toBe(0);
+    expect(next.wobble).toBe(0);
+    expect(next.tilt).toBe(0);
+    expect(next.transformOrigin).toBe('center center');
+    expect(next.leftRadiusPx).toBe(999);
+    expect(next.rightRadiusPx).toBe(999);
     expect(next.settled).toBe(true);
   });
 });

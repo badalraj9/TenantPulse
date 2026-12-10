@@ -21,6 +21,7 @@ import type { JwtClaims, NavView } from '../api/types';
 import {
   createDropletState,
   stepDropletPhysics,
+  triggerDropletPress,
   type DropletPhysicsState,
   type DropletRect,
 } from '../lib/dropletPhysics';
@@ -82,6 +83,8 @@ export function TopNav({
   const targetRectRef = useRef<DropletRect | null>(null);
   const rafIdRef = useRef<number | null>(null);
   const lastTimeRef = useRef<number | null>(null);
+  const activeViewRef = useRef<NavView>(activeView);
+  activeViewRef.current = activeView;
   const [dropletReady, setDropletReady] = useState(false);
 
   const applyDropletDom = useCallback((state: DropletPhysicsState): void => {
@@ -90,6 +93,7 @@ export function TopNav({
       return;
     }
     el.style.width = `${state.width.toFixed(2)}px`;
+    el.style.transformOrigin = state.transformOrigin;
     el.style.transform = `translate3d(${state.x.toFixed(2)}px, 0, 0) scaleX(${state.scaleX.toFixed(4)}) scaleY(${state.scaleY.toFixed(4)}) skewX(${state.skewX.toFixed(2)}deg)`;
     el.style.borderRadius = `${state.leftRadiusPx}px ${state.rightRadiusPx}px ${state.rightRadiusPx}px ${state.leftRadiusPx}px`;
 
@@ -127,6 +131,39 @@ export function TopNav({
     };
   }, []);
 
+  const ensurePhysicsLoop = useCallback((): void => {
+    if (rafIdRef.current !== null) {
+      return;
+    }
+
+    const tick = (now: number): void => {
+      const currentTarget = targetRectRef.current;
+      const currentState = physicsRef.current;
+      if (!currentTarget || !currentState) {
+        stopPhysicsLoop();
+        return;
+      }
+
+      const prevTime = lastTimeRef.current ?? now - 16.67;
+      const dtSeconds = Math.max(0.001, (now - prevTime) / 1000);
+      lastTimeRef.current = now;
+
+      const nextState = stepDropletPhysics(currentState, currentTarget, dtSeconds, {
+        reducedMotion: prefersReducedMotion(),
+      });
+      physicsRef.current = nextState;
+      applyDropletDom(nextState);
+
+      if (nextState.settled) {
+        stopPhysicsLoop();
+      } else {
+        rafIdRef.current = window.requestAnimationFrame(tick);
+      }
+    };
+
+    rafIdRef.current = window.requestAnimationFrame(tick);
+  }, [applyDropletDom, stopPhysicsLoop]);
+
   const startPhysicsTo = useCallback(
     (target: DropletRect, immediate = false): void => {
       targetRectRef.current = target;
@@ -140,42 +177,33 @@ export function TopNav({
         return;
       }
 
+      const frame0 = stepDropletPhysics(physicsRef.current, target, 1 / 60, {
+        reducedMotion: false,
+      });
+      physicsRef.current = frame0;
+      applyDropletDom(frame0);
       setDropletReady(true);
+      lastTimeRef.current = performance.now();
 
-      if (rafIdRef.current !== null) {
-        return;
+      if (frame0.settled) {
+        stopPhysicsLoop();
+      } else {
+        ensurePhysicsLoop();
       }
-
-      const tick = (now: number): void => {
-        const currentTarget = targetRectRef.current;
-        const currentState = physicsRef.current;
-        if (!currentTarget || !currentState) {
-          stopPhysicsLoop();
-          return;
-        }
-
-        const prevTime = lastTimeRef.current ?? now - 16.67;
-        const dtSeconds = Math.max(0.001, (now - prevTime) / 1000);
-        lastTimeRef.current = now;
-
-        const nextState = stepDropletPhysics(currentState, currentTarget, dtSeconds, {
-          reducedMotion: prefersReducedMotion(),
-        });
-        physicsRef.current = nextState;
-        applyDropletDom(nextState);
-
-        if (nextState.settled) {
-          stopPhysicsLoop();
-        } else {
-          rafIdRef.current = window.requestAnimationFrame(tick);
-        }
-      };
-
-      lastTimeRef.current = null;
-      rafIdRef.current = window.requestAnimationFrame(tick);
     },
-    [applyDropletDom, stopPhysicsLoop],
+    [applyDropletDom, ensurePhysicsLoop, stopPhysicsLoop],
   );
+
+  const handleTabPointerDown = useCallback((): void => {
+    if (prefersReducedMotion() || physicsRef.current === null) {
+      return;
+    }
+    const pressed = triggerDropletPress(physicsRef.current);
+    physicsRef.current = pressed;
+    applyDropletDom(pressed);
+    lastTimeRef.current = performance.now();
+    ensurePhysicsLoop();
+  }, [applyDropletDom, ensurePhysicsLoop]);
 
   useLayoutEffect(() => {
     const measured = measureTab(activeView);
@@ -183,14 +211,43 @@ export function TopNav({
       startPhysicsTo(measured, physicsRef.current === null);
     }
     const activeBtn = buttonRefs.current[activeView];
-    if (activeBtn && typeof activeBtn.scrollIntoView === 'function') {
+    const track = trackRef.current;
+    if (
+      activeBtn &&
+      track &&
+      track.scrollWidth > track.clientWidth &&
+      typeof activeBtn.scrollIntoView === 'function'
+    ) {
       activeBtn.scrollIntoView({ inline: 'nearest', block: 'nearest' });
     }
   }, [activeView, measureTab, startPhysicsTo]);
 
   useEffect(() => {
+    let cancelled = false;
+
+    const syncActiveBounds = (): void => {
+      if (cancelled) {
+        return;
+      }
+      const measured = measureTab(activeViewRef.current);
+      if (!measured) {
+        return;
+      }
+      const shouldSnap =
+        physicsRef.current === null || physicsRef.current.settled;
+      if (
+        !shouldSnap &&
+        targetRectRef.current !== null &&
+        targetRectRef.current.left === measured.left &&
+        targetRectRef.current.width === measured.width
+      ) {
+        return;
+      }
+      startPhysicsTo(measured, shouldSnap);
+    };
+
     const handleResize = (): void => {
-      const measured = measureTab(activeView);
+      const measured = measureTab(activeViewRef.current);
       if (measured) {
         startPhysicsTo(measured, true);
       }
@@ -199,21 +256,21 @@ export function TopNav({
     window.addEventListener('resize', handleResize);
     let observer: ResizeObserver | null = null;
     if (typeof ResizeObserver !== 'undefined' && trackRef.current) {
-      observer = new ResizeObserver(() => {
-        const measured = measureTab(activeView);
-        if (measured) {
-          startPhysicsTo(measured, true);
-        }
-      });
+      observer = new ResizeObserver(syncActiveBounds);
       observer.observe(trackRef.current);
     }
 
+    if (typeof document !== 'undefined' && document.fonts?.ready) {
+      void document.fonts.ready.then(syncActiveBounds);
+    }
+
     return () => {
+      cancelled = true;
       window.removeEventListener('resize', handleResize);
       observer?.disconnect();
       stopPhysicsLoop();
     };
-  }, [activeView, measureTab, startPhysicsTo, stopPhysicsLoop]);
+  }, [measureTab, startPhysicsTo, stopPhysicsLoop]);
 
   useEffect(() => {
     const ghostEl = ghostElRef.current;
@@ -326,6 +383,7 @@ export function TopNav({
                 type="button"
                 aria-current={isActive ? 'page' : undefined}
                 onMouseEnter={() => setHoveredView(tab.id)}
+                onPointerDown={handleTabPointerDown}
                 onClick={() => onSelectView(tab.id)}
                 className={`relative z-10 inline-flex shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-1.5 text-[11px] transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900 sm:gap-1.5 sm:px-3.5 sm:text-xs ${
                   isActive
