@@ -183,3 +183,40 @@ export interface DlqReplayResponse {
   outboxEventId: string;
   status: string;
 }
+
+export interface WorkspaceSummary {
+  tenant_id: string;
+  name: string;
+  currency_code: string;
+  plan_type: string;
+}
+
+export interface Member {
+  id: string;
+  email: string;
+  role: Role;
+}
+
+export interface UpdateMemberRoleRequest {
+  role: Role;
+}
+
+export interface ApiKeyRow {
+  id: string;
+  name: string;
+  key_prefix: string;
+  revoked_at: string | null;
+  created_at: string;
+}
+
+export interface CreateKeyResponse {
+  id: string;
+  prefix: string;
+  key: string;
+}
+
+export interface TenantLimitsResponse {
+  burstCapacity: number;
+  refillPerSec: number;
+  monthlyQuota: number;
+}

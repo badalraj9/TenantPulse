@@ -1,6 +1,8 @@
 import type {
   AccountResponse,
+  ApiKeyRow,
   CreateAccountRequest,
+  CreateKeyResponse,
   DlqEntry,
   DlqListResponse,
   DlqReplayResponse,
@@ -11,8 +13,11 @@ import type {
   LedgerResponse,
   LoginRequest,
   LoginResponse,
+  Member,
   RollupGranularity,
   TelemetryOverviewResponse,
+  TenantLimitsResponse,
+  UpdateMemberRoleRequest,
   UsageEventsResponse,
   UsageQueryParams,
   UsageRollupQueryParams,
@@ -20,6 +25,7 @@ import type {
   WebhookEndpoint,
   WebhookEndpointRequest,
   WebhookEndpointsResponse,
+  WorkspaceSummary,
 } from './types';
 
 export class ApiError extends Error {
@@ -340,6 +346,49 @@ export class ApiClient {
         method: 'POST',
       },
     );
+  }
+
+  getWorkspace(): Promise<WorkspaceSummary> {
+    return this.request<WorkspaceSummary>('/admin/settings/workspace', { method: 'GET' });
+  }
+
+  getMembers(): Promise<Member[]> {
+    return this.request<Member[]>('/admin/settings/members', { method: 'GET' });
+  }
+
+  updateMemberRole(id: string, payload: UpdateMemberRoleRequest): Promise<Member> {
+    return this.request<Member>(`/admin/settings/members/${encodeURIComponent(id)}/role`, {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  getApiKeys(): Promise<ApiKeyRow[]> {
+    return this.request<ApiKeyRow[]>('/admin/settings/api-keys', { method: 'GET' });
+  }
+
+  createApiKey(name: string): Promise<CreateKeyResponse> {
+    return this.request<CreateKeyResponse>('/admin/settings/api-keys', {
+      method: 'POST',
+      body: JSON.stringify({ name }),
+    });
+  }
+
+  revokeApiKey(id: string): Promise<void> {
+    return this.request<void>(`/admin/settings/api-keys/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+    });
+  }
+
+  getLimits(): Promise<TenantLimitsResponse> {
+    return this.request<TenantLimitsResponse>('/admin/settings/limits', { method: 'GET' });
+  }
+
+  putLimits(limits: TenantLimitsResponse): Promise<TenantLimitsResponse> {
+    return this.request<TenantLimitsResponse>('/admin/settings/limits', {
+      method: 'PUT',
+      body: JSON.stringify(limits),
+    });
   }
 }
 

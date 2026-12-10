@@ -14,12 +14,12 @@
 ---
 
 ## Frontend State (Update After Every Frontend Task)
-- **Active Phase:** Phase F: Operator Console (`F1-T3` complete)
-- **Commit Task:** none — local files ready; no push by agent.
-- **Last Completed Task:** `F1-T3` — Implemented `Billing & Ledger` (`BillingView.tsx`), `Webhooks & DLQ` (`WebhooksView.tsx`), extended `ApiClient` & `types.ts`, mounted live views in `ConsoleShell.tsx`, and verified with `billing.test.tsx`, `webhooks.test.tsx`, and updated `shell-navigation.test.tsx`. Gate: `npm run typecheck` (exit 0), `npm run build` (exit 0, 40 modules), `npm test` (exit 0, 6 files / 41 tests passed).
-- **Frontend Current Task:** `F1-T4 (awaiting manifest approval)`
+- **Active Phase:** Phase F: Operator Console (`F1-T4` complete)
+- **Commit Task:** none — `F1-T4` committed locally; no push by agent.
+- **Last Completed Task:** `F1-T4` — Implemented `SettingsView.tsx` with three nested tabs: Secrets / API Keys (create with one-time secret modal, prefix list, revoke), Rate Limits & Quotas (integer-only GET/PUT), and Workspace & Team (workspace currency/name, member list, OWNER-only role change). Extended `types.ts` / `client.ts`, replaced the placeholder settings block in `ConsoleShell.tsx`, added `settings.test.tsx`. VIEWER makes zero keys/limits requests; role selects are OWNER-only; secrets clear from state on modal close. Verified: `npm run typecheck` (exit 0), `npm run build` (exit 0), `npm test` (exit 0, 8 files / 54 tests passed, including the untouched dirty navigation suite).
+- **Frontend Current Task:** none — STOPPED after `F1-T4`; present `F1-T5` manifest and wait for approval.
 - **Blockers:** None.
-- **Next Action for Incoming Frontend Agent:** Present `F1-T4` manifest (Settings & Secrets view) after reading `SRS.md` §4 and backend settings controllers, and stop for approval.
+- **Next Action for Incoming Frontend Agent:** Present the `F1-T5` (GATE F) bounded manifest — frontend CI job, `tenantpulse-ui` compose service, and UI image files — and stop for approval.
 
 ---
 
@@ -68,7 +68,7 @@
 - [x] `F1-T1` Scaffold `frontend/` (Vite 6 + React 18 + TypeScript + Tailwind v4), `ApiClient`, in-memory JWT `AuthProvider`, `RbacGate`, airy porcelain + liquid-glass shell, `LoginView`, `TopNav`, and 5-view navigation. Verified locally in `frontend/`: `npm run typecheck` (exit 0), `npm run build` (exit 0, 35 modules), `npm test` (exit 0, 2 files / 20 tests passed).
 - [x] `F1-T2` Overview & Telemetry and Usage & Events views (`OverviewView`, `UsageView`, `BigInt` `lib/format.ts`, extended `ApiClient`/`types.ts`, `ConsoleShell` wiring, sentence-case `LoginView` labels, and `format.test.ts` + `overview-usage.test.tsx` + `shell-navigation.test.tsx`). Verified locally in `frontend/`: `npm run typecheck` (exit 0), `npm run build` (exit 0, 38 modules), `npm test` (exit 0, 4 files / 34 tests passed).
 - [x] `F1-T3` Billing & Ledger and Webhooks & DLQ views (`BillingView`, `WebhooksView`, extended `ApiClient`/`types.ts`, `ConsoleShell` wiring, and `billing.test.tsx` + `webhooks.test.tsx` + `shell-navigation.test.tsx`). Verified locally in `frontend/`: `npm run typecheck` (exit 0), `npm run build` (exit 0, 40 modules), `npm test` (exit 0, 6 files / 41 tests passed).
-- [ ] `F1-T4` Settings & Secrets, nested and RBAC-gated; one-time secret modal (`VIEWER` cannot see or invoke protected actions; `OWNER`/`ADMIN` flows pass).
+- [x] `F1-T4` Settings & Secrets, nested and RBAC-gated; one-time secret modal (`VIEWER` cannot see or invoke protected actions; `OWNER`/`ADMIN` flows pass). Verified locally: `npm run typecheck` (exit 0), `npm run build` (exit 0), `npm test` (exit 0, 8 files / 54 tests passed). VIEWER issues no `/admin/settings/api-keys` or `/admin/settings/limits` requests; role changes are OWNER-only; one-time secret state is cleared on close; all numeric/currency display uses `BigInt` helpers.
 - [ ] `F1-T5` **GATE F:** frontend CI job, `tenantpulse-ui` compose service, and full five-view functional verification.
 
 ## Test Execution Environment (CI Rule)

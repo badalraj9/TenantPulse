@@ -1,21 +1,13 @@
-import {
-  ChevronDown,
-  Gauge,
-  KeyRound,
-  Lock,
-  Shield,
-  Terminal,
-  Users,
-} from 'lucide-react';
+import { Shield } from 'lucide-react';
 import { AnimatePresence, motion, useIsPresent } from 'motion/react';
-import { useEffect, useRef, useState, type ReactElement, type ReactNode } from 'react';
+import { useRef, type ReactElement, type ReactNode } from 'react';
 import type { JwtClaims, NavView } from '../api/types';
-import { RbacGate, isViewer } from '../auth/rbac';
 import { getViewDirection } from '../lib/dropletPhysics';
 import { AmbientCanvas } from './AmbientCanvas';
 import { BillingView } from './BillingView';
 import { GlassOrb } from './GlassOrb';
 import { OverviewView } from './OverviewView';
+import { SettingsView } from './SettingsView';
 import { TopNav } from './TopNav';
 import { UsageView } from './UsageView';
 import { WebhooksView } from './WebhooksView';
@@ -26,8 +18,6 @@ export interface ConsoleShellProps {
   claims: JwtClaims;
   onLogout: () => void;
 }
-
-type SettingsSubTab = 'secrets' | 'limits' | 'team';
 
 interface PageTransitionStageProps {
   direction: -1 | 0 | 1;
@@ -86,64 +76,6 @@ function PageTransitionStage({
   );
 }
 
-interface ScopeDrawerProps {
-  viewKey: string;
-  summary: string;
-  endpoints: readonly string[];
-}
-
-function ScopeDrawer({ viewKey, summary, endpoints }: ScopeDrawerProps): ReactElement {
-  const [expanded, setExpanded] = useState(false);
-  const panelId = `tp-scope-drawer-${viewKey}`;
-
-  return (
-    <div className="mt-4">
-      <button
-        type="button"
-        aria-expanded={expanded}
-        aria-controls={panelId}
-        onClick={() => setExpanded((prev) => !prev)}
-        className="tp-nav-pill inline-flex cursor-pointer items-center gap-2 rounded-xl border border-slate-900/12 bg-white/90 px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-[inset_0_1px_0_rgba(255,255,255,0.95),0_1px_2px_rgba(15,23,42,0.06)] hover:border-slate-900/22 hover:text-slate-950"
-      >
-        <Terminal aria-hidden="true" className="h-3.5 w-3.5 text-slate-500" strokeWidth={2} />
-        <span>{expanded ? 'Hide Data Scope' : 'Inspect Data Scope'}</span>
-        <ChevronDown
-          aria-hidden="true"
-          className={`h-3.5 w-3.5 text-slate-400 transition-transform duration-200 ${
-            expanded ? 'rotate-180' : ''
-          }`}
-          strokeWidth={2}
-        />
-      </button>
-
-      {expanded && (
-        <div
-          id={panelId}
-          className="tp-drawer tp-recessed mt-3 rounded-xl p-4 text-xs text-slate-700"
-        >
-          <p className="leading-relaxed text-slate-700">{summary}</p>
-          <hr className="tp-hairline my-3" />
-          <div className="space-y-2">
-            <p className="text-[11px] font-semibold tracking-tight text-slate-600">
-              Authoritative Control-Plane Endpoints
-            </p>
-            <ul className="flex flex-wrap gap-2">
-              {endpoints.map((endpoint) => (
-                <li
-                  key={endpoint}
-                  className="rounded-lg border border-slate-900/[0.09] bg-[#FAFBFD] px-2.5 py-1 font-mono text-[11px] text-slate-800 shadow-[0_1px_0_rgba(255,255,255,0.9)]"
-                >
-                  {endpoint}
-                </li>
-              ))}
-            </ul>
-          </div>
-        </div>
-      )}
-    </div>
-  );
-}
-
 function getOperatorGreetingName(sub: string): string {
   const local = sub.split('@')[0]?.trim() ?? sub;
   if (!local) {
@@ -158,11 +90,6 @@ export function ConsoleShell({
   claims,
   onLogout,
 }: ConsoleShellProps): ReactElement {
-  const viewerOnly = isViewer(claims.role);
-  const [settingsTab, setSettingsTab] = useState<SettingsSubTab>(() =>
-    viewerOnly ? 'team' : 'secrets',
-  );
-
   const prevViewRef = useRef<NavView>(activeView);
   const directionRef = useRef<-1 | 0 | 1>(0);
 
@@ -171,13 +98,6 @@ export function ConsoleShell({
     prevViewRef.current = activeView;
   }
 
-  useEffect(() => {
-    if (viewerOnly && settingsTab !== 'team') {
-      setSettingsTab('team');
-    }
-  }, [viewerOnly, settingsTab]);
-
-  const activeSettingsTab: SettingsSubTab = viewerOnly ? 'team' : settingsTab;
   const tenantPrefix = claims.tenant_id.slice(0, 8);
   const operatorName = getOperatorGreetingName(claims.sub);
   const direction = directionRef.current;
@@ -372,12 +292,7 @@ export function ConsoleShell({
                     </div>
                   </header>
 
-                  <SettingsShell
-                    claims={claims}
-                    tenantPrefix={tenantPrefix}
-                    activeTab={activeSettingsTab}
-                    onSelectTab={setSettingsTab}
-                  />
+                  <SettingsView claims={claims} />
                 </div>
               )}
             </PageTransitionStage>
@@ -385,185 +300,5 @@ export function ConsoleShell({
         </div>
       </main>
     </div>
-  );
-}
-
-interface SettingsShellProps {
-  claims: JwtClaims;
-  tenantPrefix: string;
-  activeTab: SettingsSubTab;
-  onSelectTab: (tab: SettingsSubTab) => void;
-}
-
-function SettingsShell({
-  claims,
-  tenantPrefix,
-  activeTab,
-  onSelectTab,
-}: SettingsShellProps): ReactElement {
-  return (
-    <section aria-label="Settings and Secrets" className="tp-island rounded-2xl p-6 sm:p-7">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div
-          role="tablist"
-          aria-label="Settings sections"
-          className="tp-droplet-track inline-flex flex-wrap items-center gap-1 rounded-xl p-1"
-        >
-          <RbacGate role={claims.role} allow={['OWNER', 'ADMIN']}>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeTab === 'secrets'}
-              onClick={() => onSelectTab('secrets')}
-              className={
-                activeTab === 'secrets'
-                  ? 'tp-nav-pill inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-900/12 bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-950 shadow-[inset_0_1px_0_rgba(255,255,255,0.95),0_2px_6px_-2px_rgba(15,23,42,0.16)]'
-                  : 'tp-nav-pill inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-transparent px-3.5 py-1.5 text-xs font-medium text-slate-600 hover:bg-white/55 hover:text-slate-900'
-              }
-            >
-              <KeyRound aria-hidden="true" className="h-3.5 w-3.5" strokeWidth={2} />
-              <span>Secrets &amp; API Keys</span>
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeTab === 'limits'}
-              onClick={() => onSelectTab('limits')}
-              className={
-                activeTab === 'limits'
-                  ? 'tp-nav-pill inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-900/12 bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-950 shadow-[inset_0_1px_0_rgba(255,255,255,0.95),0_2px_6px_-2px_rgba(15,23,42,0.16)]'
-                  : 'tp-nav-pill inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-transparent px-3.5 py-1.5 text-xs font-medium text-slate-600 hover:bg-white/55 hover:text-slate-900'
-              }
-            >
-              <Gauge aria-hidden="true" className="h-3.5 w-3.5" strokeWidth={2} />
-              <span>Rate Limits &amp; Quotas</span>
-            </button>
-          </RbacGate>
-
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === 'team'}
-            onClick={() => onSelectTab('team')}
-            className={
-              activeTab === 'team'
-                ? 'tp-nav-pill inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-900/12 bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-950 shadow-[inset_0_1px_0_rgba(255,255,255,0.95),0_2px_6px_-2px_rgba(15,23,42,0.16)]'
-                : 'tp-nav-pill inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-transparent px-3.5 py-1.5 text-xs font-medium text-slate-600 hover:bg-white/55 hover:text-slate-900'
-            }
-          >
-            <Users aria-hidden="true" className="h-3.5 w-3.5" strokeWidth={2} />
-            <span>Workspace &amp; Team</span>
-          </button>
-        </div>
-
-        <span className="font-mono text-[11px] font-medium text-slate-500">
-          Scheduled F1-T4
-        </span>
-      </div>
-
-      <hr className="tp-hairline my-5" />
-
-      <div>
-        <RbacGate role={claims.role} allow={['OWNER', 'ADMIN']}>
-          {activeTab === 'secrets' && (
-            <div role="tabpanel" aria-label="Secrets and API Keys" className="space-y-4">
-              <div className="tp-recessed rounded-xl p-5">
-                <div className="flex items-center gap-2.5">
-                  <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-amber-900/15 bg-amber-50 text-amber-800">
-                    <KeyRound aria-hidden="true" className="h-4 w-4" strokeWidth={2} />
-                  </span>
-                  <h2 className="text-sm font-semibold text-slate-950">
-                    API Key Lifecycle (OWNER / ADMIN)
-                  </h2>
-                </div>
-                <p className="mt-3 text-xs leading-relaxed text-slate-600">
-                  Key prefix listing, new key issuance with a one-time secret copy modal, and
-                  revocation controls will wire here in F1-T4. Plaintext credentials are never
-                  persisted or re-displayed.
-                </p>
-              </div>
-              <ScopeDrawer
-                viewKey="settings-secrets"
-                summary="Manages data-plane credentials via prefix-indexed lookups and salted SHA-256 verification on the backend."
-                endpoints={[
-                  'GET /admin/settings/api-keys',
-                  'POST /admin/settings/api-keys',
-                  'DELETE /admin/settings/api-keys',
-                ]}
-              />
-            </div>
-          )}
-
-          {activeTab === 'limits' && (
-            <div role="tabpanel" aria-label="Rate Limits and Quotas" className="space-y-4">
-              <div className="tp-recessed rounded-xl p-5">
-                <div className="flex items-center gap-2.5">
-                  <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-emerald-900/15 bg-emerald-50 text-emerald-800">
-                    <Gauge aria-hidden="true" className="h-4 w-4" strokeWidth={2} />
-                  </span>
-                  <h2 className="text-sm font-semibold text-slate-950">
-                    Burst &amp; Monthly Quota Ceilings (OWNER / ADMIN)
-                  </h2>
-                </div>
-                <p className="mt-3 text-xs leading-relaxed text-slate-600">
-                  Integer token-bucket burst capacity, refill velocity, and monthly quota ceiling
-                  controls will wire here in F1-T4.
-                </p>
-              </div>
-              <ScopeDrawer
-                viewKey="settings-limits"
-                summary="Configures atomic Redis Lua rate-limit thresholds and monthly quota ceilings for the authenticated tenant."
-                endpoints={['GET /admin/settings/limits', 'PUT /admin/settings/limits']}
-              />
-            </div>
-          )}
-        </RbacGate>
-
-        {activeTab === 'team' && (
-          <div role="tabpanel" aria-label="Workspace and Team" className="space-y-4">
-            <div className="tp-recessed rounded-xl p-5">
-              <div className="flex items-center gap-2.5">
-                <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-900/10 bg-white text-slate-700">
-                  <Users aria-hidden="true" className="h-4 w-4" strokeWidth={2} />
-                </span>
-                <h2 className="text-sm font-semibold text-slate-950">
-                  Workspace &amp; Team Context
-                </h2>
-              </div>
-              <dl className="mt-4 grid gap-3 text-xs sm:grid-cols-3">
-                <div className="rounded-xl border border-slate-900/[0.09] bg-[#FAFBFD] p-3.5 shadow-[0_1px_0_rgba(255,255,255,0.95)]">
-                  <dt className="text-[11px] font-medium text-slate-500">Tenant Prefix</dt>
-                  <dd className="mt-1 font-mono text-sm font-semibold text-slate-950">
-                    {tenantPrefix}
-                  </dd>
-                </div>
-                <div className="rounded-xl border border-slate-900/[0.09] bg-[#FAFBFD] p-3.5 shadow-[0_1px_0_rgba(255,255,255,0.95)]">
-                  <dt className="text-[11px] font-medium text-slate-500">Signed-In Principal</dt>
-                  <dd className="mt-1 text-sm font-semibold text-slate-950">{claims.sub}</dd>
-                </div>
-                <div className="rounded-xl border border-slate-900/[0.09] bg-[#FAFBFD] p-3.5 shadow-[0_1px_0_rgba(255,255,255,0.95)]">
-                  <dt className="text-[11px] font-medium text-slate-500">Effective Role</dt>
-                  <dd className="mt-1 text-sm font-semibold text-slate-950">{claims.role}</dd>
-                </div>
-              </dl>
-              {isViewer(claims.role) && (
-                <div className="mt-4 flex items-center gap-2 text-xs text-slate-600">
-                  <Lock aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-slate-500" />
-                  <p>
-                    Read-only VIEWER session: Secrets, API keys, and rate-limit configuration are
-                    restricted to OWNER and ADMIN roles.
-                  </p>
-                </div>
-              )}
-            </div>
-            <ScopeDrawer
-              viewKey="settings-team"
-              summary="Workspace currency display, member roster, and OWNER-gated role updates arrive in F1-T4 once backend membership contracts are verified."
-              endpoints={['JWT Session Claims (sub, tenant_id, role)']}
-            />
-          </div>
-        )}
-      </div>
-    </section>
   );
 }
