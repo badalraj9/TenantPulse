@@ -14,12 +14,12 @@
 ---
 
 ## Frontend State (Update After Every Frontend Task)
-- **Active Phase:** Phase F: Operator Console (`AUTH-T1` complete; GATE F CI re-run pending user)
-- **Commit Task:** none — `AUTH-T1` committed locally on `prod`; no push by agent.
-- **Last Completed Task:** `AUTH-T1` — refresh no longer returns to login. `AuthContext` restores a validated JWT from `sessionStorage` (`tenantpulse.session`), clears expired/malformed tokens on restore, stores on login and clears on logout/401. Added guarded `sessionToken.ts` helpers and `authSession.test.tsx`; replaced the zero-storage assertions in `auth-rbac.test.ts` and the (dirty) `shell-navigation.test.tsx` with exact sessionStorage assertions while keeping `localStorage` empty and raw JWTs unrendered. Local: `npm run typecheck` exit 0, `npm run build` exit 0, `npm test` exit 0 (9 files / 59 tests). Prior task: `F1-T5` UI-smoke fix; GATE F green still unclaimed.
-- **Frontend Current Task:** none — STOPPED after `AUTH-T1`.
+- **Active Phase:** Phase F: Operator Console (`NAV-T1` CI mismatch fix complete; GATE F CI re-run pending user)
+- **Commit Task:** none — `NAV-T1` committed locally on `prod`; no push by agent.
+- **Last Completed Task:** `NAV-T1` — CI `npm test` failed because `AUTH-T1` committed `shell-navigation.test.tsx` from the working tree, pulling in the uncommitted scroll-collapse test, while its implementation (`TopNav.tsx`, `navCollapse.ts`, `droplet-physics.test.ts` additions) stayed local. Fix: committed those three files so test and implementation match; no test was removed or weakened. Local: `npm run typecheck` exit 0, `npm run build` exit 0, `npm test` exit 0 (9 files / 59 tests). CI previously ran 55 tests; the missing 4 are the nav-collapse tests now committed. Prior task: `AUTH-T1` session restore; GATE F green still unclaimed.
+- **Frontend Current Task:** none — STOPPED after `NAV-T1`.
 - **Blockers:** GATE F CI smoke result still unobserved. No local Docker daemon.
-- **Next Action for Incoming Frontend Agent:** Wait for the user to push `prod` and report CI/deployment results. If a failure is reported, log the exact error in `taskLedger.md` and ask before editing. Do not touch `master`.
+- **Next Action for Incoming Frontend Agent:** Wait for the user to push `prod` and re-run CI. If another failure appears, log the exact error in `taskLedger.md` and ask before editing. Do not touch `master`.
 
 ---
 
@@ -71,6 +71,7 @@
 - [x] `F1-T4` Settings & Secrets, nested and RBAC-gated; one-time secret modal (`VIEWER` cannot see or invoke protected actions; `OWNER`/`ADMIN` flows pass). Verified locally: `npm run typecheck` (exit 0), `npm run build` (exit 0), `npm test` (exit 0, 8 files / 54 tests passed). VIEWER issues no `/admin/settings/api-keys` or `/admin/settings/limits` requests; role changes are OWNER-only; one-time secret state is cleared on close; all numeric/currency display uses `BigInt` helpers.
 - [~] `F1-T5` **GATE F:** frontend CI job, `tenantpulse-ui` compose service, and full five-view functional verification. First CI run failed at the port-3000 smoke check; fix applied: non-root nginx with writable pid/temp/log paths, `daemon off;`, unprivileged `listen 8080` mapped `3000:8080`, `ENTRYPOINT []`, `docker compose up -d --build`, and `docker compose ps` + logs on any failed assertion. Local `npm run typecheck` / `npm run build` / `npm test` all exit 0 (8 files / 54 tests). CI re-run result not observed; no green claim and no numbers invented.
 - [x] `AUTH-T1` — Session restore across reload via guarded `sessionStorage` (`tenantpulse.session`): validated on restore, invalid/expired cleared, stored on login, cleared on logout/401. Local `npm run typecheck` / `npm run build` / `npm test` all exit 0 (9 files / 59 tests). `localStorage` remains empty and raw JWTs are never rendered.
+- [x] `NAV-T1` — Committed the scroll-collapse nav implementation (`frontend/src/components/TopNav.tsx`, `frontend/src/lib/navCollapse.ts`, `frontend/src/__tests__/droplet-physics.test.ts`) that the committed shell-navigation test already expected. Local typecheck/build/test green (9 files / 59 tests); no assertion weakened or removed.
 
 ## Production Deployment (`prod` branch)
 - [x] `DEP-T1` — Deployment wiring: `VITE_API_BASE_URL` in `AuthContext.tsx` with optional `vite-env.d.ts` typing; backend `CorsConfig` (early `CorsFilter`, `app.cors.allowed-origins` from `CORS_ALLOWED_ORIGINS`); `server.port: ${SERVER_PORT:${PORT:8080}}`; `render.yaml` blueprint (web/Postgres/Key Value); `DEPLOYMENT.md` guide. Local verification: backend `.\mvnw.cmd -B test-compile test`, frontend `npm run typecheck` / `npm run build` / `npm test`. Committed on `prod`; `master` untouched. No cloud deploy or CI number fabricated.

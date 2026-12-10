@@ -5,6 +5,12 @@ import {
   stepDropletPhysics,
   triggerDropletPress,
 } from '../lib/dropletPhysics';
+import {
+  DEFAULT_SCROLL_COLLAPSE,
+  createScrollCollapseState,
+  isNavExpanded,
+  stepScrollCollapse,
+} from '../lib/navCollapse';
 
 describe('Liquid-glass droplet physics & page shift direction', () => {
   it('returns directional sign across ordered views', () => {
@@ -190,5 +196,77 @@ describe('Liquid-glass droplet physics & page shift direction', () => {
     expect(next.leftRadiusPx).toBe(999);
     expect(next.rightRadiusPx).toBe(999);
     expect(next.settled).toBe(true);
+  });
+});
+
+describe('Navbar scroll-collapse and hover/focus expansion helper', () => {
+  it('stays expanded at y <= 32 and clamps negative initial scroll', () => {
+    let state = createScrollCollapseState(-25);
+    expect(state).toEqual({
+      collapsed: false,
+      lastScrollY: 0,
+      scrollDownAccum: 0,
+      scrollUpAccum: 0,
+    });
+
+    state = stepScrollCollapse(state, 20);
+    expect(state.collapsed).toBe(false);
+    expect(state.lastScrollY).toBe(20);
+
+    state = stepScrollCollapse(state, DEFAULT_SCROLL_COLLAPSE.collapseThresholdPx);
+    expect(state.collapsed).toBe(false);
+    expect(state.scrollDownAccum).toBe(0);
+    expect(state.scrollUpAccum).toBe(0);
+  });
+
+  it('collapses only after scrolling past threshold + downDeltaPx and ignores tiny jitter', () => {
+    let state = createScrollCollapseState(30);
+
+    // Move past 32px by +4px (below downDeltaPx = 6) -> remains expanded
+    state = stepScrollCollapse(state, 34);
+    expect(state.collapsed).toBe(false);
+    expect(state.scrollDownAccum).toBe(4);
+
+    // Same y (delta === 0) keeps state unchanged
+    state = stepScrollCollapse(state, 34);
+    expect(state.collapsed).toBe(false);
+    expect(state.scrollDownAccum).toBe(4);
+
+    // Additional +2px down hits downDeltaPx = 6 -> collapses
+    state = stepScrollCollapse(state, 36);
+    expect(state.collapsed).toBe(true);
+    expect(state.scrollDownAccum).toBe(6);
+  });
+
+  it('re-expands after upward scroll delta >= upDeltaPx or returning near top (<= 32)', () => {
+    let state = createScrollCollapseState(0);
+    state = stepScrollCollapse(state, 200);
+    expect(state.collapsed).toBe(true);
+
+    // Tiny upward jitter (4px < 6px) keeps navbar collapsed
+    state = stepScrollCollapse(state, 196);
+    expect(state.collapsed).toBe(true);
+    expect(state.scrollUpAccum).toBe(4);
+
+    // Cumulative upward scroll >= 6px restores expanded state
+    state = stepScrollCollapse(state, 194);
+    expect(state.collapsed).toBe(false);
+    expect(state.scrollUpAccum).toBe(6);
+
+    // Collapse again, then return near top <= 32
+    state = stepScrollCollapse(state, 240);
+    expect(state.collapsed).toBe(true);
+    state = stepScrollCollapse(state, 32);
+    expect(state.collapsed).toBe(false);
+    expect(state.scrollDownAccum).toBe(0);
+    expect(state.scrollUpAccum).toBe(0);
+  });
+
+  it('overrides collapse via isNavExpanded when hovered or focusWithin is true', () => {
+    expect(isNavExpanded(false, false, false)).toBe(true);
+    expect(isNavExpanded(true, false, false)).toBe(false);
+    expect(isNavExpanded(true, true, false)).toBe(true);
+    expect(isNavExpanded(true, false, true)).toBe(true);
+    expect(isNavExpanded(true, true, true)).toBe(true);
   });
 });
