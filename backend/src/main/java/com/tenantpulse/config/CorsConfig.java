@@ -3,19 +3,20 @@ package com.tenantpulse.config;
 import java.util.Arrays;
 import java.util.List;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.Ordered;
-import org.springframework.core.annotation.Order;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 import org.springframework.web.filter.CorsFilter;
 
 /**
  * Optional browser CORS support for a separately hosted console (e.g. Vercel).
- * The filter runs before the JWT filter so OPTIONS preflight requests are answered
- * without requiring a bearer token. With no origins configured, no CORS mapping is
- * registered and behavior is unchanged.
+ * The filter is registered ahead of RequestLoggingFilter and JwtAuthFilter so
+ * OPTIONS preflight requests to protected /admin/* paths are answered without a
+ * bearer token. With no origins configured, no CORS mapping is registered and
+ * behavior is unchanged.
  */
 @Configuration
 public class CorsConfig {
@@ -62,9 +63,22 @@ public class CorsConfig {
         return source;
     }
 
-    @Bean
-    @Order(Ordered.HIGHEST_PRECEDENCE)
+    /** The CORS filter registered by {@link #corsFilterRegistration()}. */
     public CorsFilter corsFilter() {
         return new CorsFilter(corsConfigurationSource());
+    }
+
+    /**
+     * Servlet filter order must be set on the registration itself: an @Order on a
+     * @Bean method returning a bare Filter does not reliably place the CORS filter
+     * ahead of JwtAuthFilter, so unauthenticated preflights were rejected with 401
+     * before any Access-Control-Allow-Origin header could be added.
+     */
+    @Bean
+    public FilterRegistrationBean<CorsFilter> corsFilterRegistration() {
+        FilterRegistrationBean<CorsFilter> registration =
+                new FilterRegistrationBean<>(corsFilter());
+        registration.setOrder(Ordered.HIGHEST_PRECEDENCE);
+        return registration;
     }
 }
