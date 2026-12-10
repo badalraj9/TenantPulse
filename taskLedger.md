@@ -2400,3 +2400,28 @@
   - `ApiClient` (`frontend/src/api/client.ts`): extracted shared `fetchWithAuth` helper and added `getInvoices`, `downloadInvoicePdf`, `createBillingAccount`, `createWebhookEndpoint`, `updateWebhookEndpoint`, `deleteWebhookEndpoint`, `editDlqPayload`, and `replayDlqEntry`.
 - **Open Issues / Pending Approvals:** `.gitignore` already ignores `frontend/node_modules/` and `frontend/dist/` (per commit `a3e7b87`). `F1-T4` (`Settings & Secrets` view) requires backend settings controller + `SRS.md` §4 contract audit and manifest approval before editing code.
 - **Exact Next Task:** Task `F1-T4` — Read `SRS.md` §4 and backend settings controllers (`SettingsController` / API key & rate-limit endpoints), present the `F1-T4` file manifest, and stop for user approval.
+
+---
+
+## Entry #076 - P7-T1: Workspace & Team backend contract gap
+- **Timestamp:** 2026-12-10T18:34:49+05:30
+- **Task ID:** P7-T1
+- **Status:** DONE. Locally verified. No Flyway migration, no pom.xml change, no frontend file touched.
+- **Scope / Authorization:** User explicitly approved P7-T1 ONLY after the manifest: `WorkspaceController.java`, `WorkspaceControllerUnitTest.java`, `WorkspaceSettingsIT.java`, plus `buildplan.md` / `taskLedger.md` handoff. Guardrails: reuse existing `tenants`/`users` tables, `TenantTx` and PostgreSQL RLS; OWNER-only role change with 403 for ADMIN/VIEWER, 400 `INVALID_ROLE`, 404 `MEMBER_NOT_FOUND` for unknown/cross-tenant IDs, 200 `{id,email,role}` on success; read endpoints allow OWNER/ADMIN/VIEWER; local `.\mvnw.cmd -B test-compile test` with zero Docker; STOP afterwards and present `F1-T4` for approval. `F1-T4`/`F1-T5` files were NOT written.
+- **Files Created (3):**
+  - `backend/src/main/java/com/tenantpulse/admin/WorkspaceController.java`
+  - `backend/src/test/java/com/tenantpulse/admin/WorkspaceControllerUnitTest.java`
+  - `backend/src/test/java/com/tenantpulse/admin/WorkspaceSettingsIT.java`
+- **Files Modified (2):** `buildplan.md` (backend Current State updated and new `## Phase 7` section added with `P7-T1` `[x]`; Frontend State and Phase F lines untouched), `taskLedger.md` (this entry appended). No files deleted.
+- **Commands / Verbatim Results (inside `d:\Vacation\tenantpulse\backend`):**
+  - `$env:JAVA_HOME='C:\Program Files\Eclipse Adoptium\jdk-21.0.7.6-hotspot'; .\mvnw.cmd -B test-compile test 2>&1 | Select-Object -Last 30; Write-Output "EXIT=$LASTEXITCODE"` -> exit 0:
+    `[INFO] Tests run: 132, Failures: 0, Errors: 0, Skipped: 0`
+    `[INFO] BUILD SUCCESS`
+    `[INFO] Total time:  14.253 s`
+    `[INFO] Finished at: 2026-12-10T18:34:34+05:30`
+    `EXIT=0`
+  - `Get-Content target\surefire-reports\com.tenantpulse.admin.WorkspaceControllerUnitTest.txt` -> `Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.033 s -- in com.tenantpulse.admin.WorkspaceControllerUnitTest`
+  - `Test-Path target\test-classes\com\tenantpulse\admin\WorkspaceSettingsIT.class` -> `True`
+- **Key Technical Details:** `WorkspaceController` is `@RequestMapping("/admin/settings")` and returns records `WorkspaceSummary(tenant_id,name,currency_code,plan_type)`, `Member(id,email,role)`, `UpdateMemberRoleRequest(role)`. Reads use `TenantTx.inTenantTx` with `TenantContext.require()` and `SELECT ... FROM tenants`/`FROM users ORDER BY email`. The role update validates `role` against `Set.of("OWNER","ADMIN","VIEWER")` BEFORE any DB access, then inside one tenant transaction selects the member email (empty under RLS for unknown or cross-tenant IDs), updates the role and returns the member; 404 is mapped outside the lambda. All three endpoints call `rbacGuard.requireRole` first (reads: OWNER/ADMIN/VIEWER; update: OWNER only). `WorkspaceSettingsIT` uses `@SpringBootTest`, `@AutoConfigureMockMvc`, `@ActiveProfiles("integration")`, `@Testcontainers`, `PostgresTestcontainer.create()`, the existing `application-integration.yml` and `gate1-seed.sql`, plus a deterministic role reset of member `a3333333-...` in `@BeforeEach`. It covers tenant-scoped workspace reads for all roles, tenant-isolated members (3 Tenant A users, no `user@b.test`), 403 for ADMIN/VIEWER role changes, 400 invalid role, 404 for random and Tenant B member IDs, and 200 + DB-persisted role change. IT execution remains CI-only (no local Docker).
+- **Open Issues / Pending Approvals:** `F1-T4` and `F1-T5` are explicitly NOT started. Five pre-existing uncommitted frontend files (`TopNav.tsx`, `index.css`, `droplet-physics.test.ts`, `shell-navigation.test.tsx`, untracked `navCollapse.ts`) were left untouched. `previewHarness.ts` fixture data behind `?autostart=1` and the unapproved `lucide-react`/`motion` dependencies remain unchanged and still need a user decision. `JsonLogLayout` still omits the `Caused by` chain. The stale "No `frontend/` code has been created" line in the backend header was left untouched to keep this handoff scoped to P7-T1.
+- **Exact Next Task:** STOP. Present the `F1-T4` (Settings & Secrets) bounded manifest and wait for user approval before writing any `F1-T4` or `F1-T5` file.

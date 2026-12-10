@@ -1,14 +1,14 @@
 # Build Plan & Live Status — `tenantpulse` (Backend & Ops)
 
 ## Current State (Update After Every Task)
-- **Active Phase:** Phase 6 — COMPLETE (Gate 6 green; all phases 1–6 green). Backend/ops v0.1.0 ready; frontend console is out of scope for this agent.
-- **Commit Task:** none — `P6-T3` closeout committed locally; no push by agent.
-- **Last Completed Task:** Root `README.md` added with approved scope exception (user approval at 2026-12-09): quickstart, demo credentials, verification commands, architecture, API surface, env vars, repo layout, benchmark summary and known open questions. No code/schema/dependency changes; local 126 tests green. Prior task: `P6-T3` / GATE 6 GREEN with `BENCHMARKS.md` populated and refined. Phase 6 closed.
-- **Current Task:** none — awaiting user direction. No further backend/ops phase is planned.
+- **Active Phase:** Phase 6 — COMPLETE (Gate 6 green; all phases 1–6 green). `P7-T1` (Workspace & Team contract gap) COMPLETE. Backend/ops v0.1.0 ready; frontend work is a separate approved stream.
+- **Commit Task:** none — `P7-T1` committed locally; no push by agent.
+- **Last Completed Task:** `P7-T1` — Added `WorkspaceController` with `GET /admin/settings/workspace` and `GET /admin/settings/members` (OWNER/ADMIN/VIEWER) plus OWNER-only `PUT /admin/settings/members/{id}/role` (403 for ADMIN/VIEWER, 400 `INVALID_ROLE`, 404 `MEMBER_NOT_FOUND`, 200 `{id,email,role}`), reusing existing `tenants`/`users` tables, `TenantTx` and RLS with zero migrations and zero dependency changes. Added `WorkspaceControllerUnitTest` (6 tests) and `WorkspaceSettingsIT` (Testcontainers, compiled locally, CI-only execution). Local `.\mvnw.cmd -B test-compile test`: 132 tests, 0 failures/errors, BUILD SUCCESS. Prior task: root `README.md` scope exception.
+- **Current Task:** none — STOPPED after `P7-T1` per approval; present `F1-T4` manifest and wait for approval.
 - **Latest Review:** Measured: 174.00 req/s, 0 429s, client p50/p95/p99 0.008753/0.017415/0.023449 s, server rate-limit p50/p95 0/3 ms, quickstart 3835 ms, runner AMD EPYC 9V45 (4 vCPU), 15Gi RAM, Docker 29.4.2, Compose v5.1.3, Java 21.0.13.1. Gate 2's `< 2.0 ms` p95 remains the authoritative rate-limit overhead assertion. No fabricated numbers; Gate 6 green confirmed by user.
 - **Handoff Note:** `taskLedger.md` contains pre-existing invalid UTF-8 (apply_patch read failed at byte 154334). Append with PowerShell without converting prior content; encoding repair is out of scope.
 - **Blockers:** None. Earlier unresolved questions remain: `tenant_id` in `/admin/auth/login`, global key-prefix uniqueness.
-- **Next Action for Incoming Agent:** Wait for the user, who will push all local commits and tag `v0.1.0`. Frontend console (5 views) is handled by a separate agent; no further backend/ops work is defined after v0.1.0.
+- **Next Action for Incoming Agent:** Wait for the user. `P7-T1` is committed locally; user pushes/tags. Next bounded task is `F1-T4` (Settings & Secrets) — present its manifest and stop for approval before writing any frontend file.
 - **Frontend Governance:** `frontendAgent.md` now governs that separate agent. It shares this file (frontend-only `## Frontend State` / `## Phase F` sections) and `taskLedger.md` (append-only `F`-prefixed entries) under strict rules. No `frontend/` code has been created.
 
 ---
@@ -60,6 +60,9 @@
 - [x] `P6-T1` Implement structured JSON logging, `GET /admin/telemetry/overview`, and graceful `SIGINT`/`SIGTERM` shutdown hooks. Added `JsonLogLayout` (strict NDJSON), `RequestLoggingFilter` (sanitized request id + MDC + access log), `TelemetryMetrics` (tenant-scoped, bounded integer-only), `TelemetryController`, `GracefulShutdownHook`, `logback-spring.xml` and 4 unit tests; made `RollupWorker.stop()` and `WebhookDispatcher.close()` idempotent. Local `./mvnw -B test-compile test`: 126 tests green.
 - [x] `P6-T2` Write `scripts/quickstart.sh` (under 10s end-to-end verification) and `scripts/benchmark.sh`. Added root `Dockerfile` (exec-form entrypoint, non-root, cached Maven layers) and `.dockerignore`; wired compose `app` service with DATABASE/FLYWAY/REDIS/JWT/WEBHOOK env and health-gated `depends_on`; added `scripts/seed-demo.sql`, benchmark harness and `BENCHMARKS.md` skeleton. Scripts LF-only and `100755`; `bash -n` clean; local 126 tests green.
 - [x] `P6-T3` **GATE 6:** GREEN in GitHub Actions (user-reported "all green"). CI `gate6` job (`needs: verify`) built the image, started the stack, ran quickstart (3835 ms) and benchmark, verified graceful shutdown via `docker compose stop -t 20 app` + `event=shutdown_complete`, and uploaded artifacts. Real measurements recorded in `BENCHMARKS.md`: 174.00 req/s, 0 429s, client p50/p95/p99 0.008753/0.017415/0.023449 s, server rate-limit p50/p95 0/3 ms, AMD EPYC 9V45 (4 vCPU), 15Gi, Docker 29.4.2, Compose v5.1.3, Java 21.0.13.1. All gates 1–6 green; backend/ops v0.1.0 ready.
+
+## Phase 7: Workspace & Team Contract Gap (approved scope extension)
+- [x] `P7-T1` Implemented `GET /admin/settings/workspace`, `GET /admin/settings/members` (OWNER/ADMIN/VIEWER) and OWNER-only `PUT /admin/settings/members/{id}/role` with `INVALID_ROLE` 400, `MEMBER_NOT_FOUND` 404 and RLS-backed cross-tenant isolation. Files: `WorkspaceController.java`, `WorkspaceControllerUnitTest.java` (6 tests), `WorkspaceSettingsIT.java` (Testcontainers). Zero Flyway migrations, zero `pom.xml` changes; local `.\mvnw.cmd -B test-compile test` 132 tests green; CI-only IT execution pending.
 
 ## Phase F: Operator Console
 - [x] `F1-T1` Scaffold `frontend/` (Vite 6 + React 18 + TypeScript + Tailwind v4), `ApiClient`, in-memory JWT `AuthProvider`, `RbacGate`, airy porcelain + liquid-glass shell, `LoginView`, `TopNav`, and 5-view navigation. Verified locally in `frontend/`: `npm run typecheck` (exit 0), `npm run build` (exit 0, 35 modules), `npm test` (exit 0, 2 files / 20 tests passed).
