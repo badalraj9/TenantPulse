@@ -7,10 +7,37 @@ enforces rate limits and monthly quotas, posts usage to an immutable double-entr
 ledger, generates deterministic invoices, and delivers webhooks through a retrying
 outbox. A React operator console gives your team live visibility into all of it.
 
+> **Meter every request. Cap every burst. Bill every cent. Deliver every webhook.**
+>
+> Usage-based pricing breaks when the numbers drift. TenantPulse gives API teams one
+> self-hosted control plane where every event is counted once, every limit is enforced
+> atomically, every cent lands in an immutable ledger, and every webhook is either
+> delivered or parked for replay — never silently dropped.
+
 - **API:** Java 21, thin Spring Boot 3.x, explicit SQL via `JdbcClient`, Flyway
 - **Data:** PostgreSQL with row-level security, Redis with atomic Lua scripts
 - **Console:** React 18, TypeScript, Vite 6, Tailwind CSS 4
 - **Runtime:** virtual threads throughout; one `docker compose up` for local use
+
+## Why TenantPulse
+
+- **Money you can actually trust.** A double-entry ledger in integer cents enforces
+  `SUM(debits) == SUM(credits)` on every transaction. Invoices are reproducible from
+  the data — no floating-point math touches a balance, and no spreadsheet is involved.
+- **Limits that hold under contention.** Burst and monthly quota are checked in one
+  atomic Lua round trip, with a circuit breaker and a local fallback so a Redis hiccup
+  becomes a degraded mode, not an outage.
+- **Isolation enforced by the database.** Row-level security is `FORCE`d on every
+  tenant table and the tenant id is bound per transaction. A forgotten `WHERE` clause
+  cannot leak one customer's rows to another.
+- **Webhooks with a safety net.** Transactional outbox, HMAC-SHA256 signatures,
+  jittered retries, and a DLQ you can inspect, edit and replay. A dead receiver costs
+  you a queue entry, not a customer.
+- **An operator console, not a log dump.** Five role-aware views turn throughput,
+  rollups, invoices, keys and dead letters into something a human can act on — with
+  sessions that survive a reload.
+- **Yours to run.** Explicit SQL, Java 21 virtual threads, no ORM and no gateway to
+  tune. One `docker compose up` and you are in business.
 
 Version **v0.1.0**. The API and console are deployed and usable; see
 [Status and limitations](#status-and-limitations).
